@@ -51,13 +51,13 @@ export const renameFilePath = (sourceFilePath, destinationFile) => {
     let dir = path.resolve(__dirname, '../../'); //resolving dirname because dirname points to dist folder
     sourceFilePath = path.join(dir, sourceFilePath);
   }
-
   try {
-    fs.renameSync(sourceFilePath, destinationFile);
+    fs.renameSync(sourceFilePath, destinationFile)
   } catch (error) {
     console.error('Error while renaming file:', error);
   }
 };
+
 
 
 
