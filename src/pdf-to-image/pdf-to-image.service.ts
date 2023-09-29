@@ -17,26 +17,33 @@ export class SchedulerService {
 
 
   convertPdfToImage(inputPdfPath, outputImagePath,outputImageThumbnailPath, page, resolution = 300, format = 'jpeg') {
-    const command1 = `pdftocairo -r 200 -jpeg ${inputPdfPath} ${outputImagePath}`;
+    const command1 = `pdftocairo -r 200 -jpeg ${inputPdfPath} ${outputImagePath} >/dev/null 2>&1 &`;
     
     exec(command1, async (error, stdout, stderr) => {
       if (error) {
         console.error('Error converting PDF to image:', error);
-      } else {
+      }
+       else {
+        console.log("stdout output", stdout);
         this.logger.log('PDF converted to image successfully:', outputImagePath);
         page.status = "processed";
         page.currentImage.image = outputImagePath;
         await page.save();
   
         // Resize the image
-        const command2 = `convert -interlace line ${outputImagePath} -resize 1932x -quality 70 ${outputImagePath}`;
+        const command2 = `convert -interlace line ${outputImagePath} -resize 1932x -quality 70 ${outputImagePath} >/dev/null 2>&1 &`;
+
         
+        
+        const extraCharacters = '-1.jpg'
+        renameFilePath(outputImagePath+extraCharacters,outputImagePath)
+
+
         exec(command2, (error2, stdout2, stderr2) => {
           if (error2) {
             console.error('Error resizing the image:', error2);
           } else {
-            const extraCharacters = '-1.jpg'
-            renameFilePath(outputImagePath+extraCharacters,outputImagePath)
+          
             this.convertPdfToThumbnail(inputPdfPath, outputImageThumbnailPath, page)
             this.logger.log('Resized executed successfully');
           }
@@ -47,7 +54,7 @@ export class SchedulerService {
   
 convertPdfToThumbnail(outputImagePath, outputThumbnailPath, page, resolution = 72, size = '200x200') {
   const format = 'jpeg';
-  const command = `convert ${outputThumbnailPath}.jpg -thumbnail 400x400 ${outputImagePath}`;
+  const command = `convert ${outputThumbnailPath}.jpg -thumbnail 400x400 ${outputImagePath} >/dev/null 2>&1 &`;
 
   exec(command, async (error, stdout, stderr) => {
     if (error) {
@@ -75,6 +82,7 @@ convertPdfToThumbnail(outputImagePath, outputThumbnailPath, page, resolution = 7
       const outputImageThumbnailPath = process.env.SSH_SERVER_IMAGE_PATH + page.folderPath + page.name + '_thumbnail.jpg';
       ensureDirectoryPath(process.env.SSH_SERVER_IMAGE_PATH + page.folderPath)
       this.convertPdfToImage(inputPdfPath, outputImagePath,outputImageThumbnailPath, page)
+      // this.convertPdfToThumbnail(inputPdfPath, outputImageThumbnailPath, page)
     
     }
 
