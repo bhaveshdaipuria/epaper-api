@@ -330,6 +330,7 @@ export class EditionService {
        renameZipFile(
         uuid,
         Edition.code.toString(),
+        Edition.groupCode.toString(),
         new Date(publishedDate),
         parentEdition?.name,
       );
@@ -351,6 +352,7 @@ export class EditionService {
       const pdfFilePaths = await extractZipAndSavePdfs(
         zipFile,
         Edition.code.toString(),
+        Edition.groupCode.toString(),
         dateObj,
         parentEdition?.name,
       );
@@ -586,6 +588,7 @@ export class EditionService {
        renameZipFile(
         uuid,
         Edition.code.toString(),
+        Edition.groupCode.toString(),
         new Date(publishedDate),
         parentEdition?.name,
       );
@@ -609,6 +612,7 @@ export class EditionService {
       const pdfFilePaths = await extractZipAndSavePdfs(
         zipFile,
         Edition.code.toString(),
+        Edition.groupCode.toString(),
         dateObj,
         parentEdition?.name,
       );

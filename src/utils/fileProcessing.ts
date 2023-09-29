@@ -23,18 +23,18 @@ function generateFileNameWithTimestamp(prefix = '') {
   const timestamp = new Date().toISOString().replace(/[-T:.Z]/g, '').slice(0, 14).toLowerCase();
   return `${prefix}${timestamp}`;
 }
-const getFolderStructure = (date: Date, parent: any, editionCode: any) => {
+const getFolderStructure = (date: Date, parent: string, editionCode: string, groupCode : string) => {
   let month = convertToTwoDigits(date.getUTCMonth() + 1); //months from 1-12
   let day = convertToTwoDigits(date.getUTCDate());
   let year = date.getUTCFullYear();
   let folder, fileName;
 
   if (parent) {
-    folder = `${year}/${month}/${day}/${parent}/${editionCode}`;
-    fileName = `${parent}_${editionCode}`;
+    folder = `${year}/${month}/${day}/${groupCode}/${parent}/${editionCode}`;
+    fileName = `${parent}_${groupCode}_${editionCode}`;
   } else {
-    folder = `${year}/${month}/${day}/${editionCode}`;
-    fileName = `${editionCode}`;
+    folder = `${year}/${month}/${day}/${groupCode}/${editionCode}`;
+    fileName = `${groupCode}_${editionCode}`;
   }
   fileName = generateFileNameWithTimestamp(fileName)
 
@@ -65,10 +65,11 @@ export const renameFilePath = (sourceFilePath, destinationFile) => {
 export const extractZipAndSavePdfs = async (
   zipFile: any,
   editionCode: string,
+  groupCode : string,
   date: Date,
   parentEdition?: string,
 ): Promise<any> => {
-  let { folder, fileName } = getFolderStructure(date, parentEdition, editionCode);
+  let { folder, fileName } = getFolderStructure(date, parentEdition, editionCode, groupCode);
   ensureDirectoryPath(process.env.SSH_SERVER_PDF_PATH + folder);
   return await extractAdmLocal(zipFile, folder, fileName);
 };
@@ -133,9 +134,9 @@ export const extractAdmLocal = (
 };
 
 
-export const renameZipFile = (uuid, editionCode, date, parent) => {
+export const renameZipFile = (uuid, editionCode,groupCode, date, parent) => {
   try {
-    const { folder, fileName } = getFolderStructure(date, parent, editionCode);
+    const { folder, fileName } = getFolderStructure(date, parent, editionCode, groupCode);
     const zipPath = process.env.SSH_SERVER_ZIP_PATH + folder + '/' + uuid + '.zip'; 
     ensureDirectoryPath(process.env.SSH_SERVER_ZIP_PATH + folder);
     const tempZipPath = process.env.SSH_SERVER_TEMP_ZIP_PATH + uuid + '.zip';
