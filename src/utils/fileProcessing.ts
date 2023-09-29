@@ -82,7 +82,6 @@ export const extractAdmLocal = (
   let pageNo = 1;
   let pages = [];
 
-  console.log("folder: " ,folder);
 
   let zipFolderName = zipFilePath.split(
     process.env.SSH_SERVER_ZIP_PATH + folder + '/',
@@ -119,10 +118,6 @@ export const extractAdmLocal = (
           const pdfFile = `${folder}/${pageNo}/${fileName}.pdf`;
           const newPath = `${folder}/${pageNo}/`;
           
-
-          
-
-          console.log(pdfFile, newPath)
           pages.push({ name: fileName, folderPath : newPath, pdfFile, pageNo});
         }
       });
@@ -140,7 +135,6 @@ export const extractAdmLocal = (
 
 export const renameZipFile = (uuid, editionCode, date, parent) => {
   try {
-
     const { folder, fileName } = getFolderStructure(date, parent, editionCode);
     const zipPath = process.env.SSH_SERVER_ZIP_PATH + folder + '/' + uuid + '.zip'; 
     ensureDirectoryPath(process.env.SSH_SERVER_ZIP_PATH + folder);
@@ -180,6 +174,17 @@ export const buildZipFile = async (uuid) => {
     const endPromise = new Promise((resolve) => {
       writeStream.end(() => {
         resolve(zipPath);
+
+        fs.rm(chunkFolder, { recursive: true }, (err) => {
+          if (err) {
+            console.error(`Error deleting chunk folder: ${err}`);
+          } else {
+            console.log(`Deleted chunk folder: ${chunkFolder}`);
+          }
+        });
+
+
+
       });
     });
 
