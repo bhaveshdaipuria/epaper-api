@@ -1,0 +1,46 @@
+import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import { HydratedDocument, Schema as mongooseSchema } from 'mongoose';
+
+
+export type EditionDocument = HydratedDocument<Edition>;
+
+@Schema({timestamps: true})
+export class Edition {
+  @Prop({ type: mongooseSchema.Types.ObjectId, ref: 'EditionGroup' , required : true})
+  groupId: mongooseSchema.Types.ObjectId;
+
+  @Prop({ type: String, required: true })
+  groupCode: String;
+
+  @Prop({required : true})
+  name: String;
+  
+  @Prop({required : true, unique:true})
+  code : string;
+
+  @Prop({ type: mongooseSchema.Types.ObjectId, ref: 'Edition' })
+  parentId: mongooseSchema.Types.ObjectId;
+
+  @Prop()
+  parentName: String;
+
+  @Prop()
+  noOfPages: Number;
+
+  @Prop()
+  publishingTime : string;
+
+  @Prop()
+  discontinuedDate : string;
+
+  @Prop({ default : 'active'})
+  status : string;
+
+  @Prop({required : true})
+  slug: String;
+
+  @Prop({ type: mongooseSchema.Types.ObjectId, ref: 'User' })
+  createdBy: mongooseSchema.Types.ObjectId;
+}
+
+export const EditionSchema = SchemaFactory.createForClass(Edition);

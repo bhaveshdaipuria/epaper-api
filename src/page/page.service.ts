@@ -1,0 +1,270 @@
+import {
+  Injectable,
+  InternalServerErrorException,
+  NotFoundException,
+  BadRequestException,
+  ConflictException,
+  Logger,
+} from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model } from 'mongoose';
+import { Page, PageDocument } from 'src/schemas/page.schema';
+import { createPageDto } from './page.dto';
+
+import { APIFeatures } from 'src/utils/apiFeatures';
+import {ensureDirectoryPath, archivePage} from 'src/utils/fileProcessing'
+
+
+var fs = require('fs');
+
+
+
+
+
+@Injectable()
+export class PageService {
+  private readonly logger = new Logger(PageService.name);
+
+  constructor(
+    @InjectModel('Page') private PageModel: Model<Page>
+  ) {}
+
+  async getPages(query: any): Promise<any> {
+    try {
+      const tempQuery = this.PageModel.find({});
+      const total = await this.PageModel.count();
+
+      const features = new APIFeatures(tempQuery, query)
+        .filter()
+        .limitFields()
+        .sort()
+        .paginate();
+
+      const doc = await features.query;
+
+      return { results: doc.length, total, data: doc };
+    } catch (error) {
+      throw new InternalServerErrorException(
+        `Error while fetching pages: ${error.message}`,
+      );
+    }
+  }
+  async getUnprocessedPages() :Promise<PageDocument[]>{
+    try {
+      const pages = await this.PageModel.find({status :'unprocessed'})
+      this.logger.log(`${pages.length} unprocessed pages fetched`)
+      return pages
+    } catch (error) {
+      throw new InternalServerErrorException(
+        `Error while fetching pages: ${error.message}`,
+      );
+    }
+  }
+
+  async getPageById(id: string): Promise<PageDocument> {
+    try {
+      const page = await this.PageModel.findById(id);
+      if (!page)
+        throw new NotFoundException(`Page with id ${id} does not exist`);
+      return page;
+    } catch (error) {
+      if (
+        error instanceof ConflictException ||
+        error instanceof BadRequestException ||
+        error instanceof NotFoundException
+      ) {
+        throw error;
+      }
+      throw new InternalServerErrorException(
+        `Error while fetching edition with id ${id} : ${error.message}`,
+      );
+    }
+  }
+
+  async createMultiplePages(
+    pages: [{name : string,folderPath:string, pdfFile : string, pageNo:string}],
+    parentType: string,
+    editionId: string,
+    editionCode : string, 
+    groupId : string,
+    groupCode : string,
+    publishedDate: Date,
+  ) {
+
+    try {
+      return Promise.all(
+        pages.map(async (page) => {
+          const pageDto = {
+            parentType: parentType,
+            name : page.name,
+            editionId,
+            editionCode,
+            groupId,
+            groupCode,
+            pageNumber: page.pageNo,
+            category: 'unknown',
+            isJacket: false,
+            publishedDate: publishedDate,
+            pdfFile : page.pdfFile,
+            imageFile : null,
+            folderPath : page.folderPath
+          };
+
+          const pageId = await this.createPage(pageDto);
+          return pageId;
+        }),
+      );
+    } catch (error) {
+      if (
+        error instanceof ConflictException ||
+        error instanceof BadRequestException ||
+        error instanceof NotFoundException
+      ) {
+        throw error;
+      }
+      throw new InternalServerErrorException(
+        `Error while creating page: ${error.message}`,
+      );
+    }
+  }
+
+
+  async createPage(page: createPageDto) {
+    const {
+      name,
+      folderPath,
+      pdfFile,
+      parentType,
+      pageNumber,
+      category,
+      isJacket,
+      publishedDate,
+      groupId,
+      groupCode,
+      editionId,
+      editionCode
+    } = page;
+    try {
+      
+      const date = new Date(publishedDate);
+      const currentImage = {
+        image : null,
+        thumbnail : null,
+        pdf : pdfFile
+      }
+      const newPage = new this.PageModel({
+        name,
+        parentType,
+        pageNumber,
+        category,
+        isJacket,
+        publishedDate: date,
+        folderPath,
+        currentImage,
+        history : [],
+        status: 'unprocessed',
+        editionId,
+        editionCode,
+        groupId,
+        groupCode
+      });
+
+      const page = await newPage.save();
+      this.logger.log(`Page with id ${page.id} created`);
+      return page.id;
+    } catch (error) {
+      if (
+        error instanceof ConflictException ||
+        error instanceof BadRequestException ||
+        error instanceof NotFoundException
+      ) {
+        throw error;
+      }
+      throw new InternalServerErrorException(
+        `Error while creating page: ${error.message}`,
+      );
+    }
+  }
+
+  async updatePage(page,{pageId, name, pdfFile, publishedDate}){
+    try{
+      archivePage(page.folderPath,page.name+'.pdf')
+
+      const newPage = await this.PageModel.findOneAndUpdate(
+        { _id: pageId },
+        {
+          $set: {
+            status: 'unprocessed',
+            name: name,
+            currentImage: {
+              image: null,
+              thumbnail: null,
+              pdf: pdfFile,
+            },
+          },
+          $push: { history: page.currentImage },
+        },
+        { new: true }
+      );
+      return newPage
+    }catch(error){
+      throw new InternalServerErrorException(
+        `Error while updating page: ${error.message}`,
+      );
+    }
+
+  }
+
+
+
+  updateMultiplePages(
+    pages: [{name : string,folderPath:string, pdfFile : string, pageNo:string}],
+    parentType: string,
+    editionId: string,
+    editionCode : string, 
+    groupId : string,
+    groupCode : string,
+    publishedDate: Date,
+  ){
+
+    /**for every page check if it exists, if not create else update */
+    pages.map(async(page)=>{
+      const pageCheck = await this.PageModel.findOne({
+        pageNumber: page.pageNo, 
+        editionId: editionId,      
+      });
+      if(!pageCheck){
+        const pageDto = {
+          parentType: parentType,
+          name : page.name,
+          editionId,
+          editionCode,
+          groupId,
+          groupCode,
+          pageNumber: page.pageNo,
+          category: 'unknown',
+          isJacket: false,
+          publishedDate: publishedDate,
+          pdfFile : page.pdfFile,
+          imageFile : null,
+          folderPath : page.folderPath
+        };
+
+        await this.createPage(pageDto);
+      }
+      else{
+        const updatePageDto = {
+          pageId : pageCheck.id,
+          name : page.name, 
+          pdfFile : page.pdfFile,
+          publishedDate
+        };
+
+        await this.updatePage(pageCheck,updatePageDto)
+      }
+    })
+
+
+  }
+
+}

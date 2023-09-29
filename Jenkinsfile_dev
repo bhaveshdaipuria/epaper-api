@@ -1,0 +1,33 @@
+pipeline {
+    agent { label 'jenkins-slave' }
+    environment {
+          AWS_DEFAULT_REGION="ap-south-1" 
+          registryCredential = "awsastlprod"
+    }
+   
+    stages {
+    stage('Deploy') {
+     steps{
+            withAWS(credentials: registryCredential, region: "${AWS_DEFAULT_REGION}") {
+              script {
+                sh 'yarn --cwd backend config set registry https://registry.npmjs.org'
+                sh 'yarn --cwd backend install'
+                sh 'yarn --cwd backend build'
+                sh 'rsync -avze "ssh -i /home/ubuntu/astprodkey.pem" backend/dist backend/node_modules ubuntu@15.206.63.181:/home/ubuntu/epapertest.astconsulting.in/backend/'
+                sh """
+                    #!/bin/bash
+                    ssh -i /home/ubuntu/astprodkey.pem ubuntu@15.206.63.181 << EOF
+                    #hostname -I
+                    cd /home/ubuntu/epapertest.astconsulting.in/backend/
+                    pm2 start process.json
+                    exit 0
+                    << EOF
+                    """
+                sh 'echo "Done!"'
+              }
+            } 
+        }
+      }      
+      
+    }
+}

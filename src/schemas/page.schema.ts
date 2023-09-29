@@ -1,0 +1,73 @@
+import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import { HydratedDocument, Schema as mongooseSchema } from 'mongoose';
+
+export type PageDocument = HydratedDocument<Page>;
+
+@Schema({timestamps:true})
+export class Page {
+  @Prop({
+    required: true,
+    enum :['Edition', 'Magazine']
+  })
+  parentType : String;
+
+  @Prop({type:String})
+  name : String
+
+  @Prop({isRequired:true})
+  pageNumber: Number;
+
+  @Prop()
+  editionId : String;
+
+  @Prop()
+  editionCode : String;
+
+  @Prop()
+  magazineId : String;
+
+  @Prop({required : true})
+  groupId : String;
+  
+  @Prop({required : true})
+  groupCode : String;
+
+  @Prop({
+    type : {
+      image : String,
+      thumbnail : String,
+      pdf : String
+    },
+    required : true
+  })
+  currentImage : {
+    image : String;
+    thumbnail : String;
+    pdf : String;
+  }
+
+  @Prop()
+  history : [
+    {
+      image : String;
+      thumbnail : String;
+      pdf : String;
+    }
+  ]
+  @Prop()
+  folderPath : String;
+
+  @Prop({type: String, default:'unprocessed'})
+  status : string;
+
+  @Prop({type:String, isRequired:true})
+  category: String;
+
+  @Prop({type:Boolean, isRequired:true, default:false})
+  isJacket : Boolean;
+
+  @Prop({type:Date,isRequired:true})
+  publishedDate : Date
+}
+
+export const PageSchema = SchemaFactory.createForClass(Page);

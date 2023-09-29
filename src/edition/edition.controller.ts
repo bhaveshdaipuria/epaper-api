@@ -1,0 +1,173 @@
+import {
+  Controller,
+  Body,
+  Get,
+  Post,
+  Res,
+  Req,
+  Delete,
+  Put,
+  Param,
+  Query,
+  UploadedFile,
+  UseInterceptors,
+  ParseFilePipeBuilder,
+  HttpStatus,
+  HttpCode,
+} from '@nestjs/common';
+import { EditionService } from './edition.service';
+import {
+  createEditionDto,
+  createPublishedEditionDto,
+  updateEditionDto,
+  updatePublishedEditionDto,
+} from './edition.dto';
+import { updateEditionGroupDto } from 'src/edition-group/edition-group.dto';
+import { GetCurrentUser } from 'src/auth/common/decorators';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { diskStorage } from 'multer';
+import { PageService } from 'src/page/page.service';
+import { Request } from 'express';
+
+import { buildZipFile } from 'src/utils/fileProcessing';
+
+@Controller('editions')
+export class EditionController {
+  constructor(
+    private readonly EditionService: EditionService,
+    private readonly PageService: PageService,
+  ) {}
+  /************************************GET REQUESTS*************************************************/
+  @Get()
+  getEditions(@Query() query: any) {
+    return this.EditionService.getEditions(query);
+  }
+
+  @Get('subEditions')
+  getSubEditions(@Query() query: any) {
+    return this.EditionService.getSubEditions(query);
+  }
+
+  @Get('/grouped')
+  getEditionsByGroup() {
+    return this.EditionService.getEditionsByGroup();
+  }
+
+  @Get('/published')
+  getPublishedEditions(@Query() query: any) {
+    return this.EditionService.getPublishedEditions(query);
+  }
+
+  @Get('/:id')
+  getEditionById(@Param('id') id: string) {
+    return this.EditionService.getEditionById(id);
+  }
+
+  @Get('/published/:id')
+  getPublishedEditionById(@Param('id') id: string) {
+    return this.EditionService.getPublishedEditionById(id);
+  }
+  /************************************POST REQUESTS*************************************************/
+
+  @Post()
+  createEdition(
+    @GetCurrentUser() user: any,
+    @Body() EditionDto: createEditionDto,
+  ) {
+    return this.EditionService.createEdition(EditionDto, user.sub);
+  }
+
+  @Post('/published')
+  createPublishedEdition(
+    @Body() publishedEdition: any,
+    @GetCurrentUser() user: any,
+  ) {
+    return this.EditionService.createPublishedEdition(
+      publishedEdition,
+      user.sub,
+    );
+  }
+
+  /************************************UPDATE REQUESTS*************************************************/
+
+  @Put('/:id')
+  @UseInterceptors(
+    FileInterceptor('pages', {
+      storage: diskStorage({
+        destination: function (req, file, cb) {
+          cb(null, `.${process.env.E_PAPER_PDF_HOME}`);
+        },
+        filename: (req, file, cb) => {
+          cb(null, `${file.originalname}`);
+        },
+      }),
+    }),
+  )
+  updateEdition(
+    @Param('id') id: string,
+    @Body() editionDto: updateEditionDto,
+    @GetCurrentUser() user: any,
+  ) {
+    return this.EditionService.updateEdition(id, editionDto, user.sub);
+  }
+
+  @Put('/published/:id')
+  @UseInterceptors(
+    FileInterceptor('pages', {
+      storage: diskStorage({
+        destination: function (req, file, cb) {
+          cb(null, `./${process.env.E_PAPER_ZIP_HOME}`);
+        },
+        filename: (req, file, cb) => {
+          cb(null, `${file.originalname}`);
+        },
+      }),
+    }),
+  )
+  updatePublishedEdtions(
+    @UploadedFile() file: Express.Multer.File | null,
+    @Body() publishedEdition: any,
+    @Param('id') id: string,
+    @GetCurrentUser() user: any,
+  ) {
+    return this.EditionService.updatePublishedEdition(
+      id,
+      publishedEdition,
+      user.sub,
+    );
+  }
+
+  /************************************DELETE REQUESTS*************************************************/
+
+  @Delete('/:id')
+  deleteEdition(@Param('id') id: string, @GetCurrentUser() user: any) {
+    this.EditionService.deleteEdition(id, user.sub);
+  }
+
+  @Delete('/published/:id')
+  deletePublishedEdition(@Param('id') id: string, @GetCurrentUser() user: any) {
+    this.EditionService.deletePublishedEdition(id, user.sub);
+  }
+
+  /************************************TEST REQUESTS*************************************************/
+
+  /**
+   * upload a zip file.
+   * The idea is we will recieve chunks from the frontend to the api uploadChunks
+   * after all the chunks are recieved
+   * we merge them in the api UploadComplete and also post the publishedEdition remaining data.
+   *
+   */
+  @HttpCode(HttpStatus.OK)
+  @Post('uploadChunks')
+  async uploadChunks(@Req() req: Request, @Query() query: any) {
+    return await this.EditionService.uploadChunks(query, req);
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('/uploadComplete')
+  UploadComplete(@Query() query: any) {
+    const { totalChunks, uuid } = query;
+    return this.EditionService.uploadComplete(totalChunks, uuid);
+  }
+}

@@ -1,0 +1,74 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { exec } from 'child_process';
+import { Cron } from '@nestjs/schedule';
+import { PageService } from 'src/page/page.service';
+import {
+  ensureDirectoryPath,
+} from 'src/utils/fileProcessing';
+
+
+@Injectable()
+export class SchedulerService {
+  constructor(
+    private readonly PageService: PageService,
+  ) {}
+  private readonly logger = new Logger(SchedulerService.name);
+
+
+
+convertPdfToImage(inputPdfPath, outputImagePath, page, resolution = 300, format = 'jpeg') {
+  const command = `gs -dNOPAUSE -sDEVICE=${format} -r${resolution} -o ${outputImagePath} ${inputPdfPath}`;
+
+  exec(command,async (error, stdout, stderr) => {
+    if (error) {
+      console.error('Error converting PDF to image:', error);
+    } else {
+      this.logger.log('PDF converted to image successfully:', outputImagePath);
+        page.status = "processed";
+        page.currentImage.image = outputImagePath;
+        await page.save();
+    }
+  });
+}
+convertPdfToThumbnail(inputPdfPath, outputThumbnailPath, page, resolution = 72, size = '200x200') {
+  const format = 'jpeg';
+  const command = `gs -dNOPAUSE -sDEVICE=${format} -r${resolution} -g${size} -o ${outputThumbnailPath} ${inputPdfPath}`;
+
+  exec(command, async (error, stdout, stderr) => {
+    if (error) {
+      console.error('Error converting PDF to thumbnail:', error);
+    } else {
+      console.log('PDF converted to thumbnail successfully:', outputThumbnailPath);
+      page.status = 'processed';
+      page.currentImage.thumbnail =  outputThumbnailPath ;
+      await page.save();
+    }
+  });
+}
+  @Cron('*/10 * * * *')
+  async processPdfsToImages() {
+    if(process.env.NODE_ENV==='local') return;
+
+
+    const pages = await this.PageService.getUnprocessedPages();
+
+    for(const page of pages) {
+
+
+      const inputPdfPath = process.env.SSH_SERVER_PDF_PATH + page.currentImage.pdf;
+      const outputImagePath = process.env.SSH_SERVER_IMAGE_PATH + page.folderPath + page.name + '.jpg';
+      const outputImageThumbnailPath = process.env.SSH_SERVER_IMAGE_PATH + page.folderPath + page.name + '_thumbnail.jpg';
+      ensureDirectoryPath(process.env.SSH_SERVER_IMAGE_PATH + page.folderPath)
+      this.convertPdfToImage(inputPdfPath, outputImagePath, page)
+      this.convertPdfToThumbnail(inputPdfPath, outputImageThumbnailPath, page)
+    
+    }
+
+  }
+
+
+
+
+
+
+}
