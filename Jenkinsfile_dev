@@ -10,9 +10,9 @@ pipeline {
      steps{
             withAWS(credentials: registryCredential, region: "${AWS_DEFAULT_REGION}") {
               script {
-                sh 'yarn --cwd backend config set registry https://registry.npmjs.org'
-                sh 'yarn --cwd backend install'
-                sh 'yarn --cwd backend build'
+                sh 'yarn config set registry https://registry.npmjs.org'
+                sh 'yarn install'
+                sh 'yarn build'
                 sh 'rsync -avze "ssh -i /home/ubuntu/astprodkey.pem" backend/dist backend/node_modules ubuntu@15.206.63.181:/home/ubuntu/epapertest.astconsulting.in/backend/'
                 sh """
                     #!/bin/bash
