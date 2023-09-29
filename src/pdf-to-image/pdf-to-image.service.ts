@@ -46,6 +46,7 @@ export class SchedulerService {
           if (error2) {
             console.error('Error resizing the image:', error2);
           } else {
+            // renameFilePath(outputImagePath+'.jpg',outputImagePath)
             this.convertPdfToThumbnail(outputImagePath, outputImageThumbnailPath, page)
             this.logger.log('Resized executed successfully');
           }
@@ -56,7 +57,7 @@ export class SchedulerService {
   
 convertPdfToThumbnail(outputImagePath, outputThumbnailPath, page, resolution = 72, size = '200x200') {
   const format = 'jpeg';
-  const command = `convert ${outputThumbnailPath}.jpg -thumbnail 400x400 ${outputImagePath}`;
+  const command = `convert ${outputImagePath} -thumbnail 400x400 ${outputThumbnailPath}`;
 
   exec(command, async (error, stdout, stderr) => {
     if (error) {
