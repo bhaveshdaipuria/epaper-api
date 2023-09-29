@@ -91,6 +91,17 @@ convertPdfToThumbnail(outputImagePath, outputThumbnailPath, page, resolution = 7
 
   }
 
+  async retryProcessing(pageId){
+
+    const page = await this.PageService.getPageById(pageId);
+    const inputPdfPath = process.env.SSH_SERVER_PDF_PATH + page.currentImage.pdf;
+    const outputImagePath = process.env.SSH_SERVER_IMAGE_PATH + page.folderPath + page.name + '.jpg';
+    const outputImageThumbnailPath = process.env.SSH_SERVER_IMAGE_PATH + page.folderPath + page.name + '_thumbnail.jpg';
+    ensureDirectoryPath(process.env.SSH_SERVER_IMAGE_PATH + page.folderPath)
+    this.convertPdfToImage(inputPdfPath, outputImagePath,outputImageThumbnailPath, page)
+
+  }
+
 
 
 

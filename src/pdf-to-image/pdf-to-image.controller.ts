@@ -12,9 +12,11 @@ export class SchedulerController {
     @Get()
     convertPdfToImage(){
         this.schedulerService.processPdfsToImages()
-    
     }
 
-
-
+    @Public()
+    @Get('/retry')
+    RetryPdfToImage(pageId){
+        this.schedulerService.processPdfsToImages()
+    }
 }
