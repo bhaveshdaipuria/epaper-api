@@ -52,7 +52,7 @@ export class APIFeatures {
       if (this.queryString.search && date !== 'false') {
         this.query = this.query.find({
           [searchField]: searchInput,
-          createdAt : new Date(date)
+          createdAt: { $gte: new Date(date).toISOString() },
         });
       } else if (this.queryString.search && reguex === 'yes') {
         this.query = this.query.find({
@@ -78,12 +78,11 @@ export class APIFeatures {
 
         this.query = this.query.find({ [searchField]: { $in: includesArr } });
       }
-    }
-    else if(this.queryString.date){
+    } else if (this.queryString.date) {
       const date = this.queryString.date;
       this.query = this.query.find({
-        createdAt: new Date(date)
-      })
+        createdAt: { $gte: new Date(date).toISOString() },
+      });
     }
 
     return this;
