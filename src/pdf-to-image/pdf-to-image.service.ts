@@ -42,15 +42,13 @@ export class SchedulerService {
         // this.convertPdfToThumbnail(inputPdfPath, outputImageThumbnailPath, page)
 
 
-        // exec(command2, (error2, stdout2, stderr2) => {
-        //   if (error2) {
-        //     console.error('Error resizing the image:', error2);
-        //   } else {
-          
-            
-        //     this.logger.log('Resized executed successfully');
-        //   }
-        // });
+        exec(command2, (error2, stdout2, stderr2) => {
+          if (error2) {
+            console.error('Error resizing the image:', error2);
+          } else {
+            this.logger.log('Resized executed successfully');
+          }
+        });
       }
     });
   }
