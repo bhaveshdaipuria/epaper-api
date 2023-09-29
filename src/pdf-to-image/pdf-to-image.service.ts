@@ -3,7 +3,7 @@ import { exec } from 'child_process';
 import { Cron } from '@nestjs/schedule';
 import { PageService } from 'src/page/page.service';
 import {
-  ensureDirectoryPath,
+  ensureDirectoryPath, renameFilePath,
 } from 'src/utils/fileProcessing';
 
 
@@ -16,7 +16,7 @@ export class SchedulerService {
 
 
 
-  convertPdfToImage(inputPdfPath, outputImagePath, page, resolution = 300, format = 'jpeg') {
+  convertPdfToImage(inputPdfPath, outputImagePath,outputImageThumbnailPath, page, resolution = 300, format = 'jpeg') {
     const command1 = `pdftocairo -r 200 -jpeg ${inputPdfPath} ${outputImagePath}`;
     
     console.log("test")
@@ -36,6 +36,9 @@ export class SchedulerService {
           if (error2) {
             console.error('Error resizing the image:', error2);
           } else {
+            const extraCharacters = '-1.jpg'
+            renameFilePath(outputImagePath+extraCharacters,outputImagePath)
+            this.convertPdfToThumbnail(inputPdfPath, outputImageThumbnailPath, page)
             this.logger.log('Resized executed successfully');
           }
         });
@@ -43,9 +46,9 @@ export class SchedulerService {
     });
   }
   
-convertPdfToThumbnail(inputPdfPath, outputThumbnailPath, page, resolution = 72, size = '200x200') {
+convertPdfToThumbnail(outputImagePath, outputThumbnailPath, page, resolution = 72, size = '200x200') {
   const format = 'jpeg';
-  const command = `gs -dNOPAUSE -sDEVICE=${format} -r${resolution} -g${size} -o ${outputThumbnailPath} ${inputPdfPath}`;
+  const command = `convert ${outputThumbnailPath}.jpg -thumbnail 400x400 ${outputImagePath}`;
 
   exec(command, async (error, stdout, stderr) => {
     if (error) {
@@ -72,8 +75,7 @@ convertPdfToThumbnail(inputPdfPath, outputThumbnailPath, page, resolution = 72, 
       const outputImagePath = process.env.SSH_SERVER_IMAGE_PATH + page.folderPath + page.name + '.jpg';
       const outputImageThumbnailPath = process.env.SSH_SERVER_IMAGE_PATH + page.folderPath + page.name + '_thumbnail.jpg';
       ensureDirectoryPath(process.env.SSH_SERVER_IMAGE_PATH + page.folderPath)
-      this.convertPdfToImage(inputPdfPath, outputImagePath, page)
-      this.convertPdfToThumbnail(inputPdfPath, outputImageThumbnailPath, page)
+      this.convertPdfToImage(inputPdfPath, outputImagePath,outputImageThumbnailPath, page)
     
     }
 

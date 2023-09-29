@@ -37,6 +37,7 @@ export class PageService {
       const features = new APIFeatures(tempQuery, query)
         .filter()
         .limitFields()
+        .search()
         .sort()
         .paginate();
 
