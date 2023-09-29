@@ -46,7 +46,7 @@ export class SchedulerService {
           if (error2) {
             console.error('Error resizing the image:', error2);
           } else {
-            this.convertPdfToThumbnail(inputPdfPath, outputImageThumbnailPath, page)
+            this.convertPdfToThumbnail(outputImagePath, outputImageThumbnailPath, page)
             this.logger.log('Resized executed successfully');
           }
         });
