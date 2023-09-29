@@ -15,7 +15,7 @@ export class SchedulerController {
     }
 
     @Public()
-    @Get('/retry')
+    @Get('retry')
     RetryPdfToImage(pageId){
         this.schedulerService.retryProcessing(pageId)
     }

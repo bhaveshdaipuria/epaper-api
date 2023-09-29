@@ -49,9 +49,10 @@ export class APIFeatures {
       const reguex: string = this.queryString.reguex || 'yes';
       const date: string = this.queryString.date || 'false';
 
-      if (this.queryString.search && date === 'true') {
+      if (this.queryString.search && date === 'false') {
         this.query = this.query.find({
-          [searchField]: new Date(searchInput),
+          [searchField]: searchInput,
+          createdAt : new Date(date)
         });
       } else if (this.queryString.search && reguex === 'yes') {
         this.query = this.query.find({
@@ -77,6 +78,12 @@ export class APIFeatures {
 
         this.query = this.query.find({ [searchField]: { $in: includesArr } });
       }
+    }
+    else if(this.queryString.date){
+      const date = this.queryString.date;
+      this.query = this.query.find({
+        createdAt: new Date(date)
+      })
     }
 
     return this;
