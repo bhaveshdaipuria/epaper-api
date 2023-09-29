@@ -14,7 +14,7 @@ export class SchedulerService {
   ) {}
   private readonly logger = new Logger(SchedulerService.name);
 
-
+// testing pdf to image processing on server
 
   convertPdfToImage(inputPdfPath, outputImagePath,outputImageThumbnailPath, page, resolution = 300, format = 'jpeg') {
     const command1 = `pdftocairo -r 200 -jpeg ${inputPdfPath} ${outputImagePath}`;
@@ -37,7 +37,7 @@ export class SchedulerService {
         
         
         const extraCharacters = '-1.jpg'
-        // renameFilePath(outputImagePath+extraCharacters,outputImagePath)
+        renameFilePath(outputImagePath+extraCharacters,outputImagePath)
 
         // this.convertPdfToThumbnail(inputPdfPath, outputImageThumbnailPath, page)
 
