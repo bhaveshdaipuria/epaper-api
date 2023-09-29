@@ -49,7 +49,7 @@ export class APIFeatures {
       const reguex: string = this.queryString.reguex || 'yes';
       const date: string = this.queryString.date || 'false';
 
-      if (this.queryString.search && date === 'false') {
+      if (this.queryString.search && date !== 'false') {
         this.query = this.query.find({
           [searchField]: searchInput,
           createdAt : new Date(date)

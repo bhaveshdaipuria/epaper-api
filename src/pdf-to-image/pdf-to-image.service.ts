@@ -62,7 +62,11 @@ convertPdfToThumbnail(outputImagePath, outputThumbnailPath, page, resolution = 7
   exec(command, async (error, stdout, stderr) => {
     if (error) {
       console.error('Error converting PDF to thumbnail:', error);
-    } else {
+    } 
+    else if(stderr){
+      console.error('Error converting PDF to thumbnail:', stderr);
+    }
+    else {
       console.log('PDF converted to thumbnail successfully:', outputThumbnailPath);
       page.status = 'processed';
       page.currentImage.thumbnail =  outputThumbnailPath ;
