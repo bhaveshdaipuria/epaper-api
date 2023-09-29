@@ -3,7 +3,7 @@ import { PageController } from './page.controller';
 import { PageService } from './page.service';
 import { MongooseModule } from '@nestjs/mongoose';
 import { PageSchema } from 'src/schemas/page.schema';
-import { SchedulerModule } from 'src/scheduler/scheduler.module';
+import { SchedulerModule } from 'src/pdf-to-image/pdf-to-image.module';
 
 @Module({
   imports:[

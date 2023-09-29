@@ -16,20 +16,32 @@ export class SchedulerService {
 
 
 
-convertPdfToImage(inputPdfPath, outputImagePath, page, resolution = 300, format = 'jpeg') {
-  const command = `gs -dNOPAUSE -sDEVICE=${format} -r${resolution} -o ${outputImagePath} ${inputPdfPath}`;
-
-  exec(command,async (error, stdout, stderr) => {
-    if (error) {
-      console.error('Error converting PDF to image:', error);
-    } else {
-      this.logger.log('PDF converted to image successfully:', outputImagePath);
+  convertPdfToImage(inputPdfPath, outputImagePath, page, resolution = 300, format = 'jpeg') {
+    const command1 = `pdftocairo -r 200 -jpeg ${inputPdfPath} ${outputImagePath}`;
+    
+    exec(command1, async (error, stdout, stderr) => {
+      if (error) {
+        console.error('Error converting PDF to image:', error);
+      } else {
+        this.logger.log('PDF converted to image successfully:', outputImagePath);
         page.status = "processed";
         page.currentImage.image = outputImagePath;
         await page.save();
-    }
-  });
-}
+  
+        // Resize the image
+        const command2 = `convert -interlace line ${outputImagePath} -resize 1932x -quality 70 ${outputImagePath}`;
+        
+        exec(command2, (error2, stdout2, stderr2) => {
+          if (error2) {
+            console.error('Error resizing the image:', error2);
+          } else {
+            this.logger.log('Resized executed successfully');
+          }
+        });
+      }
+    });
+  }
+  
 convertPdfToThumbnail(inputPdfPath, outputThumbnailPath, page, resolution = 72, size = '200x200') {
   const format = 'jpeg';
   const command = `gs -dNOPAUSE -sDEVICE=${format} -r${resolution} -g${size} -o ${outputThumbnailPath} ${inputPdfPath}`;
