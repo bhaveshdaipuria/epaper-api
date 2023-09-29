@@ -37,6 +37,7 @@ export class PageService {
       const features = new APIFeatures(tempQuery, query)
         .filter()
         .limitFields()
+        .search()
         .sort()
         .paginate();
 
@@ -82,6 +83,7 @@ export class PageService {
   }
 
   async createMultiplePages(
+    publishedEditionId,
     pages: [{name : string,folderPath:string, pdfFile : string, pageNo:string}],
     parentType: string,
     editionId: string,
@@ -110,7 +112,7 @@ export class PageService {
             folderPath : page.folderPath
           };
 
-          const pageId = await this.createPage(pageDto);
+          const pageId = await this.createPage(publishedEditionId,pageDto);
           return pageId;
         }),
       );
@@ -129,7 +131,7 @@ export class PageService {
   }
 
 
-  async createPage(page: createPageDto) {
+  async createPage(publishedEditionId, page: createPageDto) {
     const {
       name,
       folderPath,
@@ -153,6 +155,7 @@ export class PageService {
         pdf : pdfFile
       }
       const newPage = new this.PageModel({
+        publishedEditionId : publishedEditionId,
         name,
         parentType,
         pageNumber,
@@ -218,6 +221,7 @@ export class PageService {
 
 
   updateMultiplePages(
+    publishedEditionId,
     pages: [{name : string,folderPath:string, pdfFile : string, pageNo:string}],
     parentType: string,
     editionId: string,
@@ -250,7 +254,7 @@ export class PageService {
           folderPath : page.folderPath
         };
 
-        await this.createPage(pageDto);
+        await this.createPage(publishedEditionId, pageDto);
       }
       else{
         const updatePageDto = {
