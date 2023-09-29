@@ -17,7 +17,7 @@ export class SchedulerService {
 
 
   convertPdfToImage(inputPdfPath, outputImagePath,outputImageThumbnailPath, page, resolution = 300, format = 'jpeg') {
-    const command1 = `pdftocairo -r 200 -jpeg ${inputPdfPath} ${outputImagePath} >/dev/null 2>&1 &`;
+    const command1 = `pdftocairo -r 200 -jpeg ${inputPdfPath} ${outputImagePath}`;
     
     console.log("test")
     exec(command1, async (error, stdout, stderr) => {
@@ -32,7 +32,7 @@ export class SchedulerService {
         await page.save();
   
         // Resize the image
-        const command2 = `convert -interlace line ${outputImagePath} -resize 1932x -quality 70 ${outputImagePath} >/dev/null 2>&1 &`;
+        const command2 = `convert -interlace line ${outputImagePath} -resize 1932x -quality 70 ${outputImagePath}`;
 
         
         
@@ -57,7 +57,7 @@ export class SchedulerService {
   
 convertPdfToThumbnail(outputImagePath, outputThumbnailPath, page, resolution = 72, size = '200x200') {
   const format = 'jpeg';
-  const command = `convert ${outputThumbnailPath}.jpg -thumbnail 400x400 ${outputImagePath} >/dev/null 2>&1 &`;
+  const command = `convert ${outputThumbnailPath}.jpg -thumbnail 400x400 ${outputImagePath}`;
 
   exec(command, async (error, stdout, stderr) => {
     if (error) {
