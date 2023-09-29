@@ -294,6 +294,8 @@ export class EditionService {
       }
       else{
 
+        
+
 
 
 
@@ -309,9 +311,21 @@ export class EditionService {
         const id = Edition.parentId.toString();
         parentEdition = await this.getEditionById(id);
       }
-      
-      
 
+
+      const newPublishedEdition = new this.EditionPublishedModel({
+        editionId,
+        groupId: Edition.groupId,
+        editionName: Edition.name,
+        name: `${Edition.name}_${month}_${day}_${year}`,
+        noOfPages,
+        // pages: pageIds,
+        publishedDate,
+        slug : Edition.slug,
+        createdBy : userId
+      });
+      const publishedEdition = await newPublishedEdition.save();
+    
       const zipPath = 
        renameZipFile(
         uuid,
@@ -343,6 +357,7 @@ export class EditionService {
 
 
       const pageIds = await this.PageService.createMultiplePages(
+        publishedEdition.id,
         pdfFilePaths,
         'Edition',
         Edition.id,
@@ -352,18 +367,7 @@ export class EditionService {
         dateObj,
       );
 
-      const newPublishedEdition = new this.EditionPublishedModel({
-        editionId,
-        groupId: Edition.groupId,
-        editionName: Edition.name,
-        name: `${Edition.name}_${month}_${day}_${year}`,
-        noOfPages,
-        // pages: pageIds,
-        publishedDate,
-        slug : Edition.slug,
-        createdBy : userId
-      });
-      const publishedEdition = await newPublishedEdition.save();
+      
 
       // Create an audit trail entry
       const changes = [
@@ -611,6 +615,7 @@ export class EditionService {
 
 
       const pageIds = await this.PageService.updateMultiplePages(
+        id,
         pdfFilePaths,
         'Edition',
         Edition.id,
