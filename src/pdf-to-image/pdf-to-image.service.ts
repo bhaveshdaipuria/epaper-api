@@ -19,6 +19,7 @@ export class SchedulerService {
   convertPdfToImage(inputPdfPath, outputImagePath, page, resolution = 300, format = 'jpeg') {
     const command1 = `pdftocairo -r 200 -jpeg ${inputPdfPath} ${outputImagePath}`;
     
+    console.log("test")
     exec(command1, async (error, stdout, stderr) => {
       if (error) {
         console.error('Error converting PDF to image:', error);
