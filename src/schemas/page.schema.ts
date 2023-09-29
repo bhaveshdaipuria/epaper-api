@@ -17,16 +17,19 @@ export class Page {
   @Prop({isRequired:true})
   pageNumber: Number;
 
-  @Prop()
+  @Prop({ type: mongooseSchema.Types.ObjectId, ref: 'EditionPublished' })
+  publishedEditionId: mongooseSchema.Types.ObjectId
+
+  @Prop({ type: mongooseSchema.Types.ObjectId, ref: 'Edition' })
   editionId : String;
 
-  @Prop()
+  @Prop({ type: String, required: true })
   editionCode : String;
 
   @Prop()
   magazineId : String;
 
-  @Prop({required : true})
+  @Prop({type: mongooseSchema.Types.ObjectId, ref: 'EditionGroup', required : true})
   groupId : String;
   
   @Prop({required : true})
