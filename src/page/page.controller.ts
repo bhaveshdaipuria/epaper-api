@@ -19,9 +19,8 @@ import { diskStorage } from 'multer';
 import { Request } from 'express';
 import { GetCurrentUser } from 'src/auth/common/decorators';
 import {ensureDirectoryPath} from 'src/utils/fileProcessing'
+import * as fs from 'fs';
 
-
-var fs = require('fs');
 
 @Controller('page')
 export class PageController {

@@ -230,7 +230,7 @@ export const archivePage = (pageFolder, pageName) => {
         fs.renameSync(sourceItemPath, targetItemPath);
         console.log(`Moved ${sourceItemPath} to ${targetItemPath}`);
       } catch (moveError) {
-        console.error(`Error moving ${sourceItemPath} to ${targetItemPath}: ${moveError}`);
+        console.error(`Error archiving moving ${sourceItemPath} to ${targetItemPath}: ${moveError}`);
       }
   } catch (error) {
     console.error(`An error occurred: ${error}`);

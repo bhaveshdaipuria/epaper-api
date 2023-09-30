@@ -285,6 +285,7 @@ export class EditionService {
 
 
       if(editionPublished){
+        this.logger.log(`This edition is published : ${editionPublished.id}`)
         return this.updatePublishedEdition(editionPublished.id, {
           noOfPages,
           name : editionPublished.name,

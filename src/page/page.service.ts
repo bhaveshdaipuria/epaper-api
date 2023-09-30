@@ -15,11 +15,6 @@ import { APIFeatures } from 'src/utils/apiFeatures';
 import {ensureDirectoryPath, archivePage} from 'src/utils/fileProcessing'
 
 
-var fs = require('fs');
-
-
-
-
 
 @Injectable()
 export class PageService {
@@ -253,10 +248,12 @@ export class PageService {
           imageFile : null,
           folderPath : page.folderPath
         };
+        this.logger.log(`Page does not exist, creating new page`);
 
         await this.createPage(publishedEditionId, pageDto);
       }
       else{
+        this.logger.log(`Page already exists, updating page : ${pageCheck.id}`);
         const updatePageDto = {
           pageId : pageCheck.id,
           name : page.name, 
