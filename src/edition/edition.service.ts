@@ -296,10 +296,7 @@ export class EditionService {
       else{
 
         
-
-
-
-
+      this.logger.log(`This edition has not been published : ${editionPublished.id}`)
 
       const uuid = UUID;
       //validate edition Id
@@ -770,6 +767,8 @@ export class EditionService {
     const { id, fileName, lastChunk, totalChunks } = query;
 
     //filename uuid_filename
+
+    console.log(`Uploading chunk ${id}`)
 
     const uuid = fileName.split('_')[0]
     let chunkFolder = process.env.SSH_SERVER_CHUNK_PATH + uuid;
