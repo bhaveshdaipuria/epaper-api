@@ -288,6 +288,8 @@ export class EditionService {
 
       if(editionPublished!==null){
 
+        console.log(`This edition has ${editionPublished} published for date ${dateObj}`)
+
         return this.updatePublishedEdition(editionPublished.id, {
           noOfPages,
           name : editionPublished.name,
@@ -296,6 +298,7 @@ export class EditionService {
          }, userId)
       }
       else{
+        console.log(`This edition has not been published for the date ${dateObj}`)
       const uuid = UUID;
       //validate edition Id
       const Edition = await this.getEditionById(editionId);

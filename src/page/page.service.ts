@@ -13,6 +13,7 @@ import { createPageDto } from './page.dto';
 
 import { APIFeatures } from 'src/utils/apiFeatures';
 import {ensureDirectoryPath, archivePage} from 'src/utils/fileProcessing'
+import { Edition } from 'src/schemas/edition.schema';
 
 
 
@@ -189,6 +190,8 @@ export class PageService {
 
       archivePage(page.folderPath,page.name,)
 
+      console.log(`updating page ${page.name}`);
+
       const newPage = await this.PageModel.findOneAndUpdate(
         { _id: pageId },
         {
@@ -234,6 +237,7 @@ export class PageService {
         editionId: editionId,      
       });
       if(!pageCheck){
+        console.log(`This page does not exist for published edition ${editionId}`);
         const pageDto = {
           parentType: parentType,
           name : page.name,
@@ -253,6 +257,8 @@ export class PageService {
         await this.createPage(publishedEditionId, pageDto);
       }
       else{
+
+        console.log(`This page exists for published edition ${editionId}`);
         const updatePageDto = {
           pageId : pageCheck.id,
           name : page.name, 
