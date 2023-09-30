@@ -273,15 +273,21 @@ export class EditionService {
     const { editionId, noOfPages, publishedDate, UUID } = publishedEditionDto;
     try {
 
+     
+
       //get date object
       const dateObj = new Date(publishedDate);
       const { day, month, year } = getDate(dateObj);
+
+      console.log("creating new published edition...", editionId, dateObj)
 
 
       const editionPublished = await this.EditionPublishedModel.findOne({
         editionId : editionId,
         publishedDate : dateObj
       })
+
+      console.log("found edition published", editionPublished)
 
 
       if(editionPublished){
