@@ -282,7 +282,7 @@ export class EditionService {
 
       const editionPublished = await this.EditionPublishedModel.findOne({
         editionId : editionId,
-        publishedDate : dateObj
+        publishedDate : publishedDate
       })
 
 
