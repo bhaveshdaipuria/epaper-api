@@ -289,9 +289,12 @@ export class EditionService {
 
       console.log("found edition published", editionPublished)
 
+      console.log("what???")
 
-      if(editionPublished){
-        this.logger.log(`This edition is published : ${editionPublished.id}`)
+
+      if(editionPublished!==null){
+        console.log("published edition please work")
+       console.log(`This edition is published : ${editionPublished}`)
         return this.updatePublishedEdition(editionPublished.id, {
           noOfPages,
           name : editionPublished.name,
@@ -300,9 +303,7 @@ export class EditionService {
          }, userId)
       }
       else{
-
-        
-      this.logger.log(`This edition has not been published : ${editionPublished.id}`)
+      console.log("published edition please work??????????????")
 
       const uuid = UUID;
       //validate edition Id
@@ -315,6 +316,9 @@ export class EditionService {
         const id = Edition.parentId.toString();
         parentEdition = await this.getEditionById(id);
       }
+
+      console.log(`Edition ${Edition}`)
+      console.log(`Parent ${parentEdition}`)
 
 
       const newPublishedEdition = new this.EditionPublishedModel({
