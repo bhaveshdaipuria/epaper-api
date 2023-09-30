@@ -212,15 +212,15 @@ export const archivePage = (pageFolder, pageName) => {
 
 
 
-    // if (process.env.NODE_ENV === 'local') {
+    if (process.env.NODE_ENV === 'local') {
       let dir = path.resolve(__dirname, '../../'); //resolving dirname because dirname points to dist folder
       sourceFolderPath = path.join(dir, imageHome, pageFolder);
       targetFolderPath = path.join(dir, archiveHome, pageFolder);
-    // }
-    // else{
-    //   sourceFolderPath = path.join(__dirname, imageHome, pageFolder);
-    //   targetFolderPath = path.join(__dirname, archiveHome, pageFolder);
-    // }
+    }
+    else{
+      sourceFolderPath = path.join( imageHome, pageFolder);
+      targetFolderPath = path.join(archiveHome, pageFolder);
+    }
     ensureDirectoryPath(targetFolderPath);
 
    
