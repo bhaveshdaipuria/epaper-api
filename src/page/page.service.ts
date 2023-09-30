@@ -186,6 +186,8 @@ export class PageService {
 
   async updatePage(page,{pageId, name, pdfFile, publishedDate}){
     try{
+      console.log(`updating page ${page.id}`);
+      
       archivePage(page.folderPath,page.name+'.pdf')
 
       const newPage = await this.PageModel.findOneAndUpdate(
@@ -226,6 +228,7 @@ export class PageService {
     publishedDate: Date,
   ){
 
+    console.log(`updateMultiplePages`)
     /**for every page check if it exists, if not create else update */
     pages.map(async(page)=>{
       const pageCheck = await this.PageModel.findOne({
@@ -248,12 +251,12 @@ export class PageService {
           imageFile : null,
           folderPath : page.folderPath
         };
-        this.logger.log(`Page does not exist, creating new page`);
+        console.log(`Page does not exist, creating new page`);
 
         await this.createPage(publishedEditionId, pageDto);
       }
       else{
-        this.logger.log(`Page already exists, updating page : ${pageCheck.id}`);
+        console.log(`Page already exists, updating page : ${pageCheck.id}`);
         const updatePageDto = {
           pageId : pageCheck.id,
           name : page.name, 

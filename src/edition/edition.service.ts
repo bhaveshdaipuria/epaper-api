@@ -289,9 +289,6 @@ export class EditionService {
 
       console.log("found edition published", editionPublished)
 
-      console.log("what???")
-
-
       if(editionPublished!==null){
         console.log("published edition please work")
        console.log(`This edition is published : ${editionPublished}`)
@@ -303,7 +300,7 @@ export class EditionService {
          }, userId)
       }
       else{
-      console.log("published edition please work??????????????")
+      console.log("already published edition")
 
       const uuid = UUID;
       //validate edition Id
@@ -573,6 +570,8 @@ export class EditionService {
         uuid
       } = editionDto;
 
+      console.log("In update published edition..")
+
 
 
       let publishedEdition = await this.getPublishedEditionById(id);
@@ -586,6 +585,8 @@ export class EditionService {
         const id = Edition.parentId.toString();
         parentEdition = await this.getEditionById(id);
       }
+
+    
       
 
       const dateObj = publishedDate
@@ -625,6 +626,8 @@ export class EditionService {
         parentEdition?.name,
       );
 
+      console.log("pdfFiles processed",pdfFilePaths.length)
+
 
       const pageIds = await this.PageService.updateMultiplePages(
         id,
@@ -636,6 +639,8 @@ export class EditionService {
         Edition.groupCode.toString(),
         dateObj,
       );
+
+      
 
 
 

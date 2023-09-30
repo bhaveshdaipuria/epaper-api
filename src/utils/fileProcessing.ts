@@ -204,6 +204,7 @@ export const buildZipFile = async (uuid) => {
 export const archivePage = (pageFolder, pageName) => {
   try {
 
+    console.log(`Archiving........`)
     let sourceFolderPath, targetFolderPath;
    
     const imageHome = process.env.SSH_SERVER_PDF_PATH;
@@ -225,6 +226,10 @@ export const archivePage = (pageFolder, pageName) => {
    
       const sourceItemPath = path.join(sourceFolderPath, pageName);
       const targetItemPath = path.join(targetFolderPath, pageName);
+
+
+      console.log("sourceItemPath: " + sourceItemPath)
+      console.log("targetItemPath: " + targetItemPath)
 
       try {
         fs.renameSync(sourceItemPath, targetItemPath);
