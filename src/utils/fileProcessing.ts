@@ -1,6 +1,7 @@
 const fs = require('fs');
 const AdmZip = require('adm-zip');
 let path = require('path');
+import { exec } from 'child_process';
 
 
 /*********************************HELPERS*********************************************************************** */
@@ -205,27 +206,33 @@ export const archivePage = (pageFolder, pageName) => {
   try {
 
     console.log(`Archiving........`)
-    let sourceFolderPath, targetFolderPath;
+    let pdfSourceFolderPath,imageFolderPath, targetFolderPath;
    
-    const imageHome = process.env.SSH_SERVER_PDF_PATH;
+    const pdfHome = process.env.SSH_SERVER_PDF_PATH;
+    const imageHome = process.env.SSH_SERVER_IMAGE_HOME;
     const archiveHome =  process.env.SSH_SERVER_ARCHIVE_PATH;
 
 
 
     if (process.env.NODE_ENV === 'local') {
       let dir = path.resolve(__dirname, '../../'); //resolving dirname because dirname points to dist folder
-      sourceFolderPath = path.join(dir, imageHome, pageFolder);
+      imageFolderPath =  path.join(dir, imageHome, pageFolder)
+      pdfSourceFolderPath = path.join(dir, pdfHome, pageFolder);
       targetFolderPath = path.join(dir, archiveHome, pageFolder);
     }
     else{
-      sourceFolderPath = path.join( imageHome, pageFolder);
+      imageFolderPath = path.join(imageHome, pageFolder)
+      pdfSourceFolderPath = path.join( pdfHome, pageFolder);
       targetFolderPath = path.join(archiveHome, pageFolder);
+      
     }
-    ensureDirectoryPath(targetFolderPath);
+      ensureDirectoryPath(targetFolderPath);
 
    
-      const sourceItemPath = path.join(sourceFolderPath, pageName);
-      const targetItemPath = path.join(targetFolderPath, pageName);
+      const sourceItemPath = path.join(pdfSourceFolderPath, pageName+'.pdf');
+      const targetItemPath = path.join(targetFolderPath, pageName+'.pdf');
+      const imagePath = path.join(imageFolderPath, pageName+'.jpg');
+      const thumbnailPath = path.join(imageFolderPath, pageName+'_thumbnail.jpg');
 
 
       console.log("sourceItemPath: " + sourceItemPath)
@@ -233,6 +240,33 @@ export const archivePage = (pageFolder, pageName) => {
 
       try {
         fs.renameSync(sourceItemPath, targetItemPath);
+
+        //delete image 
+        exec(`rm ${imagePath}`, (error, stdout, stderr) => {
+          if (error) {
+            console.error(`Error deleting file: ${error.message}`);
+            return;
+          }
+          if (stderr) {
+            console.error(`Error deleting file: ${stderr}`);
+            return;
+          }
+          console.log(`File ${imagePath} deleted successfully`);
+        });
+
+        //delete thumbnail
+        exec(`rm ${thumbnailPath}`, (error, stdout, stderr) => {
+          if (error) {
+            console.error(`Error deleting file: ${error.message}`);
+            return;
+          }
+          if (stderr) {
+            console.error(`Error deleting file: ${stderr}`);
+            return;
+          }
+          console.log(`File ${thumbnailPath} deleted successfully`);
+        });
+
         console.log(`Moved ${sourceItemPath} to ${targetItemPath}`);
       } catch (moveError) {
         console.error(`Error archiving moving ${sourceItemPath} to ${targetItemPath}: ${moveError}`);

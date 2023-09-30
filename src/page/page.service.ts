@@ -187,7 +187,7 @@ export class PageService {
   async updatePage(page,{pageId, name, pdfFile, publishedDate}){
     try{
 
-      archivePage(page.folderPath,page.name+'.pdf')
+      archivePage(page.folderPath,page.name,)
 
       const newPage = await this.PageModel.findOneAndUpdate(
         { _id: pageId },
