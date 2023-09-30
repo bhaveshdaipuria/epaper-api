@@ -12,7 +12,7 @@ import { Page, PageDocument } from 'src/schemas/page.schema';
 import { createPageDto } from './page.dto';
 
 import { APIFeatures } from 'src/utils/apiFeatures';
-import {ensureDirectoryPath, archivePage} from 'src/utils/fileProcessing'
+import {ensureDirectoryPath, archivePage, deleteFile} from 'src/utils/fileProcessing'
 import { Edition } from 'src/schemas/edition.schema';
 
 
@@ -270,6 +270,29 @@ export class PageService {
       }
     })
 
+
+  }
+
+
+  async deletePages(publishedEditionId: string){
+    try {
+      const pages = await this.PageModel.find({
+        publishedEditionId
+      })
+
+      for(let page of pages){
+
+      if(process.env.NODE_ENV !=='local'){
+      deleteFile(page.currentImage.image.toString())
+      deleteFile(page.currentImage.thumbnail.toString())
+      }
+      
+
+      await this.PageModel.findOneAndDelete(page.id)
+      }
+    } catch (error) {
+      console.log(`Error deleting pages for ${publishedEditionId} : ${error}`)
+    }
 
   }
 

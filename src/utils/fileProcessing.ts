@@ -201,6 +201,20 @@ export const buildZipFile = async (uuid) => {
   }
 };
 
+export const deleteFile = (path: string): void => {
+  exec(`rm ${path}`, (error, stdout, stderr) => {
+    if (error) {
+      console.error(`Error deleting file: ${error.message}`);
+      return;
+    }
+    if (stderr) {
+      console.error(`Error deleting file: ${stderr}`);
+      return;
+    }
+    console.log(`File ${path} deleted successfully`);
+  });
+}
+
 
 export const archivePage = (pageFolder, pageName) => {
   try {
@@ -241,31 +255,8 @@ export const archivePage = (pageFolder, pageName) => {
       try {
         fs.renameSync(sourceItemPath, targetItemPath);
 
-        //delete image 
-        exec(`rm ${imagePath}`, (error, stdout, stderr) => {
-          if (error) {
-            console.error(`Error deleting file: ${error.message}`);
-            return;
-          }
-          if (stderr) {
-            console.error(`Error deleting file: ${stderr}`);
-            return;
-          }
-          console.log(`File ${imagePath} deleted successfully`);
-        });
-
-        //delete thumbnail
-        exec(`rm ${thumbnailPath}`, (error, stdout, stderr) => {
-          if (error) {
-            console.error(`Error deleting file: ${error.message}`);
-            return;
-          }
-          if (stderr) {
-            console.error(`Error deleting file: ${stderr}`);
-            return;
-          }
-          console.log(`File ${thumbnailPath} deleted successfully`);
-        });
+        deleteFile(imagePath);
+        deleteFile(thumbnailPath);
 
         console.log(`Moved ${sourceItemPath} to ${targetItemPath}`);
       } catch (moveError) {

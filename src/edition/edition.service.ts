@@ -706,7 +706,13 @@ export class EditionService {
   async deletePublishedEdition(id: string, userId: string) {
     try {
       // const edition = await this.getEditionById(id);
-      return await this.EditionPublishedModel.findByIdAndRemove(id);
+      this.PageService.deletePages(id).then(async(res)=>{
+
+        await this.EditionPublishedModel.findByIdAndRemove(id);
+      })
+
+      return "Published edition deleted successfully"
+      
     } catch (error) {
       if (
         error instanceof ConflictException ||
