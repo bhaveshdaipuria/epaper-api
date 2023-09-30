@@ -279,19 +279,15 @@ export class EditionService {
       const dateObj = new Date(publishedDate);
       const { day, month, year } = getDate(dateObj);
 
-      console.log("creating new published edition...", editionId, dateObj)
-
 
       const editionPublished = await this.EditionPublishedModel.findOne({
         editionId : editionId,
         publishedDate : dateObj
       })
 
-      console.log("found edition published", editionPublished)
 
       if(editionPublished!==null){
-        console.log("published edition please work")
-       console.log(`This edition is published : ${editionPublished}`)
+
         return this.updatePublishedEdition(editionPublished.id, {
           noOfPages,
           name : editionPublished.name,
@@ -300,8 +296,6 @@ export class EditionService {
          }, userId)
       }
       else{
-      console.log("already published edition")
-
       const uuid = UUID;
       //validate edition Id
       const Edition = await this.getEditionById(editionId);
@@ -313,11 +307,6 @@ export class EditionService {
         const id = Edition.parentId.toString();
         parentEdition = await this.getEditionById(id);
       }
-
-      console.log(`Edition ${Edition}`)
-      console.log(`Parent ${parentEdition}`)
-
-
       const newPublishedEdition = new this.EditionPublishedModel({
         editionId,
         groupId: Edition.groupId,
@@ -570,10 +559,6 @@ export class EditionService {
         uuid
       } = editionDto;
 
-      console.log("In update published edition..")
-
-
-
       let publishedEdition = await this.getPublishedEditionById(id);
       //validate edition Id
       const Edition = await this.getEditionById(publishedEdition.editionId.toString());
@@ -625,8 +610,6 @@ export class EditionService {
         dateObj,
         parentEdition?.name,
       );
-
-      console.log("pdfFiles processed",pdfFilePaths.length)
 
 
       const pageIds = await this.PageService.updateMultiplePages(
@@ -783,7 +766,6 @@ export class EditionService {
 
     //filename uuid_filename
 
-    console.log(`Uploading chunk ${id}`)
 
     const uuid = fileName.split('_')[0]
     let chunkFolder = process.env.SSH_SERVER_CHUNK_PATH + uuid;
