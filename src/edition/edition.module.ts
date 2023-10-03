@@ -19,7 +19,7 @@ import { ZipFile, ZipFileSchema } from 'src/schemas/zipFile.schema';
   imports: [
     MongooseModule.forFeature([
       { name: 'Edition', schema: EditionSchema },
-      { name: 'EditionPublished', schema: PublishedEdition },
+      { name: 'EditionPublished', schema: PublishedEditionSchema },
       { name: 'Page', schema: PageSchema },
       { name: 'ZipFile', schema: ZipFileSchema },
     ]),
