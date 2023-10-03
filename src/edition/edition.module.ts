@@ -6,8 +6,8 @@ import { EditionSchema } from 'src/schemas/edition.schema';
 import { EditionGroupSchema } from 'src/schemas/editionGroup.schema';
 import { PageSchema } from 'src/schemas/page.schema';
 import {
-  EditionPublished,
-  EditionPublishedSchema,
+  PublishedEdition,
+  PublishedEditionSchema,
 } from 'src/schemas/editionPublished.schema';
 import { EditionGroupService } from 'src/edition-group/edition-group.service';
 import { EditionGroupModule } from 'src/edition-group/edition-group.module';
@@ -19,7 +19,7 @@ import { ZipFile, ZipFileSchema } from 'src/schemas/zipFile.schema';
   imports: [
     MongooseModule.forFeature([
       { name: 'Edition', schema: EditionSchema },
-      { name: 'EditionPublished', schema: EditionPublishedSchema },
+      { name: 'EditionPublished', schema: PublishedEdition },
       { name: 'Page', schema: PageSchema },
       { name: 'ZipFile', schema: ZipFileSchema },
     ]),

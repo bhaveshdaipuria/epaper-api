@@ -10,8 +10,8 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Edition, EditionDocument } from 'src/schemas/edition.schema';
 import {
-  EditionPublished,
-  EditionPublishedDocument,
+  PublishedEdition,
+  PublishedEditionDocument,
 } from 'src/schemas/editionPublished.schema';
 import { Page } from 'src/schemas/page.schema';
 import {
@@ -50,7 +50,7 @@ export class EditionService {
     private readonly PageService: PageService,
     @InjectModel('Edition') private EditionModel: Model<Edition>,
     @InjectModel('EditionPublished')
-    private EditionPublishedModel: Model<EditionPublished>,
+    private PublishedEditionModel: Model<PublishedEdition>,
     @InjectModel('ZipFile') private ZipFileModel: Model<ZipFile>,
   ) {}
 
@@ -132,8 +132,8 @@ export class EditionService {
 
   async getPublishedEditions(query): Promise<any> {
     try {
-      const tempQuery = this.EditionPublishedModel.find({});
-      const total = await this.EditionPublishedModel.count();
+      const tempQuery = this.PublishedEditionModel.find({});
+      const total = await this.PublishedEditionModel.count();
 
       const features = new APIFeatures(tempQuery, query)
         .search()
@@ -171,9 +171,9 @@ export class EditionService {
     }
   }
 
-  async getPublishedEditionById(id: string): Promise<EditionPublishedDocument> {
+  async getPublishedEditionById(id: string): Promise<PublishedEdition> {
     try {
-      const editionPublished = await this.EditionPublishedModel.findById(id);
+      const editionPublished = await this.PublishedEditionModel.findById(id);
       if (!editionPublished)
         throw new NotFoundException(
           `published edition with id ${id} does not exist`,
@@ -280,7 +280,7 @@ export class EditionService {
       const { day, month, year } = getDate(dateObj);
 
 
-      const editionPublished = await this.EditionPublishedModel.findOne({
+      const editionPublished = await this.PublishedEditionModel.findOne({
         editionId : editionId,
         publishedDate : publishedDate
       })
@@ -310,7 +310,7 @@ export class EditionService {
         const id = Edition.parentId.toString();
         parentEdition = await this.getEditionById(id);
       }
-      const newPublishedEdition = new this.EditionPublishedModel({
+      const newPublishedEdition = new this.PublishedEditionModel({
         editionId,
         groupId: Edition.groupId,
         editionName: Edition.name,
@@ -639,7 +639,7 @@ export class EditionService {
         slug: slug ? slug : publishedEdition.slug,
       };
 
-      publishedEdition = await this.EditionPublishedModel.findOneAndUpdate(
+      publishedEdition = await this.PublishedEditionModel.findOneAndUpdate(
         { _id: id },
         { $set: publishedEditionFields },
         { new: true, upsert: true, setDefaultsOnInsert: true },
@@ -708,7 +708,7 @@ export class EditionService {
       // const edition = await this.getEditionById(id);
       this.PageService.deletePages(id).then(async(res)=>{
 
-        await this.EditionPublishedModel.findByIdAndRemove(id);
+        await this.PublishedEditionModel.findByIdAndRemove(id);
       })
 
       return "Published edition deleted successfully"

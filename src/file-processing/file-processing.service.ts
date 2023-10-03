@@ -102,7 +102,7 @@ convertPdfToThumbnail(outputImagePath, outputThumbnailPath, page, resolution = 7
     const outputImageThumbnailPath = process.env.SSH_SERVER_IMAGE_PATH + page.folderPath + page.name + '_thumbnail.jpg';
     ensureDirectoryPath(process.env.SSH_SERVER_IMAGE_PATH + page.folderPath)
     this.convertPdfToImage(inputPdfPath, outputImagePath,outputImageThumbnailPath, page)
-
+ 
   }
 
   cropImage(cropImageDto : cropImageDto){
