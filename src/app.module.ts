@@ -18,7 +18,7 @@ import { EditionModule } from './edition/edition.module';
 import { MagazineModule } from './magazine/magazine.module';
 import { UserModule } from './user/user.module';
 import { AuthModule } from './auth/auth.module';
-import { SchedulerModule } from './pdf-to-image/pdf-to-image.module';
+import { SchedulerModule } from './file-processing/file-processing.module';
 import { AuditTrailModule } from './audit-trail/audit-trail.module';
 
 
