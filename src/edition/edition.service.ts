@@ -12,7 +12,7 @@ import { Edition, EditionDocument } from 'src/schemas/edition.schema';
 import {
   PublishedEdition,
   PublishedEditionDocument,
-} from 'src/schemas/editionPublished.schema';
+} from 'src/schemas/publishedEdition.schema';
 import { Page } from 'src/schemas/page.schema';
 import {
   createEditionDto,

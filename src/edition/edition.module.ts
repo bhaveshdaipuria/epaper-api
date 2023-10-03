@@ -8,7 +8,7 @@ import { PageSchema } from 'src/schemas/page.schema';
 import {
   PublishedEdition,
   PublishedEditionSchema,
-} from 'src/schemas/editionPublished.schema';
+} from 'src/schemas/publishedEdition.schema';
 import { EditionGroupService } from 'src/edition-group/edition-group.service';
 import { EditionGroupModule } from 'src/edition-group/edition-group.module';
 import { PageModule } from 'src/page/page.module';

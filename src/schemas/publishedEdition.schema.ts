@@ -1,7 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument,Schema as mongooseSchema  } from 'mongoose';
-import { Edition } from './edition.schema';
-import { Page } from './page.schema';
+
 
 export type PublishedEditionDocument = HydratedDocument<PublishedEdition>;
 

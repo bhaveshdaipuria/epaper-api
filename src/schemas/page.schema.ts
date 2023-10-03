@@ -17,7 +17,7 @@ export class Page {
   @Prop({isRequired:true})
   pageNumber: Number;
 
-  @Prop({ type: mongooseSchema.Types.ObjectId, ref: 'EditionPublished' })
+  @Prop({ type: mongooseSchema.Types.ObjectId, ref: 'PublishedEdition' })
   publishedEditionId: mongooseSchema.Types.ObjectId
 
   @Prop({ type: mongooseSchema.Types.ObjectId, ref: 'Edition' })

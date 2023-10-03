@@ -8,8 +8,18 @@ import { exec } from 'child_process';
 
 
 export const ensureDirectoryPath = (directory: string) => {
-  if (!fs.existsSync(directory)) fs.mkdirSync(directory, { recursive: true });
+  try {
+    if (!fs.existsSync(directory)) {
+      fs.mkdirSync(directory, { recursive: true });
+    }
+  } catch (error) {
+    console.error(`Error creating directory: ${directory}`, error);
+    throw error;
+  }
 };
+
+
+
 
 export const getDate = (date: Date) => {
   let month = convertToTwoDigits(date.getUTCMonth() + 1) ; //months from 1-12
