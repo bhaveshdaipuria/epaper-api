@@ -6,12 +6,15 @@ import {
   ensureDirectoryPath, renameFilePath,
 } from 'src/utils/fileProcessing';
 import { cropImageDto } from './file-processing.dto';
+import { InjectQueue } from '@nestjs/bull';
+import { Queue } from 'bull';
 
 
 @Injectable()
 export class SchedulerService {
   constructor(
     private readonly PageService: PageService,
+    @InjectQueue('pdf-to-image') private queue : Queue
   ) {}
   private readonly logger = new Logger(SchedulerService.name);
 
@@ -20,7 +23,7 @@ export class SchedulerService {
   convertPdfToImage(inputPdfPath, outputImagePath,outputImageThumbnailPath, page, resolution = 300, format = 'jpeg') {
     const command1 = `pdftocairo -r 200 -jpeg ${inputPdfPath} ${outputImagePath}`;
     
-    console.log("test")
+
     exec(command1, async (error, stdout, stderr) => {
       if (error) {
         console.error('Error converting PDF to image:', error);
@@ -87,9 +90,9 @@ convertPdfToThumbnail(outputImagePath, outputThumbnailPath, page, resolution = 7
       const outputImagePath = process.env.SSH_SERVER_IMAGE_PATH + page.folderPath + page.name + '.jpg';
       const outputImageThumbnailPath = process.env.SSH_SERVER_IMAGE_PATH + page.folderPath + page.name + '_thumbnail.jpg';
       ensureDirectoryPath(process.env.SSH_SERVER_IMAGE_PATH + page.folderPath)
-      this.convertPdfToImage(inputPdfPath, outputImagePath,outputImageThumbnailPath, page)
+      // this.convertPdfToImage(inputPdfPath, outputImagePath,outputImageThumbnailPath, page)
 
-    
+      await this.queue.add('convert', { inputPdfPath, outputImagePath,outputImageThumbnailPath, page });
     }
 
   }
