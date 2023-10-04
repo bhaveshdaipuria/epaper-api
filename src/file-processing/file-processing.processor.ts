@@ -52,6 +52,7 @@ export class PdfConversionProcessor {
                 }
                 else {
                   console.log('Image converted to thumbnail successfully:', outputImageThumbnailPath);
+                  console.log('Updating page...', page)
                   const Page = await this.PageService.getPageById(page.id)
                   Page.status = 'processed';
                   Page.currentImage.image = outputImagePath.split("image/")[1]
