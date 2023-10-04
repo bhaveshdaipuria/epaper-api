@@ -292,7 +292,15 @@ export class PageService {
           pdfFile : page.pdfFile,
           publishedDate
         };
-
+        const processPage = {
+          name : page.name,
+          folderPath : page.folderPath,
+          pageNo : page.pageNo,
+          currentImage : {
+            pdf: page.pdfFile
+          }
+        }
+        await this.processPage(processPage)
         await this.archivePage(pageCheck,updatePageDto)
       }
     })
@@ -323,7 +331,7 @@ export class PageService {
 
   }
 
-  async processPage(page : PageDocument): Promise<void>{
+  async processPage(page): Promise<void>{
     const inputPdfPath = process.env.SSH_SERVER_PDF_PATH + page.currentImage.pdf;
       const outputImagePath = process.env.SSH_SERVER_IMAGE_PATH + page.folderPath + page.name + '.jpg';
       const outputImageThumbnailPath = process.env.SSH_SERVER_IMAGE_PATH + page.folderPath + page.name + '_thumbnail.jpg';
