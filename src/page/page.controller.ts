@@ -45,8 +45,6 @@ export class PageController {
         },
 
         filename: (req, file, cb) => {
-          // console.log(req.body)
-          // const fileName = `${uuidv4()}/${req.body}`
           cb(null, `${file.originalname}`);
         },
       }),

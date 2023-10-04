@@ -22,7 +22,7 @@ export class PdfConversionProcessor {
       const command1 = `pdftocairo -r 200 -jpeg ${inputPdfPath} ${outputImagePath}`;
       exec(command1, async (error, stdout, stderr) => {
         if (error) {
-          console.error('Error converting PDF to image:', error);
+          this.logger.error('Error converting PDF to image:', error);
         }
          else {
           this.logger.log('PDF converted to image successfully:', outputImagePath);
@@ -36,7 +36,7 @@ export class PdfConversionProcessor {
           const command2 = `convert -interlace line ${outputImagePath} -resize 1932x -quality 70 ${outputImagePath}`;
           exec(command2, (error2, stdout2, stderr2) => {
             if (error2) {
-              console.error('Error resizing the image:', error2);
+              this.logger.error('Error resizing the image:', error2);
             } else {
               this.logger.log('Resized executed successfully');
 
@@ -45,17 +45,17 @@ export class PdfConversionProcessor {
               const command3 = `convert ${outputImagePath} -thumbnail 400x400 ${outputImageThumbnailPath}`;
               exec(command3, async (error, stdout, stderr) => {
                 if (error) {
-                  console.error('Error converting Image to thumbnail:', error);
+                  this.logger.error('Error converting Image to thumbnail:', error);
                 } 
                 else if(stderr){
-                  console.error('Error converting Image to thumbnail:', stderr);
+                  this.logger.error('Error converting Image to thumbnail:', stderr);
                 }
                 else {
-                  console.log('Image converted to thumbnail successfully:', outputImageThumbnailPath);
+                  this.logger.log('Image converted to thumbnail successfully:', outputImageThumbnailPath);
                   try {
                     await this.PageService.pageProcessed(page._id, outputImagePath.split("image/")[1], outputImageThumbnailPath.split("image/")[1])
                   } catch (error) {
-                    console.log(`error updating page with id ${page._id} : ${error}`)
+                    this.logger.error(`error updating page with id ${page._id} : ${error}`)
                   }
                   
                 }
@@ -87,10 +87,9 @@ export class PdfConversionProcessor {
 
     exec(command1, async (error, stdout, stderr) => {
       if (error) {
-        console.error('Error converting PDF to image:', error);
+        this.logger.error('Error converting PDF to image:', error);
       }
        else {
-        console.log("stdout output", stdout);
         this.logger.log('PDF converted to image successfully:', outputImagePath);
 
         //remove the extra characters pdftocairo adds to the output image name
@@ -103,7 +102,7 @@ export class PdfConversionProcessor {
 
         exec(command2, (error2, stdout2, stderr2) => {
           if (error2) {
-            console.error('Error resizing the image:', error2);
+            this.logger.error('Error resizing the image:', error2);
           } else {
             this.convertPdfToThumbnail(outputImagePath, outputImageThumbnailPath, page)
             this.logger.log('Resized executed successfully');
@@ -118,13 +117,13 @@ convertPdfToThumbnail(outputImagePath, outputThumbnailPath, page, resolution = 7
   const command3 = `convert ${outputImagePath} -thumbnail 400x400 ${outputThumbnailPath}`
   exec(command3, async (error, stdout, stderr) => {
     if (error) {
-      console.error('Error converting Image to thumbnail:', error);
+      this.logger.error('Error converting Image to thumbnail:', error);
     } 
     else if(stderr){
-      console.error('Error converting Image to thumbnail:', stderr);
+      this.logger.error('Error converting Image to thumbnail:', stderr);
     }
     else {
-      console.log('Image converted to thumbnail successfully:', outputThumbnailPath);
+      this.logger.log('Image converted to thumbnail successfully:', outputThumbnailPath);
       page.status = 'processed';
       page.currentImage.image = outputImagePath.split("image/")[1]
       page.currentImage.thumbnail =  outputThumbnailPath.split("image/")[1]

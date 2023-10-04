@@ -791,7 +791,7 @@ export class EditionService {
         // Use pipeline to handle the streaming and return a promise
         pipeline(req, writeStream, (error) => {
           if (error) {
-            console.error(error);
+            this.logger.error(error);
             reject(error);
           } else {
             resolve({
@@ -800,7 +800,7 @@ export class EditionService {
           }
         });
       } catch (error) {
-        console.error(error);
+        this.logger.error(error);
         reject(error);
       }
     });

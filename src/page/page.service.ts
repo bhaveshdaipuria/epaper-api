@@ -196,9 +196,6 @@ export class PageService {
 
       //In file processing utils
       archivePage(page.folderPath,page.name)
-
-      console.log(`updating page ${page.name}`);
-
       const newPage = await this.PageModel.findOneAndUpdate(
         { _id: pageId },
         {
@@ -243,7 +240,7 @@ export class PageService {
       );
       return newPage
     } catch (error) {
-      console.log(`error in page serice : ${error}`)
+      this.logger.log(`error in page serice : ${error}`)
     }
   }
 
@@ -321,7 +318,7 @@ export class PageService {
       await this.PageModel.findOneAndDelete(page.id)
       }
     } catch (error) {
-      console.log(`Error deleting pages for ${publishedEditionId} : ${error}`)
+      this.logger.log(`Error deleting pages for ${publishedEditionId} : ${error}`)
     }
 
   }
@@ -332,7 +329,7 @@ export class PageService {
       const outputImageThumbnailPath = process.env.SSH_SERVER_IMAGE_PATH + page.folderPath + page.name + '_thumbnail.jpg';
       ensureDirectoryPath(process.env.SSH_SERVER_IMAGE_PATH + page.folderPath)
       await this.queue.add({ inputPdfPath, outputImagePath,outputImageThumbnailPath, page });
-      console.log(`Added job to the queue for page ID ${page.id}.`); // Log when a job is added
+      this.logger.log(`Added job to the queue for page ID ${page.id}.`); // Log when a job is added
   }
 
 }

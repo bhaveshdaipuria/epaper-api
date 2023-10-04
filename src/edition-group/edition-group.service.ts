@@ -45,7 +45,7 @@ export class EditionGroupService {
 
       return { results: doc.length, total, data: doc };
     } catch (error) {
-      console.log(`Error while fetching EditionGroups : ${error}`)
+      this.logger.log(`Error while fetching EditionGroups : ${error}`)
       throw new InternalServerErrorException(
         `Error while fetching EditionGroups : ${error}`,
       );
