@@ -3,6 +3,7 @@ import { SchedulerService } from './file-processing.service';
 import { PageModule } from 'src/page/page.module';
 import { SchedulerController } from './file-processing.controller'
 import { BullModule } from '@nestjs/bull';
+import { PdfConversionProcessor } from './file-processing.processor';
 import Bull from 'bull';
 
 @Module({
@@ -18,7 +19,7 @@ import Bull from 'bull';
       name : 'pdf-to-image',
     })
   ],
-  providers: [SchedulerService],
+  providers: [SchedulerService, PdfConversionProcessor],
   controllers: [SchedulerController]
 })
 export class SchedulerModule {}
