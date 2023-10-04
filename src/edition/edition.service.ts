@@ -273,7 +273,7 @@ export class EditionService {
     const { editionId, noOfPages, publishedDate, UUID } = publishedEditionDto;
     try {
 
-     
+     console.log("published date chosen is ", publishedDate)
 
       //get date object
       const dateObj = new Date(publishedDate);
@@ -288,7 +288,7 @@ export class EditionService {
 
       if(editionPublished!==null){
 
-        console.log(`This edition has ${editionPublished} published for date ${dateObj}`)
+        console.log(`This edition has ${editionPublished} published for date ${publishedDate}`)
 
         return this.updatePublishedEdition(editionPublished.id, {
           noOfPages,
@@ -298,7 +298,7 @@ export class EditionService {
          }, userId)
       }
       else{
-        console.log(`This edition has not been published for the date ${dateObj}`)
+        console.log(`This edition has not been published for the date ${publishedDate}`)
       const uuid = UUID;
       //validate edition Id
       const Edition = await this.getEditionById(editionId);
