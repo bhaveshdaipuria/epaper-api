@@ -280,10 +280,19 @@ export class EditionService {
       const { day, month, year } = getDate(dateObj);
 
 
+      const startOfDay = new Date(publishedDate); // Convert the input date to a JavaScript Date object
+      startOfDay.setUTCHours(0, 0, 0, 0); // Set the time to the start of the day (midnight in UTC)
+      const endOfDay = new Date(startOfDay); // Create a copy of the start date
+      endOfDay.setUTCDate(startOfDay.getUTCDate() + 1); // Set the time to the end of the day (just before midnight on the next day in UTC)
+
       const editionPublished = await this.PublishedEditionModel.findOne({
-        editionId : editionId,
-        publishedDate : publishedDate
-      })
+        editionId: editionId,
+        publishedDate: {
+          $gte: startOfDay,
+          $lt: endOfDay,
+        },
+      });
+
 
 
       if(editionPublished!==null){
