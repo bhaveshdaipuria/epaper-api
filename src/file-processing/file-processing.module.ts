@@ -10,7 +10,7 @@ import Bull from 'bull';
     PageModule,
     BullModule.forRoot({
       redis: {
-        host: 'localhost',
+        host: '15.206.63.181',
         port: 6379
       }
     }),
