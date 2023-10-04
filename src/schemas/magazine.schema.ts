@@ -8,15 +8,7 @@ export type MagazineDocument = HydratedDocument<Magazine>;
 
 @Schema({timestamps: true})
 export class Magazine {
-  @Prop({
-    type: mongooseSchema.Types.ObjectId,
-    required: true,
-    ref: 'Edition',
-  })
-  editionId: mongooseSchema.Types.ObjectId;
 
-  @Prop({ type: String })
-  editionName: String;
 
   @Prop({ type: String, required: true })
   name: String;

@@ -69,6 +69,7 @@ export class MagazineController {
 
   @Delete('/:id')
   deleteMagazine(@Param('id') id: string) {
+    console.log("deleting magazine", id);
     return this.MagazineServive.deleteMagazine(id);
   }
 
