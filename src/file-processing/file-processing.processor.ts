@@ -25,7 +25,6 @@ export class PdfConversionProcessor {
           this.logger.error('Error converting PDF to image:', error);
         }
          else {
-          this.logger.log('PDF converted to image successfully:', outputImagePath);
   
           //remove the extra characters pdftocairo adds to the output image name
           const extraCharacters = '-1.jpg'
@@ -38,7 +37,6 @@ export class PdfConversionProcessor {
             if (error2) {
               this.logger.error('Error resizing the image:', error2);
             } else {
-              this.logger.log('Resized executed successfully');
 
               //THUMBNAIL CREATION
               const format = 'jpeg';
@@ -51,7 +49,6 @@ export class PdfConversionProcessor {
                   this.logger.error('Error converting Image to thumbnail:', stderr);
                 }
                 else {
-                  this.logger.log('Image converted to thumbnail successfully:', outputImageThumbnailPath);
                   try {
                     await this.PageService.pageProcessed(page._id, outputImagePath.split("image/")[1], outputImageThumbnailPath.split("image/")[1])
                   } catch (error) {
@@ -90,7 +87,6 @@ export class PdfConversionProcessor {
         this.logger.error('Error converting PDF to image:', error);
       }
        else {
-        this.logger.log('PDF converted to image successfully:', outputImagePath);
 
         //remove the extra characters pdftocairo adds to the output image name
         const extraCharacters = '-1.jpg'
@@ -105,7 +101,6 @@ export class PdfConversionProcessor {
             this.logger.error('Error resizing the image:', error2);
           } else {
             this.convertPdfToThumbnail(outputImagePath, outputImageThumbnailPath, page)
-            this.logger.log('Resized executed successfully');
           }
         });
       }
@@ -123,7 +118,6 @@ convertPdfToThumbnail(outputImagePath, outputThumbnailPath, page, resolution = 7
       this.logger.error('Error converting Image to thumbnail:', stderr);
     }
     else {
-      this.logger.log('Image converted to thumbnail successfully:', outputThumbnailPath);
       page.status = 'processed';
       page.currentImage.image = outputImagePath.split("image/")[1]
       page.currentImage.thumbnail =  outputThumbnailPath.split("image/")[1]
