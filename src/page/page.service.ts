@@ -185,10 +185,11 @@ export class PageService {
     }
   }
 
-  async updatePage(page,{pageId, name, pdfFile, publishedDate}){
+  async archivePage(page,{pageId, name, pdfFile, publishedDate}){
     try{
 
-      archivePage(page.folderPath,page.name,)
+      //In file processing utils
+      archivePage(page.folderPath,page.name)
 
       console.log(`updating page ${page.name}`);
 
@@ -215,6 +216,29 @@ export class PageService {
       );
     }
 
+  }
+
+  async pageProcessed(pageId, image, thumbnail){
+    try {
+      const page = await this.getPageById(pageId);
+      const newPage = await this.PageModel.findOneAndUpdate(
+        { _id: pageId },
+        {
+          $set: {
+            status: 'unprocessed',
+            currentImage: {
+              image: image,
+              thumbnail: thumbnail,
+              pdf: page.currentImage.pdf,
+            },
+          }
+        },
+        { new: true }
+      );
+      return newPage
+    } catch (error) {
+      console.log(`error in page serice : ${error}`)
+    }
   }
 
 
@@ -266,7 +290,7 @@ export class PageService {
           publishedDate
         };
 
-        await this.updatePage(pageCheck,updatePageDto)
+        await this.archivePage(pageCheck,updatePageDto)
       }
     })
 

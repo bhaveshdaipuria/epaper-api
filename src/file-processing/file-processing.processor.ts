@@ -54,11 +54,12 @@ export class PdfConversionProcessor {
                   console.log('Image converted to thumbnail successfully:', outputImageThumbnailPath);
                   console.log('Updating page...', page)
                   try {
-                    const Page = await this.PageService.getPageById(page._id)
-                    Page.status = 'processed';
-                    Page.currentImage.image = outputImagePath.split("image/")[1]
-                    Page.currentImage.thumbnail =  outputImageThumbnailPath.split("image/")[1]
-                    await page.save();
+                    // const Page = await this.PageService.getPageById(page._id)
+                    // Page.status = 'processed';
+                    // Page.currentImage.image = outputImagePath.split("image/")[1]
+                    // Page.currentImage.thumbnail =  outputImageThumbnailPath.split("image/")[1]
+                    // await page.save();
+                    await this.PageService.pageProcessed(page._id, outputImagePath.split("image/")[1], outputImageThumbnailPath.split("image/")[1])
                   } catch (error) {
                     console.log(`error updating page with id ${page._id} : ${error}`)
                   }
