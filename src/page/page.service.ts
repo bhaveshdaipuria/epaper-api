@@ -225,7 +225,7 @@ export class PageService {
         { _id: pageId },
         {
           $set: {
-            status: 'unprocessed',
+            status: 'processed',
             currentImage: {
               image: image,
               thumbnail: thumbnail,
