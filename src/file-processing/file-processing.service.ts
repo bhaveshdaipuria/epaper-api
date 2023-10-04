@@ -76,7 +76,7 @@ convertPdfToThumbnail(outputImagePath, outputThumbnailPath, page, resolution = 7
     }
   });
 }
-  @Cron('*/10 * * * *')
+  // @Cron('*/10 * * * *')
   async processPdfsToImages() {
     if(process.env.NODE_ENV==='local') return;
 

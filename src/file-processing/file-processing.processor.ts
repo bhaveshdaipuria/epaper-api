@@ -11,7 +11,6 @@ import {
 export class PdfConversionProcessor {
   private readonly logger = new Logger(PdfConversionProcessor.name);
 
-
   @Process()
   async handleConvertJob(job: Job<any>) {
     const { data } = job;
