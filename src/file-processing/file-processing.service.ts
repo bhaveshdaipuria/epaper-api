@@ -29,12 +29,10 @@ export class SchedulerService {
         console.error('Error converting PDF to image:', error);
       }
        else {
-        console.log("stdout output", stdout);
         this.logger.log('PDF converted to image successfully:', outputImagePath);
-        
+    
   
-        // Resize the image
-        const command2 = `convert -interlace line ${outputImagePath} -resize 1932x -quality 70 ${outputImagePath}`;
+        
 
         
         
@@ -43,7 +41,8 @@ export class SchedulerService {
 
         
 
-
+        // Resize the image
+        const command2 = `convert -interlace line ${outputImagePath} -resize 1932x -quality 70 ${outputImagePath}`;
         exec(command2, (error2, stdout2, stderr2) => {
           if (error2) {
             console.error('Error resizing the image:', error2);
@@ -84,14 +83,10 @@ convertPdfToThumbnail(outputImagePath, outputThumbnailPath, page, resolution = 7
     const pages = await this.PageService.getUnprocessedPages();
 
     for(const page of pages) {
-
-
       const inputPdfPath = process.env.SSH_SERVER_PDF_PATH + page.currentImage.pdf;
       const outputImagePath = process.env.SSH_SERVER_IMAGE_PATH + page.folderPath + page.name + '.jpg';
       const outputImageThumbnailPath = process.env.SSH_SERVER_IMAGE_PATH + page.folderPath + page.name + '_thumbnail.jpg';
       ensureDirectoryPath(process.env.SSH_SERVER_IMAGE_PATH + page.folderPath)
-      // this.convertPdfToImage(inputPdfPath, outputImagePath,outputImageThumbnailPath, page)
-
       await this.queue.add({ inputPdfPath, outputImagePath,outputImageThumbnailPath, page });
       console.log(`Added job to the queue for page ID ${page.id}.`); // Log when a job is added
     }
@@ -99,7 +94,6 @@ convertPdfToThumbnail(outputImagePath, outputThumbnailPath, page, resolution = 7
   }
 
   async retryProcessing(pageId){
-
     const page = await this.PageService.getPageById(pageId);
     const inputPdfPath = process.env.SSH_SERVER_PDF_PATH + page.currentImage.pdf;
     const outputImagePath = process.env.SSH_SERVER_IMAGE_PATH + page.folderPath + page.name + '.jpg';
@@ -126,7 +120,7 @@ convertPdfToThumbnail(outputImagePath, outputThumbnailPath, page, resolution = 7
       if (stderr) {
         console.error(`stderr: ${stderr}`);
       }
-      console.log(`stdout: ${stdout}`);
+
       return outputClipPath
     });
     return outputClipPath

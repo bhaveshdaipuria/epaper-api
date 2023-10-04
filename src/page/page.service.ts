@@ -13,7 +13,8 @@ import { createPageDto } from './page.dto';
 
 import { APIFeatures } from 'src/utils/apiFeatures';
 import {ensureDirectoryPath, archivePage, deleteFile} from 'src/utils/fileProcessing'
-import { Edition } from 'src/schemas/edition.schema';
+import { InjectQueue } from '@nestjs/bull';
+import { Queue } from 'bull';
 
 
 
@@ -22,7 +23,8 @@ export class PageService {
   private readonly logger = new Logger(PageService.name);
 
   constructor(
-    @InjectModel('Page') private PageModel: Model<Page>
+    @InjectModel('Page') private PageModel: Model<Page>,
+    @InjectQueue('pdf-to-image') private queue : Queue
   ) {}
 
   async getPages(query: any): Promise<any> {
@@ -170,6 +172,10 @@ export class PageService {
 
       const page = await newPage.save();
       this.logger.log(`Page with id ${page.id} created`);
+
+      //Add page to the queue to process
+      await this.processPage(page)
+
       return page.id;
     } catch (error) {
       if (
@@ -318,6 +324,15 @@ export class PageService {
       console.log(`Error deleting pages for ${publishedEditionId} : ${error}`)
     }
 
+  }
+
+  async processPage(page : PageDocument): Promise<void>{
+    const inputPdfPath = process.env.SSH_SERVER_PDF_PATH + page.currentImage.pdf;
+      const outputImagePath = process.env.SSH_SERVER_IMAGE_PATH + page.folderPath + page.name + '.jpg';
+      const outputImageThumbnailPath = process.env.SSH_SERVER_IMAGE_PATH + page.folderPath + page.name + '_thumbnail.jpg';
+      ensureDirectoryPath(process.env.SSH_SERVER_IMAGE_PATH + page.folderPath)
+      await this.queue.add({ inputPdfPath, outputImagePath,outputImageThumbnailPath, page });
+      console.log(`Added job to the queue for page ID ${page.id}.`); // Log when a job is added
   }
 
 }

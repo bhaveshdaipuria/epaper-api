@@ -52,7 +52,6 @@ export class PdfConversionProcessor {
                 }
                 else {
                   console.log('Image converted to thumbnail successfully:', outputImageThumbnailPath);
-                  console.log('Updating page...', page)
                   try {
                     await this.PageService.pageProcessed(page._id, outputImagePath.split("image/")[1], outputImageThumbnailPath.split("image/")[1])
                   } catch (error) {
@@ -116,11 +115,7 @@ export class PdfConversionProcessor {
   
 convertPdfToThumbnail(outputImagePath, outputThumbnailPath, page, resolution = 72, size = '200x200') {
   const format = 'jpeg';
-  const command3 = `convert ${outputImagePath} -thumbnail 400x400 ${outputThumbnailPath}`;
-
-  console.log("converting image to thumbnail...")
-  console.log(outputImagePath, outputThumbnailPath, page )
-
+  const command3 = `convert ${outputImagePath} -thumbnail 400x400 ${outputThumbnailPath}`
   exec(command3, async (error, stdout, stderr) => {
     if (error) {
       console.error('Error converting Image to thumbnail:', error);
