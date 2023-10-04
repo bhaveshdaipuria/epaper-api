@@ -14,7 +14,7 @@ import { Queue } from 'bull';
 export class SchedulerService {
   constructor(
     private readonly PageService: PageService,
-    @InjectQueue('pdf-to-image') private queue : Queue
+    // @InjectQueue('pdf-to-image') private queue : Queue
   ) {}
   private readonly logger = new Logger(SchedulerService.name);
 
@@ -87,7 +87,7 @@ convertPdfToThumbnail(outputImagePath, outputThumbnailPath, page, resolution = 7
       const outputImagePath = process.env.SSH_SERVER_IMAGE_PATH + page.folderPath + page.name + '.jpg';
       const outputImageThumbnailPath = process.env.SSH_SERVER_IMAGE_PATH + page.folderPath + page.name + '_thumbnail.jpg';
       ensureDirectoryPath(process.env.SSH_SERVER_IMAGE_PATH + page.folderPath)
-      await this.queue.add({ inputPdfPath, outputImagePath,outputImageThumbnailPath, page });
+      // await this.queue.add({ inputPdfPath, outputImagePath,outputImageThumbnailPath, page });
       console.log(`Added job to the queue for page ID ${page.id}.`); // Log when a job is added
     }
 
