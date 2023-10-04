@@ -56,14 +56,7 @@ export class PageController {
         .addFileTypeValidator({
           fileType: /(zip|pdf)$/,
         })
-        //   .addMaxSizeValidator({
-        //     maxSize: 1000
-        //   })
-        //   .addValidator(
-        //     new MaxFileSizeValidator({
-        //       maxSize: 1000
-        //     }),
-        //   )
+
         .build({
           errorHttpStatusCode: HttpStatus.UNPROCESSABLE_ENTITY,
         }),

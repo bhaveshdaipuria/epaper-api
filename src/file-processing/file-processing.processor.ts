@@ -17,6 +17,8 @@ export class PdfConversionProcessor {
   @Process()
   async handleConvertJob(job: Job<any>) {
     const {inputPdfPath, outputImagePath,outputImageThumbnailPath, page}  = job.data
+
+    console.log(job.data)
     try {
       //PDF TO IMAGE
       const command1 = `pdftocairo -r 200 -jpeg ${inputPdfPath} ${outputImagePath}`;

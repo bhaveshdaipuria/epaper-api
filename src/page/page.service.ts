@@ -292,16 +292,14 @@ export class PageService {
           pdfFile : page.pdfFile,
           publishedDate
         };
-        const processPage = {
-          name : page.name,
-          folderPath : page.folderPath,
-          pageNo : page.pageNo,
-          currentImage : {
-            pdf: page.pdfFile
-          }
-        }
-        await this.processPage(processPage)
         await this.archivePage(pageCheck,updatePageDto)
+
+        
+        pageCheck.currentImage.pdf = page.pdfFile;
+        pageCheck.name = page.name;
+        pageCheck.folderPath = page.folderPath;
+        await this.processPage(pageCheck)
+        
       }
     })
 
