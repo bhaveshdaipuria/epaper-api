@@ -50,14 +50,16 @@ export class APIFeatures {
       const date: string = this.queryString.date || 'false';
 
       if (this.queryString.search && date !== 'false') {
-        const tempDate = new Date(date);
-        const nextDate = tempDate.setDate(tempDate.getDate() + 1);
+        const start = new Date(date);
+        start.setHours(0, 0, 0, 0);
+        const end = new Date(date);
+        end.setHours(23, 59, 59, 999);
 
         this.query = this.query.find({
           [searchField]: searchInput,
           publishedDate: {
-            $gte: new Date(date),
-            $lt: new Date(nextDate),
+            $gte: start,
+            $lt: end,
           },
         });
       } else if (this.queryString.search && reguex === 'yes') {
@@ -86,13 +88,15 @@ export class APIFeatures {
       }
     } else if (this.queryString.date) {
       const date = this.queryString.date;
-      const tempDate = new Date(date);
-      const nextDate = tempDate.setDate(tempDate.getDate() + 1);
+      const start = new Date(date);
+      start.setHours(0, 0, 0, 0);
+      const end = new Date(date);
+      end.setHours(23, 59, 59, 999);
 
       this.query = this.query.find({
         publishedDate: {
-          $gte: new Date(date),
-          $lt: new Date(nextDate),
+          $gte: start,
+          $lt: end,
         },
       });
     }
