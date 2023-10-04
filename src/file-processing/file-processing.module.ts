@@ -10,7 +10,7 @@ import Bull from 'bull';
     PageModule,
     BullModule.forRoot({
       redis: {
-        host: '15.206.63.181',
+        host: process.env.SSH_SERVER,
         port: 6379
       }
     }),
