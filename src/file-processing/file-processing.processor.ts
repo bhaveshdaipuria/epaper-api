@@ -12,7 +12,7 @@ export class PdfConversionProcessor {
   private readonly logger = new Logger(PdfConversionProcessor.name);
 
 
-  @Process('convert')
+  @Process()
   async handleConvertJob(job: Job<any>) {
     const { data } = job;
     console.log("job data: " + JSON.stringify(data));

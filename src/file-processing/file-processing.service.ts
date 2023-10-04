@@ -92,7 +92,7 @@ convertPdfToThumbnail(outputImagePath, outputThumbnailPath, page, resolution = 7
       ensureDirectoryPath(process.env.SSH_SERVER_IMAGE_PATH + page.folderPath)
       // this.convertPdfToImage(inputPdfPath, outputImagePath,outputImageThumbnailPath, page)
 
-      await this.queue.add('convert', { inputPdfPath, outputImagePath,outputImageThumbnailPath, page });
+      await this.queue.add({ inputPdfPath, outputImagePath,outputImageThumbnailPath, page });
       console.log(`Added job to the queue for page ID ${page.id}.`); // Log when a job is added
     }
 
