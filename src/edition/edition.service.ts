@@ -273,22 +273,31 @@ export class EditionService {
     const { editionId, noOfPages, publishedDate, UUID } = publishedEditionDto;
     try {
 
-     
+     console.log("published date chosen is ", publishedDate)
 
       //get date object
       const dateObj = new Date(publishedDate);
       const { day, month, year } = getDate(dateObj);
 
 
+      const startOfDay = new Date(publishedDate); // Convert the input date to a JavaScript Date object
+      startOfDay.setUTCHours(0, 0, 0, 0); // Set the time to the start of the day (midnight in UTC)
+      const endOfDay = new Date(startOfDay); // Create a copy of the start date
+      endOfDay.setUTCDate(startOfDay.getUTCDate() + 1); // Set the time to the end of the day (just before midnight on the next day in UTC)
+
       const editionPublished = await this.PublishedEditionModel.findOne({
-        editionId : editionId,
-        publishedDate : publishedDate
-      })
+        editionId: editionId,
+        publishedDate: {
+          $gte: startOfDay,
+          $lt: endOfDay,
+        },
+      });
+
 
 
       if(editionPublished!==null){
 
-        console.log(`This edition has ${editionPublished} published for date ${dateObj}`)
+        console.log(`This edition has ${editionPublished} published for date ${publishedDate}`)
 
         return this.updatePublishedEdition(editionPublished.id, {
           noOfPages,
@@ -298,7 +307,7 @@ export class EditionService {
          }, userId)
       }
       else{
-        console.log(`This edition has not been published for the date ${dateObj}`)
+        console.log(`This edition has not been published for the date ${publishedDate}`)
       const uuid = UUID;
       //validate edition Id
       const Edition = await this.getEditionById(editionId);
@@ -791,7 +800,7 @@ export class EditionService {
         // Use pipeline to handle the streaming and return a promise
         pipeline(req, writeStream, (error) => {
           if (error) {
-            console.error(error);
+            this.logger.error(error);
             reject(error);
           } else {
             resolve({
@@ -800,7 +809,7 @@ export class EditionService {
           }
         });
       } catch (error) {
-        console.error(error);
+        this.logger.error(error);
         reject(error);
       }
     });

@@ -22,9 +22,9 @@ import {
   updateMagazineDto,
   updatePublishedMagazineDto,
 } from './magazine.dto';
-import { EditionService } from 'src/edition/edition.service';
+
 import { PageService } from 'src/page/page.service';
-import { EditionDocument } from 'src/schemas/edition.schema';
+
 import { APIFeatures } from 'src/utils/apiFeatures';
 
 @Injectable()
@@ -35,7 +35,8 @@ export class MagazineService {
     @InjectModel('Magazine') private MagazineModel: Model<Magazine>,
     @InjectModel('MagazinePublished')
     private MagazinePublishedModel: Model<MagazinePublished>,
-    private readonly EditionServive: EditionService,
+
+
     private readonly PageService: PageService,
   ) {}
 
@@ -130,15 +131,15 @@ export class MagazineService {
 
   async createMagzine(createMagazineDto: createMagazineDto, userId : string) {
     try {
-      const { editionId, name, publicationDays, noOfPages, slug } =
+      const {name, publicationDays, noOfPages, slug } =
         createMagazineDto;
-      //fetch edition
-      const edition = await this.EditionServive.getEditionById(editionId);
+
+        
+
 
       //create a new magazine
       const newMagazine = new this.MagazineModel({
-        editionId,
-        editionName: edition.name,
+   
         publicationDays,
         name,
         noOfPages,
@@ -222,16 +223,14 @@ export class MagazineService {
   }
 
   async updateMagazine(id: string, magazineDto: updateMagazineDto) {
-    const { editionId, name, noOfPages, publicationDays, slug } = magazineDto;
+    const { name, noOfPages, publicationDays, slug } = magazineDto;
     try {
       let magazine = await this.getMagazineById(id);
 
-      //fetch edition associated
-      const edition = await this.EditionServive.getEditionById(editionId);
+
 
       const magazineField = {
-        editionId: editionId ? editionId : magazine.editionId,
-        editionName: editionId ? edition.name : magazine.editionName,
+    
         name: name ? name : magazine.name,
         noOfPages: noOfPages ? noOfPages : magazine.noOfPages,
         publicationDays: publicationDays
@@ -274,33 +273,6 @@ export class MagazineService {
 
       //fetch group to update and throw error if not found
       let publishedMagazine = await this.getPublishedMagazineById(id);
-
-      //     if(pages){
-      //     return this.PageService.createMultiplePages(pages)
-      //     .then(async (pageIds)=>
-      //     {
-      //         const publishedMagazineFields = {
-      //             magazineId : publishedMagazine.magazineId,
-      //             magazineName : publishedMagazine.magazineName,
-      //             name : name? name : publishedMagazine.name,
-      //             noOfPages : noOfPages? noOfPages : publishedMagazine.noOfPages,
-      //             pages : pageIds,
-      //             publishedDate : publishedDate? publishedDate : publishedMagazine.publishedDate,
-      //             slug : slug ? slug : publishedMagazine.slug
-      //         }
-
-      //         publishedMagazine = await this.MagazinePublishedModel.findOneAndUpdate(
-      //             {_id : id},
-      //             {$set : publishedMagazineFields},
-      //             {new : true, upsert: true, setDefaultsOnInsert : true}
-      //         )
-
-      //         this.logger.log(`Published magazine with id : ${id} updated`)
-      //         return publishedMagazine;
-      //     }
-      //     )
-      // }
-      // else{
       const publishedMagazineFields = {
         magazineId: publishedMagazine.magazineId,
         magazineName: publishedMagazine.magazineName,
@@ -338,8 +310,8 @@ export class MagazineService {
 
   async deleteMagazine(id: string) {
     try {
-      const magazine = await this.getMagazineById(id);
-      return await this.MagazineModel.findByIdAndRemove(id);
+    
+      return await this.MagazineModel.findByIdAndDelete(id);
     } catch (error) {
       if (
         error instanceof ConflictException ||
@@ -349,7 +321,7 @@ export class MagazineService {
         throw error;
       }
       throw new InternalServerErrorException(
-        `Error while updating published edition ${error.message}`,
+        `Error while updating published magazine ${error.message}`,
       );
     }
   }
@@ -367,7 +339,7 @@ export class MagazineService {
         throw error;
       }
       throw new InternalServerErrorException(
-        `Error while updating published edition ${error.message}`,
+        `Error while updating published magazine ${error.message}`,
       );
     }
   }

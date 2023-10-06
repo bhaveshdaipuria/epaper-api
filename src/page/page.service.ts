@@ -13,7 +13,8 @@ import { createPageDto } from './page.dto';
 
 import { APIFeatures } from 'src/utils/apiFeatures';
 import {ensureDirectoryPath, archivePage, deleteFile} from 'src/utils/fileProcessing'
-import { Edition } from 'src/schemas/edition.schema';
+import { InjectQueue } from '@nestjs/bull';
+import { Queue } from 'bull';
 
 
 
@@ -22,7 +23,8 @@ export class PageService {
   private readonly logger = new Logger(PageService.name);
 
   constructor(
-    @InjectModel('Page') private PageModel: Model<Page>
+    @InjectModel('Page') private PageModel: Model<Page>,
+    @InjectQueue('pdf-to-image') private queue : Queue
   ) {}
 
   async getPages(query: any): Promise<any> {
@@ -170,6 +172,10 @@ export class PageService {
 
       const page = await newPage.save();
       this.logger.log(`Page with id ${page.id} created`);
+
+      //Add page to the queue to process
+      await this.processPage(page)
+
       return page.id;
     } catch (error) {
       if (
@@ -185,13 +191,11 @@ export class PageService {
     }
   }
 
-  async updatePage(page,{pageId, name, pdfFile, publishedDate}){
+  async archivePage(page,{pageId, name, pdfFile, publishedDate}){
     try{
 
-      archivePage(page.folderPath,page.name,)
-
-      console.log(`updating page ${page.name}`);
-
+      //In file processing utils
+      archivePage(page.folderPath,page.name)
       const newPage = await this.PageModel.findOneAndUpdate(
         { _id: pageId },
         {
@@ -215,6 +219,29 @@ export class PageService {
       );
     }
 
+  }
+
+  async pageProcessed(pageId, image, thumbnail){
+    try {
+      const page = await this.getPageById(pageId);
+      const newPage = await this.PageModel.findOneAndUpdate(
+        { _id: pageId },
+        {
+          $set: {
+            status: 'processed',
+            currentImage: {
+              image: image,
+              thumbnail: thumbnail,
+              pdf: page.currentImage.pdf,
+            },
+          }
+        },
+        { new: true }
+      );
+      return newPage
+    } catch (error) {
+      this.logger.log(`error in page serice : ${error}`)
+    }
   }
 
 
@@ -265,8 +292,14 @@ export class PageService {
           pdfFile : page.pdfFile,
           publishedDate
         };
+        await this.archivePage(pageCheck,updatePageDto)
 
-        await this.updatePage(pageCheck,updatePageDto)
+        
+        pageCheck.currentImage.pdf = page.pdfFile;
+        pageCheck.name = page.name;
+        pageCheck.folderPath = page.folderPath;
+        await this.processPage(pageCheck)
+        
       }
     })
 
@@ -291,9 +324,18 @@ export class PageService {
       await this.PageModel.findOneAndDelete(page.id)
       }
     } catch (error) {
-      console.log(`Error deleting pages for ${publishedEditionId} : ${error}`)
+      this.logger.log(`Error deleting pages for ${publishedEditionId} : ${error}`)
     }
 
+  }
+
+  async processPage(page): Promise<void>{
+    const inputPdfPath = process.env.SSH_SERVER_PDF_PATH + page.currentImage.pdf;
+      const outputImagePath = process.env.SSH_SERVER_IMAGE_PATH + page.folderPath + page.name + '.jpg';
+      const outputImageThumbnailPath = process.env.SSH_SERVER_IMAGE_PATH + page.folderPath + page.name + '_thumbnail.jpg';
+      ensureDirectoryPath(process.env.SSH_SERVER_IMAGE_PATH + page.folderPath)
+      await this.queue.add({ inputPdfPath, outputImagePath,outputImageThumbnailPath, page });
+      this.logger.log(`Added job to the queue for page ID ${page.id}.`); // Log when a job is added
   }
 
 }

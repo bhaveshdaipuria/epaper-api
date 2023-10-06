@@ -4,8 +4,6 @@ import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { BullModule } from '@nestjs/bull';
 import { ScheduleModule } from '@nestjs/schedule';
-import { ServeStaticModule } from '@nestjs/serve-static';
-import { join } from 'path';
 
 
 import { AtGuard } from './auth/common/guards';
@@ -23,6 +21,7 @@ import { AuditTrailModule } from './audit-trail/audit-trail.module';
 import { SeoMetadataModule } from './seo-metadata/seo-metadata.module';
 
 
+
 @Module({
   imports: [
     ScheduleModule.forRoot(),
@@ -37,6 +36,8 @@ import { SeoMetadataModule } from './seo-metadata/seo-metadata.module';
     SchedulerModule,
     AuditTrailModule,
     SeoMetadataModule
+
+
   ],
   controllers: [],
   providers: [
