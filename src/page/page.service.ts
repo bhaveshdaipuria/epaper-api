@@ -370,7 +370,7 @@ export class PageService {
 
       return clipName
     });
-    return outputClipPath
+    return clipName
   }
   async createClip(createClipDto: createClipDto,userId, images?: string[]){
     const {pageId, folderPath, coordinates, contentType, videoId, linkDescription,link,
