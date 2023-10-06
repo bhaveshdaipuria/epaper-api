@@ -1,4 +1,5 @@
-import { IsBoolean, IsDate, IsNotEmpty, IsNumber, IsOptional, IsString } from 'class-validator'
+import { IsBoolean, IsDate, IsNotEmpty, IsNumber, IsOptional, IsString, ValidateNested } from 'class-validator'
+import { Type } from 'class-transformer';
 
 
 export class createPageDto{
@@ -57,3 +58,46 @@ export class createPageDto{
     groupCode : string
 
 }
+
+class CoordinatesDto {
+    @IsNotEmpty()
+    x: string;
+  
+    @IsNotEmpty()
+    y: string;
+  
+    @IsNotEmpty()
+    width: string;
+  
+    @IsNotEmpty()
+    height: string;
+  }
+
+export class createClipDto {
+    @IsNotEmpty()
+    pageId: string;
+  
+    @IsNotEmpty()
+    @IsString()
+    folderPath: string;
+  
+    @ValidateNested()
+    @Type(() => CoordinatesDto)
+    coordinates: CoordinatesDto;
+  
+    @IsNotEmpty()
+    @IsString()
+    contentType: string;
+  
+    @IsOptional()
+    @IsString()
+    videoId: string;
+  
+    @IsOptional()
+    @IsString()
+    link: string;
+  
+    @IsOptional()
+    @IsString()
+    linkDescription: string;
+  }

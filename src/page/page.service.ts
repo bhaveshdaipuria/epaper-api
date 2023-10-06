@@ -9,12 +9,14 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Page, PageDocument } from 'src/schemas/page.schema';
-import { createPageDto } from './page.dto';
+import { createClipDto, createPageDto } from './page.dto';
 
 import { APIFeatures } from 'src/utils/apiFeatures';
-import {ensureDirectoryPath, archivePage, deleteFile} from 'src/utils/fileProcessing'
+import {ensureDirectoryPath, archivePage, deleteFile, generateFileNameWithTimestamp} from 'src/utils/fileProcessing'
 import { InjectQueue } from '@nestjs/bull';
 import { Queue } from 'bull';
+import { exec } from 'child_process';
+import { Clip } from 'src/schemas/clip.schema';
 
 
 
@@ -24,7 +26,9 @@ export class PageService {
 
   constructor(
     @InjectModel('Page') private PageModel: Model<Page>,
+    @InjectModel('Clip') private ClipModel: Model<Clip>,
     @InjectQueue('pdf-to-image') private queue : Queue
+    
   ) {}
 
   async getPages(query: any): Promise<any> {
@@ -336,6 +340,75 @@ export class PageService {
       ensureDirectoryPath(process.env.SSH_SERVER_IMAGE_PATH + page.folderPath)
       await this.queue.add({ inputPdfPath, outputImagePath,outputImageThumbnailPath, page });
       this.logger.log(`Added job to the queue for page ID ${page.id}.`); // Log when a job is added
+  }
+
+  isValidYouTubeVideoId(videoId: string): boolean {
+    // Regular expression pattern for a valid YouTube video ID
+    const pattern = /^[a-zA-Z0-9_-]{11}$/;
+    return pattern.test(videoId);
+  }
+
+
+  cropImage(page,x,y,width,height) {
+
+    const inputImagePath = process.env.SSH_SERVER_IMAGE_PATH + page.currentImage.image;
+    const outputClipPath = process.env.SSH_SERVER_CLIP_PATH + page.folderPath;
+    console.log("inputImagePath: " + inputImagePath)
+    console.log("outputImagePath: " + outputClipPath)
+    ensureDirectoryPath(outputClipPath)
+
+    const clipName = page.name+generateFileNameWithTimestamp()+'.jpg'
+
+    const command = `convert ${inputImagePath} -crop ${width}x${height}+${x}+${y} ${outputClipPath+clipName}`;
+    exec(command, (error, stdout, stderr) => {
+      if (error) {
+        console.error(`Error: ${error.message}`);
+      }
+      if (stderr) {
+        console.error(`stderr: ${stderr}`);
+      }
+
+      return clipName
+    });
+    return outputClipPath
+  }
+  async createClip(createClipDto: createClipDto,userId, images?: string[]){
+    const {pageId, folderPath, coordinates, contentType, videoId, linkDescription,link,
+    } = createClipDto
+    try {
+      const page = await this.getPageById(pageId)
+      if(!page) throw new NotFoundException(`Page ${pageId} not found`)
+
+      if(contentType === 'image_gallery'){}
+      else if(contentType === 'youtube'){
+        if(this.isValidYouTubeVideoId(videoId)){}
+        else throw new BadRequestException(`Invalid videoId provided`)
+      }
+      else if(contentType === 'link' && !link){throw new BadRequestException(`Invalid link provided`)}
+
+      const clipPath = process.env.NODE_ENV === 'local'? 'test' : folderPath+this.cropImage(page,coordinates.x,coordinates.y,coordinates.width,coordinates.height)
+
+console.log(images)
+
+      const createdClip = new this.ClipModel({
+        pageId,
+        path : clipPath,
+        coordinates,
+        contentType,
+        videoId,
+        link,
+        linkDescription,
+        images: images,
+        createdBy: userId
+
+      });
+      return createdClip.save();
+
+    } catch (error) {
+      throw new InternalServerErrorException(
+        `Error while creating new edition  : ${error}`,
+      );
+    }
   }
 
 }

@@ -2,6 +2,7 @@ import {
   Controller,
   UseInterceptors,
   UploadedFile,
+  UploadedFiles,
   Get,
   Post,
   Body,
@@ -10,16 +11,19 @@ import {
   ParseFilePipeBuilder,
   MaxFileSizeValidator,
   HttpStatus,
+  HttpException,
   Query,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import { PageService } from './page.service';
-import { createPageDto } from './page.dto';
+import { createClipDto, createPageDto } from './page.dto';
 import { diskStorage } from 'multer';
 import { Request } from 'express';
 import { GetCurrentUser } from 'src/auth/common/decorators';
-import {ensureDirectoryPath} from 'src/utils/fileProcessing'
+import {ensureDirectoryPath, generateFileNameWithTimestamp} from 'src/utils/fileProcessing'
 import * as fs from 'fs';
+import path from 'path';
+import { v4 as uuidv4 } from 'uuid';
 
 
 @Controller('page')
@@ -65,13 +69,89 @@ export class PageController {
     @Body() body: createPageDto,
     @Req() req: Request,
   ) {
-    // return 'success';
     const dateObj = new Date(body.publishedDate);
-   
     // body.pdfFile = newFilePath;
-
     // return this.PageService.createPage(body)
-
     return 'success';
   }
+
+  
+  @Post('clip')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      storage: diskStorage({
+        destination: function (req, file, cb) {
+          const dest = process.env.SSH_SERVER_CLIP_PATH+req.body.folderPath;
+          ensureDirectoryPath(dest)
+          cb(null,dest );
+        },
+        filename: (req, file, cb) => {
+          cb(null, generateFileNameWithTimestamp('clip')+'.jpg');
+        },
+      }),
+    }),
+  )
+  async uploadClip(
+    @UploadedFile() file: Express.Multer.File | null,
+    @Body() body: any,
+    @Param('id') id: string,
+    @GetCurrentUser() user: any,
+  ) {
+    if (file) {
+      // Handle the uploaded file
+      const filePath = process.env.SSH_SERVER_CLIP_PATH+body.folderPath;
+      return `File ${file.originalname} uploaded successfully!`;
+    } else {
+      // No file was uploaded
+      return 'No file uploaded.';
+    }
+  }
+
+  
+    @Post('clips')
+    @UseInterceptors(
+      FilesInterceptor('files', 10, {
+        storage: diskStorage({
+          destination: (req, file, cb) => {
+            const folderPath = req.body.folderPath;
+            if (folderPath) {
+              const destination = process.env.SSH_SERVER_CLIP_PATH+folderPath+'gallery';
+              ensureDirectoryPath(destination)
+              cb(null, destination);
+            } else {
+              cb(new Error('No folderPath provided'), null);
+            }
+          },
+          filename: (req, file, cb) => {
+            cb(null, uuidv4()+'.jpg');
+          },
+        }),
+      }),
+    )
+    async uploadClips(
+      @UploadedFiles() files: Express.Multer.File[],
+      @Body() createClipDto: createClipDto,
+      @GetCurrentUser() user : any
+    ) {
+      const userId = user.sub
+      let filePaths;
+      if (createClipDto.contentType ==='image_gallery') {
+        // Handle the uploaded files
+        if(files && files.length > 0){
+          const folderPath = createClipDto.folderPath;
+          const filePaths = files.map((file) => folderPath+'gallery/'+file.filename);
+          return this.PageService.createClip(createClipDto, userId, filePaths)
+        }
+        else{
+          throw new HttpException('No files uploaded', HttpStatus.BAD_REQUEST);
+        }
+      }
+    
+      return this.PageService.createClip(createClipDto, userId, filePaths)
+
+
+    }
+  
+
+
 }

@@ -21,6 +21,11 @@ async function bootstrap() {
     // allowedHeaders: '*'
   });
 
+  app.use(express.json());
+  app.use(express.urlencoded({
+  extended: true
+  }));
+
   app.useGlobalPipes(new ValidationPipe());
   app.setGlobalPrefix('api/');
   app.use('/public', express.static(join(__dirname, '..', 'public')));
