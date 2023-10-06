@@ -27,28 +27,30 @@ export class EditionGroupController {
   constructor(private readonly EditionGroupService: EditionGroupService) {}
 
   @Public()
-  @HttpCode(HttpStatus.OK)
+  // @HttpCode(HttpStatus.OK)
   @Get()
   getEditionGroups(@Query() query: any) {
     return this.EditionGroupService.getEditionGroups(query);
   }
 
   @Public()
-  @HttpCode(HttpStatus.OK)
+  // @HttpCode(HttpStatus.OK)
   @Get('/:id')
   getEditionGroupById(@Param('id') id: string) {
     return this.EditionGroupService.getEditionGroupById(id);
   }
 
-  
   @HttpCode(HttpStatus.CREATED)
   @Post()
   createEditionGroup(
     @Body() CreateEditionGroupDto: any,
-    @GetCurrentUser() user : any,
+    @GetCurrentUser() user: any,
   ) {
-    console.log(CreateEditionGroupDto)
-    return this.EditionGroupService.createEditionGroup(CreateEditionGroupDto, user.sub);
+    console.log(CreateEditionGroupDto);
+    return this.EditionGroupService.createEditionGroup(
+      CreateEditionGroupDto,
+      user.sub,
+    );
   }
 
   @HttpCode(HttpStatus.CREATED)
