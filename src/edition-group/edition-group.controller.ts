@@ -22,7 +22,6 @@ import {
 } from './edition-group.dto';
 
 @Controller('edition-groups')
-@Roles(UserRole.SUPERADMIN)
 export class EditionGroupController {
   constructor(private readonly EditionGroupService: EditionGroupService) {}
 
@@ -40,6 +39,7 @@ export class EditionGroupController {
     return this.EditionGroupService.getEditionGroupById(id);
   }
 
+  @Roles(UserRole.SUPERADMIN)
   @HttpCode(HttpStatus.CREATED)
   @Post()
   createEditionGroup(
