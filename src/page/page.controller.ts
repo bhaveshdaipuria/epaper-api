@@ -17,7 +17,7 @@ import { PageService } from './page.service';
 import { createPageDto } from './page.dto';
 import { diskStorage } from 'multer';
 import { Request } from 'express';
-import { GetCurrentUser } from 'src/auth/common/decorators';
+import { GetCurrentUser, Public } from 'src/auth/common/decorators';
 import {ensureDirectoryPath} from 'src/utils/fileProcessing'
 import * as fs from 'fs';
 
@@ -26,11 +26,13 @@ import * as fs from 'fs';
 export class PageController {
   constructor(private readonly PageService: PageService) {}
 
+  @Public()
   @Get()
   getPages(@Query() query: any) {
     return this.PageService.getPages(query);
   }
 
+  @Public()
   @Get('/:id')
   getPageById(@Param('id') id: string) {
     return this.PageService.getPageById(id);

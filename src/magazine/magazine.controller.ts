@@ -15,27 +15,31 @@ import {
   updateMagazineDto,
   updatePublishedMagazineDto,
 } from './magazine.dto';
-import { GetCurrentUser } from 'src/auth/common/decorators';
+import { GetCurrentUser, Public } from 'src/auth/common/decorators';
 
 @Controller('magazines')
 export class MagazineController {
   constructor(private readonly MagazineServive: MagazineService) {}
 
+  @Public()
   @Get()
   getMagazines(@Query() query: any) {
     return this.MagazineServive.getMagazines(query);
   }
 
+  @Public()
   @Get('/published')
   getPublishedMagazine(@Query() query: any) {
     return this.MagazineServive.getPublishedMagazine(query);
   }
 
+  @Public()
   @Get('/:id')
   getMagazineById(@Param('id') id: string) {
     return this.MagazineServive.getMagazineById(id);
   }
 
+  @Public()
   @Get('/published/:id')
   getPublishedMagazineById(@Param('id') id: string) {
     return this.MagazineServive.getPublishedMagazineById(id);

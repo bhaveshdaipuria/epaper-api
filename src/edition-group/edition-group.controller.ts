@@ -14,7 +14,7 @@ import {
 } from '@nestjs/common';
 import { EditionGroupService } from './edition-group.service';
 import { Roles } from 'src/auth/common/decorators/roles.decorator';
-import { GetCurrentUser } from 'src/auth/common/decorators';
+import { GetCurrentUser, Public } from 'src/auth/common/decorators';
 import { UserRole } from 'src/schemas/user.schema';
 import {
   CreateEditionGroupDto,
@@ -26,18 +26,21 @@ import {
 export class EditionGroupController {
   constructor(private readonly EditionGroupService: EditionGroupService) {}
 
+  @Public()
   @HttpCode(HttpStatus.OK)
   @Get()
   getEditionGroups(@Query() query: any) {
     return this.EditionGroupService.getEditionGroups(query);
   }
 
+  @Public()
   @HttpCode(HttpStatus.OK)
   @Get('/:id')
   getEditionGroupById(@Param('id') id: string) {
     return this.EditionGroupService.getEditionGroupById(id);
   }
 
+  
   @HttpCode(HttpStatus.CREATED)
   @Post()
   createEditionGroup(

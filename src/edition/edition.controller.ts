@@ -23,7 +23,7 @@ import {
   updatePublishedEditionDto,
 } from './edition.dto';
 import { updateEditionGroupDto } from 'src/edition-group/edition-group.dto';
-import { GetCurrentUser } from 'src/auth/common/decorators';
+import { GetCurrentUser, Public } from 'src/auth/common/decorators';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import { PageService } from 'src/page/page.service';
@@ -38,31 +38,32 @@ export class EditionController {
     private readonly PageService: PageService,
   ) {}
   /************************************GET REQUESTS*************************************************/
+  @Public()
   @Get()
   getEditions(@Query() query: any) {
     return this.EditionService.getEditions(query);
   }
-
+  @Public()
   @Get('subEditions')
   getSubEditions(@Query() query: any) {
     return this.EditionService.getSubEditions(query);
   }
-
+  @Public()
   @Get('/grouped')
   getEditionsByGroup() {
     return this.EditionService.getEditionsByGroup();
   }
-
+  @Public()
   @Get('/published')
   getPublishedEditions(@Query() query: any) {
     return this.EditionService.getPublishedEditions(query);
   }
-
+  @Public()
   @Get('/:id')
   getEditionById(@Param('id') id: string) {
     return this.EditionService.getEditionById(id);
   }
-
+  @Public()
   @Get('/published/:id')
   getPublishedEditionById(@Param('id') id: string) {
     return this.EditionService.getPublishedEditionById(id);
