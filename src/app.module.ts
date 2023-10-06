@@ -18,6 +18,7 @@ import { UserModule } from './user/user.module';
 import { AuthModule } from './auth/auth.module';
 import { SchedulerModule } from './file-processing/file-processing.module';
 import { AuditTrailModule } from './audit-trail/audit-trail.module';
+import { SeoMetadataModule } from './seo-metadata/seo-metadata.module';
 
 
 
@@ -34,6 +35,9 @@ import { AuditTrailModule } from './audit-trail/audit-trail.module';
     ScheduleModule,
     SchedulerModule,
     AuditTrailModule,
+    SeoMetadataModule
+
+
   ],
   controllers: [],
   providers: [
