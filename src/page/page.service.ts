@@ -57,7 +57,7 @@ export class PageService {
     const end = new Date(date);
     end.setHours(23, 59, 59, 999);
     try {
-      const pagesByGroup = this.PageModel.aggregate([
+      const pagesByGroup = await this.PageModel.aggregate([
         {
           $match: {
             publishedDate: {
