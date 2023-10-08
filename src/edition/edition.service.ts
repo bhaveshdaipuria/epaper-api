@@ -137,7 +137,7 @@ export class EditionService {
     end.setHours(23, 59, 59, 999);
     try {
       const PublishedEditionsByGroupWithPages =
-        this.PublishedEditionModel.aggregate([
+        await this.PublishedEditionModel.aggregate([
           {
             $lookup: {
               from: 'pages',
