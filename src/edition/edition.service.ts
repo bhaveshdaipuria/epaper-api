@@ -130,6 +130,88 @@ export class EditionService {
     }
   }
 
+  async getPublishedEditionsByGroupWithPages(date: string): Promise<any> {
+    const start = new Date(date);
+    start.setHours(0, 0, 0, 0);
+    const end = new Date(date);
+    end.setHours(23, 59, 59, 999);
+    try {
+      const PublishedEditionsByGroupWithPages =
+        this.PublishedEditionModel.aggregate([
+          {
+            $lookup: {
+              from: 'pages',
+              localField: '_id',
+              foreignField: 'publishedEditionId',
+              as: 'publishedPages',
+            },
+          },
+          {
+            $match: {
+              publishedDate: {
+                $gte: start,
+                $lt: end,
+              },
+              'publishedPages.publishedDate': {
+                $gte: start,
+                $lt: end,
+              },
+            },
+          },
+          {
+            $lookup: {
+              from: 'editiongroups',
+              localField: 'groupId',
+              foreignField: '_id',
+              as: 'editiongroup',
+            },
+          },
+          {
+            $unwind: {
+              path: '$editiongroup',
+            },
+          },
+          {
+            $project: {
+              editionId: 1,
+              groupId: 1,
+              editionName: 1,
+              name: 1,
+              publishedDate: 1,
+              slug: 1,
+              'editiongroup.name': 1,
+              'publishedPages.name': 1,
+              'publishedPages.currentImage': 1,
+            },
+          },
+          {
+            $group: {
+              _id: {
+                groupId: '$groupId',
+                groupName: '$editiongroup.name',
+              },
+              publishedEdition: {
+                $push: {
+                  editionId: '$editionId',
+                  editionName: '$editionName',
+                  name: '$name',
+                  publishedDate: '$publishedDate',
+                  slug: '$slug',
+                  pages: '$publishedPages',
+                },
+              },
+            },
+          },
+        ]);
+
+      return { data: PublishedEditionsByGroupWithPages };
+    } catch (error) {
+      throw new InternalServerErrorException(
+        `Error while fetching published editions : ${error.message}`,
+      );
+    }
+  }
+
   async getPublishedEditions(query): Promise<any> {
     try {
       const tempQuery = this.PublishedEditionModel.find({});
