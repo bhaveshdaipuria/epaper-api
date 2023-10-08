@@ -27,7 +27,7 @@ import { GetCurrentUser, Public } from 'src/auth/common/decorators';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import { PageService } from 'src/page/page.service';
-import { Request } from 'express';
+import { Request, query } from 'express';
 
 import { buildZipFile } from 'src/utils/fileProcessing';
 
@@ -58,6 +58,14 @@ export class EditionController {
   getPublishedEditions(@Query() query: any) {
     return this.EditionService.getPublishedEditions(query);
   }
+
+  @Public()
+  @Get('/published/grouped')
+  getPublishedEditionsByGroup(@Query() query) {
+    const { date } = query;
+    return this.EditionService.getPublishedEditionsByGroupWithPages(date);
+  }
+
   @Public()
   @Get('/:id')
   getEditionById(@Param('id') id: string) {

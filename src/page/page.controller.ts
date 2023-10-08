@@ -18,9 +18,8 @@ import { createPageDto } from './page.dto';
 import { diskStorage } from 'multer';
 import { Request } from 'express';
 import { GetCurrentUser, Public } from 'src/auth/common/decorators';
-import {ensureDirectoryPath} from 'src/utils/fileProcessing'
+import { ensureDirectoryPath } from 'src/utils/fileProcessing';
 import * as fs from 'fs';
-
 
 @Controller('page')
 export class PageController {
@@ -30,6 +29,13 @@ export class PageController {
   @Get()
   getPages(@Query() query: any) {
     return this.PageService.getPages(query);
+  }
+
+  @Public()
+  @Get('/grouped')
+  getPagesByGroup(@Query() query) {
+    const { date } = query;
+    return this.PageService.getPagesByGroup(date);
   }
 
   @Public()
@@ -69,7 +75,7 @@ export class PageController {
   ) {
     // return 'success';
     const dateObj = new Date(body.publishedDate);
-   
+
     // body.pdfFile = newFilePath;
 
     // return this.PageService.createPage(body)
