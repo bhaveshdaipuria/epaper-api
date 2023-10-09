@@ -106,8 +106,11 @@ export class PageController {
       return 'No file uploaded.';
     }
   }
-
-  
+ /**
+  * Make two separate APIs 
+  * 1. POST API create clip , send path of the clip & clip ID to load it on the frontend
+  * 2. PUT API Add augmentation to the clip, multiple augmentation can be selected
+  */
     @Post('clips')
     @UseInterceptors(
       FilesInterceptor('files', 10, {

@@ -388,7 +388,7 @@ export class PageService {
 
       const clipPath = process.env.NODE_ENV === 'local'? 'test' : folderPath+this.cropImage(page,coordinates.x,coordinates.y,coordinates.width,coordinates.height)
 
-console.log(images)
+      console.log(images)
 
       const createdClip = new this.ClipModel({
         pageId,
