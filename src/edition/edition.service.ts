@@ -106,24 +106,44 @@ export class EditionService {
     try {
       const editionsByGroup = await this.EditionModel.aggregate([
         {
-          $match: {
-            parentId: null,
+          $lookup: {
+            from: 'editiongroups',
+            localField: 'groupId',
+            foreignField: '_id',
+            as: 'editionGroup',
+          },
+        },
+        {
+          $unwind: {
+            path: '$editionGroup',
           },
         },
         {
           $group: {
-            _id: { groupId: '$groupId', groupCode: '$groupCode' },
+            _id: {
+              groupId: '$groupId',
+              groupName: '$editionGroup.name',
+              groupCode: '$groupCode',
+              groupSlug: '$editionGroup.slug',
+            },
             editions: {
               $push: {
-                id: '$_id',
+                _id: '$_id',
                 name: '$name',
+                code: '$code',
+                slug: '$slug',
+                // parentId: '$parentId',
+                // parentName: '$parentName',
+                // noOfPages: '$noOfPages',
+                // createdBy: '$createdBy',
+                // status: '$status',
               },
             },
           },
         },
       ]);
 
-      return { status: 'success', data: editionsByGroup };
+      return { data: editionsByGroup };
     } catch (error) {
       throw new InternalServerErrorException(
         `Error while fetching editions : ${error.message}`,
