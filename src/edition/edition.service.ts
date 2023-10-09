@@ -37,6 +37,7 @@ import * as path from 'path';
 import * as fs from 'fs';
 import { promisify } from 'util';
 import { ZipFile } from 'src/schemas/zipFile.schema';
+import { startOfDay } from 'date-fns';
 const { pipeline } = require('stream');
 const AdmZip = require('adm-zip');
 
@@ -131,10 +132,6 @@ export class EditionService {
   }
 
   async getPublishedEditionsByGroupWithPages(date: string): Promise<any> {
-    const start = new Date(date);
-    start.setHours(0, 0, 0, 0);
-    const end = new Date(date);
-    end.setHours(23, 59, 59, 999);
     try {
       const PublishedEditionsByGroupWithPages =
         await this.PublishedEditionModel.aggregate([
@@ -149,12 +146,12 @@ export class EditionService {
           {
             $match: {
               publishedDate: {
-                $gte: start,
-                $lt: end,
+                $gte: startOfDay(new Date(date)),
+                // $lt: end,
               },
               'publishedPages.publishedDate': {
-                $gte: start,
-                $lt: end,
+                $gte: startOfDay(new Date(date)),
+                // $lt: end,
               },
             },
           },

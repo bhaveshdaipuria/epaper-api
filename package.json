@@ -34,6 +34,7 @@
     "adm-zip": "^0.5.10",
     "bull": "^4.11.3",
     "class-validator": "^0.14.0",
+    "date-fns": "^2.30.0",
     "decompress": "^4.2.1",
     "dotenv": "^16.3.1",
     "fxa-common-password-list": "^0.0.4",

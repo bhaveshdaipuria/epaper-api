@@ -19,6 +19,7 @@ import {
 } from 'src/utils/fileProcessing';
 import { InjectQueue } from '@nestjs/bull';
 import { Queue } from 'bull';
+import { endOfDay, startOfDay } from 'date-fns';
 
 @Injectable()
 export class PageService {
@@ -52,78 +53,120 @@ export class PageService {
   }
 
   async getPagesByGroup(date: string): Promise<any> {
-    const start = new Date(date);
-    start.setHours(0, 0, 0, 0);
-    const end = new Date(date);
-    end.setHours(23, 59, 59, 999);
     try {
       const pagesByGroup = await this.PageModel.aggregate([
         {
-          $match: {
-            publishedDate: {
-              $gte: start,
-              $lt: end,
+          $match:
+            /**
+             * query: The query in MQL.
+             */
+            {
+              publishedDate: {
+                $gte: startOfDay(new Date(date)),
+                // $lte: endOfDay(new Date(date)),
+              },
+              pageNumber: 1,
             },
-            pageNumber: 1,
-          },
         },
         {
-          $lookup: {
-            from: 'editions',
-            localField: 'editionId',
-            foreignField: '_id',
-            as: 'edition',
-          },
-        },
-        {
-          $lookup: {
-            from: 'editiongroups',
-            localField: 'groupId',
-            foreignField: '_id',
-            as: 'editionGroup',
-          },
-        },
-        {
-          $project: {
-            _id: 1,
-            name: 1,
-            'editionGroup.name': 1,
-            'edition.name': 1,
-            'currentImage.thumbnail': 1,
-            editionId: 1,
-            groupId: 1,
-            publishedEditionId: 1,
-            publishedDate: 1,
-          },
-        },
-        {
-          $unwind: {
-            path: '$edition',
-          },
-        },
-        {
-          $unwind: {
-            path: '$editionGroup',
-          },
-        },
-        {
-          $group: {
-            _id: {
-              groupId: '$groupId',
-              groupName: '$editionGroup.name',
+          $lookup:
+            /**
+             * from: The target collection.
+             * localField: The local join field.
+             * foreignField: The target join field.
+             * as: The name for the results.
+             * pipeline: Optional pipeline to run on the foreign collection.
+             * let: Optional variables to use in the pipeline field stages.
+             */
+            {
+              from: 'editions',
+              localField: 'editionId',
+              foreignField: '_id',
+              as: 'edition',
             },
-            pages: {
-              $push: {
-                _id: '$_id',
-                name: '$name',
-                editionId: '$editionId',
-                currentImage: '$currentImage',
-                edition: '$edition.name',
-                publishedEditionId: '$publishedEditionId',
-                date: '$publishedDate',
+        },
+        {
+          $lookup:
+            /**
+             * from: The target collection.
+             * localField: The local join field.
+             * foreignField: The target join field.
+             * as: The name for the results.
+             * pipeline: Optional pipeline to run on the foreign collection.
+             * let: Optional variables to use in the pipeline field stages.
+             */
+            {
+              from: 'editiongroups',
+              localField: 'groupId',
+              foreignField: '_id',
+              as: 'editionGroup',
+            },
+        },
+        {
+          $project:
+            /**
+             * specifications: The fields to
+             *   include or exclude.
+             */
+            {
+              _id: 1,
+              name: 1,
+              'editionGroup.name': 1,
+              'edition.name': 1,
+              currentImage: 1,
+              editionId: 1,
+              groupId: 1,
+              publishedEditionId: 1,
+              publishedDate: 1,
+            },
+        },
+        {
+          $unwind:
+            /**
+             * path: Path to the array field.
+             * includeArrayIndex: Optional name for index.
+             * preserveNullAndEmptyArrays: Optional
+             *   toggle to unwind null and empty values.
+             */
+            {
+              path: '$edition',
+            },
+        },
+        {
+          $unwind:
+            /**
+             * path: Path to the array field.
+             * includeArrayIndex: Optional name for index.
+             * preserveNullAndEmptyArrays: Optional
+             *   toggle to unwind null and empty values.
+             */
+            {
+              path: '$editionGroup',
+            },
+        },
+        {
+          $group:
+            /**
+             * _id: The id of the group.
+             * fieldN: The first field name.
+             */
+            {
+              _id: {
+                groupId: '$groupId',
+                groupName: '$editionGroup.name',
+              },
+              pages: {
+                $push: {
+                  _id: '$_id',
+                  name: '$name',
+                  editionId: '$editionId',
+                  currentImage: '$currentImage',
+                  edition: '$edition.name',
+                  publishedEditionId: '$publishedEditionId',
+                  date: '$publishedDate',
+                },
               },
             },
-          },
         },
       ]);
 
