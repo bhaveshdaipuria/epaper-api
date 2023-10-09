@@ -30,6 +30,8 @@ import { PageService } from 'src/page/page.service';
 import { Request, query } from 'express';
 
 import { buildZipFile } from 'src/utils/fileProcessing';
+import { Roles } from 'src/auth/common/decorators/roles.decorator';
+import { UserRole } from 'src/schemas/user.schema';
 
 @Controller('editions')
 export class EditionController {
@@ -78,6 +80,7 @@ export class EditionController {
   }
   /************************************POST REQUESTS*************************************************/
 
+  @Roles(UserRole.SUPERADMIN, UserRole.ADMIN, UserRole.USER)
   @Post()
   createEdition(
     @GetCurrentUser() user: any,
@@ -86,6 +89,7 @@ export class EditionController {
     return this.EditionService.createEdition(EditionDto, user.sub);
   }
 
+  @Roles(UserRole.ADMIN)
   @Post('/published')
   createPublishedEdition(
     @Body() publishedEdition: any,

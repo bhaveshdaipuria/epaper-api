@@ -31,7 +31,6 @@ export class AuthController {
   ) {}
 
   @Roles(UserRole.SUPERADMIN)
-  // @Public()
   @Post('register')
   @HttpCode(HttpStatus.CREATED)
   async register(
@@ -72,7 +71,6 @@ export class AuthController {
   }
 
   @Roles(UserRole.SUPERADMIN)
-  // @Public()
   @HttpCode(HttpStatus.CREATED)
   @Post('roles')
   createRole(@Body() roleDTO: roleDTO, @GetCurrentUser() user: any) {
@@ -80,12 +78,8 @@ export class AuthController {
   }
 
   @Roles(UserRole.SUPERADMIN)
-  // @Public()
   @Get('roles')
   getRoles() {
     return this.RoleService.getRoles();
   }
-
-  //reset pw  - admin
-  //pw - 12 char
 }
