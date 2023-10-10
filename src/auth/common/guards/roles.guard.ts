@@ -24,9 +24,7 @@ export class RolesGuard implements CanActivate {
     
     if(!req.user) return false;
     return requiredRoles.some((role) =>{
-      console.log(role, req.user.role)
-    
-      return req.user.role.includes(role)
+          return req.user.role.includes(role)
     });
   }
 }
