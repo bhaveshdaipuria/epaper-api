@@ -27,7 +27,7 @@ import { UserRole } from 'src/schemas/user.schema';
 export class PageController {
   constructor(private readonly PageService: PageService) {}
 
-  @Roles(UserRole.SUPERADMIN)
+  @Public()
   @Get()
   getPages(@Query() query: any) {
     return this.PageService.getPages(query);
