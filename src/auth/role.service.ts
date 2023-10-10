@@ -47,14 +47,12 @@ export class RoleService{
 
     async getRoles(query) : Promise<RoleDocument[]>{
         try {
-          let tempQuery = this.RoleModel.find()
-
-          const features = new APIFeatures(tempQuery, query)
-            .search()
-            .sort()
-
-          const doc = await features.query;
-          return doc;
+          if(query.name){
+            return await this.RoleModel.findOne({name : query.name});
+          }
+          else{
+            return await this.RoleModel.find()
+          }
 
         } catch (error) {
             if (
