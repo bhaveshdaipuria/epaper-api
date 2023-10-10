@@ -462,7 +462,7 @@ export class EditionService {
 
         console.log(pdfFilePaths)
         if(pdfFilePaths.length !== noOfPages) {
-          for(var i = 0; i < pdfFilePaths.length;i++) deleteFile(process.env.SSH_SERVER_PDF_PATH+pdfFilePaths[i]);
+          for(var i = 0; i < pdfFilePaths.length;i++) deleteFile(process.env.SSH_SERVER_PDF_PATH+pdfFilePaths[i].pdfFile);
           throw new BadRequestException("Inconsistent Page Count")
         }
 
@@ -717,6 +717,12 @@ export class EditionService {
         dateObj,
         parentEdition?.name,
       );
+
+      console.log(pdfFilePaths)
+        if(pdfFilePaths.length !== noOfPages) {
+          for(var i = 0; i < pdfFilePaths.length;i++) deleteFile(process.env.SSH_SERVER_PDF_PATH+pdfFilePaths[i].pdfFile);
+          throw new BadRequestException("Inconsistent Page Count")
+        }
 
       const pageIds = await this.PageService.updateMultiplePages(
         id,
