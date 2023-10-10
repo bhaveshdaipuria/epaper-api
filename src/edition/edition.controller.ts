@@ -40,7 +40,8 @@ export class EditionController {
     private readonly PageService: PageService,
   ) {}
   /************************************GET REQUESTS*************************************************/
-  @Public()
+  // @Public()
+  @Roles('USER', 'SUPERADMIN')
   @Get()
   getEditions(@Query() query: any) {
     return this.EditionService.getEditions(query);
@@ -80,7 +81,7 @@ export class EditionController {
   }
   /************************************POST REQUESTS*************************************************/
 
-  @Roles(UserRole.SUPERADMIN, UserRole.ADMIN, UserRole.USER)
+  // @Roles(UserRole.SUPERADMIN, UserRole.ADMIN, UserRole.USER)
   @Post()
   createEdition(
     @GetCurrentUser() user: any,
@@ -89,7 +90,7 @@ export class EditionController {
     return this.EditionService.createEdition(EditionDto, user.sub);
   }
 
-  @Roles(UserRole.ADMIN)
+  // @Roles(UserRole.SUPERADMIN, UserRole.ADMIN, UserRole.USER)
   @Post('/published')
   createPublishedEdition(
     @Body() publishedEdition: any,
@@ -103,6 +104,7 @@ export class EditionController {
 
   /************************************UPDATE REQUESTS*************************************************/
 
+  // @Roles(UserRole.USER, UserRole.SUPERADMIN, UserRole.ADMIN)
   @Put('/:id')
   @UseInterceptors(
     FileInterceptor('pages', {
@@ -124,6 +126,7 @@ export class EditionController {
     return this.EditionService.updateEdition(id, editionDto, user.sub);
   }
 
+  // @Roles(UserRole.USER, UserRole.SUPERADMIN, UserRole.ADMIN)
   @Put('/published/:id')
   @UseInterceptors(
     FileInterceptor('pages', {
@@ -152,11 +155,13 @@ export class EditionController {
 
   /************************************DELETE REQUESTS*************************************************/
 
+  // @Roles(UserRole.USER, UserRole.SUPERADMIN, UserRole.ADMIN)
   @Delete('/:id')
   deleteEdition(@Param('id') id: string, @GetCurrentUser() user: any) {
     this.EditionService.deleteEdition(id, user.sub);
   }
 
+  // @Roles(UserRole.SUPERADMIN, UserRole.ADMIN, UserRole.USER)
   @Delete('/published/:id')
   deletePublishedEdition(@Param('id') id: string, @GetCurrentUser() user: any) {
     this.EditionService.deletePublishedEdition(id, user.sub);

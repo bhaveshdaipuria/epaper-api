@@ -468,4 +468,35 @@ export class PageService {
     });
     this.logger.log(`Added job to the queue for page ID ${page.id}.`); // Log when a job is added
   }
+
+
+
+
+  async downloadPage(id, userId){
+    // try {
+    //       const fileName = req.params.fileName;
+    //   const chunkIndex = req.params.chunkIndex;
+    //   const chunkSize = 1024 * 1024; // 1MB chunks
+
+    //   const filePath = `./path/to/files/${fileName}`;
+    //   const fileStats = fs.statSync(filePath);
+    //   const fileSize = fileStats.size;
+
+    //   const start = chunkIndex * chunkSize;
+    //   const end = Math.min(start + chunkSize, fileSize);
+
+    //   const stream = fs.createReadStream(filePath, { start, end });
+    //   stream.pipe(res);
+    // } catch (error) {
+      
+    // }
+  }
+
+
+
+
+
+
+
+
 }

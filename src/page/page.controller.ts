@@ -20,12 +20,14 @@ import { Request } from 'express';
 import { GetCurrentUser, Public } from 'src/auth/common/decorators';
 import { ensureDirectoryPath } from 'src/utils/fileProcessing';
 import * as fs from 'fs';
+import { Roles } from 'src/auth/common/decorators/roles.decorator';
+import { UserRole } from 'src/schemas/user.schema';
 
 @Controller('page')
 export class PageController {
   constructor(private readonly PageService: PageService) {}
 
-  @Public()
+  @Roles(UserRole.SUPERADMIN)
   @Get()
   getPages(@Query() query: any) {
     return this.PageService.getPages(query);
@@ -42,6 +44,15 @@ export class PageController {
   @Get('/:id')
   getPageById(@Param('id') id: string) {
     return this.PageService.getPageById(id);
+  }
+
+  @Roles('MARKETING')
+  @Get('/download/:id')
+  downloadPage(
+    @Param('id') id: string,
+    @GetCurrentUser() user : any
+  ) {
+    return  this.PageService.downloadPage(id, user.sub);
   }
 
   @Post()

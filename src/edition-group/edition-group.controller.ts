@@ -26,7 +26,6 @@ export class EditionGroupController {
   constructor(private readonly EditionGroupService: EditionGroupService) {}
 
   @Public()
-  // @HttpCode(HttpStatus.OK)
   @Get()
   getEditionGroups(@Query() query: any) {
     return this.EditionGroupService.getEditionGroups(query);
@@ -39,7 +38,7 @@ export class EditionGroupController {
     return this.EditionGroupService.getEditionGroupById(id);
   }
 
-  @Roles(UserRole.SUPERADMIN)
+  @Roles(UserRole.SUPERADMIN, UserRole.ADMIN, UserRole.USER)
   @HttpCode(HttpStatus.CREATED)
   @Post()
   createEditionGroup(
@@ -53,6 +52,7 @@ export class EditionGroupController {
     );
   }
 
+  @Roles(UserRole.SUPERADMIN, UserRole.ADMIN, UserRole.USER)
   @HttpCode(HttpStatus.CREATED)
   @Put('/:id')
   updateEditionGroup(
@@ -65,7 +65,7 @@ export class EditionGroupController {
     );
   }
 
-  @Roles(UserRole.SUPERADMIN)
+  @Roles(UserRole.SUPERADMIN, UserRole.ADMIN, UserRole.USER)
   @HttpCode(HttpStatus.OK)
   @Delete('/:id')
   deleteEditionGroup(@Param('id') id: string) {
