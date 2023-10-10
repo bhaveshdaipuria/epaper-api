@@ -40,8 +40,7 @@ export class EditionController {
     private readonly PageService: PageService,
   ) {}
   /************************************GET REQUESTS*************************************************/
-  // @Public()
-  @Roles('USER', 'SUPERADMIN')
+  @Public()
   @Get()
   getEditions(@Query() query: any) {
     return this.EditionService.getEditions(query);
@@ -81,7 +80,7 @@ export class EditionController {
   }
   /************************************POST REQUESTS*************************************************/
 
-  // @Roles(UserRole.SUPERADMIN, UserRole.ADMIN, UserRole.USER)
+  @Roles(UserRole.SUPERADMIN, UserRole.ADMIN, UserRole.USER)
   @Post()
   createEdition(
     @GetCurrentUser() user: any,
@@ -90,7 +89,7 @@ export class EditionController {
     return this.EditionService.createEdition(EditionDto, user.sub);
   }
 
-  // @Roles(UserRole.SUPERADMIN, UserRole.ADMIN, UserRole.USER)
+  @Roles(UserRole.SUPERADMIN, UserRole.ADMIN, UserRole.USER)
   @Post('/published')
   createPublishedEdition(
     @Body() publishedEdition: any,
@@ -104,7 +103,7 @@ export class EditionController {
 
   /************************************UPDATE REQUESTS*************************************************/
 
-  // @Roles(UserRole.USER, UserRole.SUPERADMIN, UserRole.ADMIN)
+  @Roles(UserRole.USER, UserRole.SUPERADMIN, UserRole.ADMIN)
   @Put('/:id')
   @UseInterceptors(
     FileInterceptor('pages', {
@@ -126,7 +125,7 @@ export class EditionController {
     return this.EditionService.updateEdition(id, editionDto, user.sub);
   }
 
-  // @Roles(UserRole.USER, UserRole.SUPERADMIN, UserRole.ADMIN)
+  @Roles(UserRole.USER, UserRole.SUPERADMIN, UserRole.ADMIN)
   @Put('/published/:id')
   @UseInterceptors(
     FileInterceptor('pages', {
@@ -155,13 +154,13 @@ export class EditionController {
 
   /************************************DELETE REQUESTS*************************************************/
 
-  // @Roles(UserRole.USER, UserRole.SUPERADMIN, UserRole.ADMIN)
+  @Roles( UserRole.SUPERADMIN, UserRole.ADMIN)
   @Delete('/:id')
   deleteEdition(@Param('id') id: string, @GetCurrentUser() user: any) {
     this.EditionService.deleteEdition(id, user.sub);
   }
 
-  // @Roles(UserRole.SUPERADMIN, UserRole.ADMIN, UserRole.USER)
+  @Roles(UserRole.SUPERADMIN, UserRole.ADMIN)
   @Delete('/published/:id')
   deletePublishedEdition(@Param('id') id: string, @GetCurrentUser() user: any) {
     this.EditionService.deletePublishedEdition(id, user.sub);
@@ -176,12 +175,14 @@ export class EditionController {
    * we merge them in the api UploadComplete and also post the publishedEdition remaining data.
    *
    */
+  @Roles(UserRole.USER, UserRole.SUPERADMIN, UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
   @Post('uploadChunks')
   async uploadChunks(@Req() req: Request, @Query() query: any) {
     return await this.EditionService.uploadChunks(query, req);
   }
 
+  @Roles(UserRole.USER, UserRole.SUPERADMIN, UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
   @Post('/uploadComplete')
   UploadComplete(@Query() query: any) {

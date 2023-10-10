@@ -65,7 +65,7 @@ export class EditionGroupController {
     );
   }
 
-  @Roles(UserRole.SUPERADMIN, UserRole.ADMIN, UserRole.USER)
+  @Roles(UserRole.SUPERADMIN, UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
   @Delete('/:id')
   deleteEditionGroup(@Param('id') id: string) {

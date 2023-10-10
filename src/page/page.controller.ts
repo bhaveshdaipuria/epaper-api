@@ -46,7 +46,7 @@ export class PageController {
     return this.PageService.getPageById(id);
   }
 
-  @Roles('MARKETING')
+  @Public()
   @Get('/download/:id')
   downloadPage(
     @Param('id') id: string,
@@ -55,6 +55,7 @@ export class PageController {
     return  this.PageService.downloadPage(id, user.sub);
   }
 
+  @Roles(UserRole.USER, UserRole.SUPERADMIN, UserRole.ADMIN)
   @Post()
   @UseInterceptors(
     FileInterceptor('pdfFile', {
