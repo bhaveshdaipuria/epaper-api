@@ -4,13 +4,23 @@ import mongoose, { HydratedDocument, mongo, Schema as mongooseSchema } from 'mon
 
 export type RoleDocument =  HydratedDocument<Role>
 
+enum PermissionType {
+    READ = 'read',
+    WRITE = 'write',
+    DELETE = 'delete',
+  }
+
 @Schema({timestamps: true})
 export class Role {
     @Prop({type : String, required: true, unique: true})
     name : string;
 
-    @Prop({type: Number,required:true, unique: true})
-    roleId : Number;
+    @Prop({
+        type: [{ type: String, enum: Object.values(PermissionType) }],
+        default: [PermissionType.READ],
+      })
+      permissions: string[];
+
 
     @Prop({ type: mongooseSchema.Types.ObjectId, ref: 'User' })
     createdBy: mongooseSchema.Types.ObjectId;
