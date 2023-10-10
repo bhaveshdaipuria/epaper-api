@@ -436,8 +436,8 @@ export class PageService {
 
       for (let page of pages) {
         if (process.env.NODE_ENV !== 'local') {
-          deleteFile(page.currentImage.image.toString());
-          deleteFile(page.currentImage.thumbnail.toString());
+          deleteFile(process.env.SSH_SERVER_IMAGE_PATH+page.currentImage.image.toString());
+          deleteFile(process.env.SSH_SERVER_IMAGE_PATH+page.currentImage.thumbnail.toString());
         }
 
         await this.PageModel.findOneAndDelete(page.id);

@@ -30,6 +30,7 @@ import {
   buildZipFile,
   getDate,
   renameZipFile,
+  deleteFile,
 } from 'src/utils/fileProcessing';
 import { AuditTrailService } from 'src/audit-trail/audit-trail.service';
 import { AuditTrailDto } from 'src/audit-trail/audit-trail.dto';
@@ -459,7 +460,9 @@ export class EditionService {
           parentEdition?.name,
         );
 
+        console.log(pdfFilePaths)
         if(pdfFilePaths.length !== noOfPages) {
+          for(var i = 0; i < pdfFilePaths.length;i++) deleteFile(process.env.SSH_SERVER_PDF_PATH+pdfFilePaths[i]);
           throw new BadRequestException("Inconsistent Page Count")
         }
 
