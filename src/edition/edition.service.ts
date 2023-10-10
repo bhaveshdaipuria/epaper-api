@@ -459,6 +459,10 @@ export class EditionService {
           parentEdition?.name,
         );
 
+        if(pdfFilePaths.length !== noOfPages) {
+          throw new BadRequestException("Inconsistent Page Count")
+        }
+
         const pageIds = await this.PageService.createMultiplePages(
           publishedEdition.id,
           pdfFilePaths,

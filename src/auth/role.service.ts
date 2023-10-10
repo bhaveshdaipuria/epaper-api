@@ -10,6 +10,7 @@ import { InjectModel } from "@nestjs/mongoose"
 import { Model } from "mongoose"
 import { Role, RoleDocument } from "src/schemas/role.schema"
 import { roleDTO } from "./auth.dto"
+import { APIFeatures } from "src/utils/apiFeatures"
 
 
 export class RoleService{
@@ -44,9 +45,17 @@ export class RoleService{
         }
     }
 
-    async getRoles() : Promise<RoleDocument[]>{
+    async getRoles(query) : Promise<RoleDocument[]>{
         try {
-            return await this.RoleModel.find()
+          let tempQuery = this.RoleModel.find()
+
+          const features = new APIFeatures(tempQuery, query)
+            .search()
+            .sort()
+
+          const doc = await features.query;
+          return doc;
+
         } catch (error) {
             if (
                 error instanceof ConflictException ||

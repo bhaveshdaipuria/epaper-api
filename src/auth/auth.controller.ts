@@ -8,6 +8,7 @@ import {
   Res,
   Req,
   UseGuards,
+  Query,
 } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { loginDTO, registerDTO, roleDTO } from './auth.dto';
@@ -77,9 +78,10 @@ export class AuthController {
     return this.RoleService.createRole(roleDTO, user.sub);
   }
 
-  @Roles(UserRole.SUPERADMIN)
   @Get('roles')
-  getRoles() {
-    return this.RoleService.getRoles();
+  getRoles(@Query() query: any) {
+    return this.RoleService.getRoles(query);
   }
+
+
 }
