@@ -454,10 +454,10 @@ export class EditionService {
 
         if(pdfFilePaths.length != noOfPages) {
           for(var i = 0; i < pdfFilePaths.length;i++) deleteFile(process.env.SSH_SERVER_PDF_PATH+pdfFilePaths[i].pdfFile);
-          return new BadRequestException("Inconsistent Page Count")
+          throw new BadRequestException("Inconsistent Page Count")
         }
 
-        
+
         const newPublishedEdition = new this.PublishedEditionModel({
           editionId,
           groupId: Edition.groupId,
@@ -729,7 +729,7 @@ export class EditionService {
 
         if(pdfFilePaths.length != noOfPages) {
           for(var i = 0; i < pdfFilePaths.length;i++) deleteFile(process.env.SSH_SERVER_PDF_PATH+pdfFilePaths[i].pdfFile);
-          return new BadRequestException("Inconsistent Page Count")
+          throw new BadRequestException("Inconsistent Page Count")
         }
 
       const pageIds = await this.PageService.updateMultiplePages(
