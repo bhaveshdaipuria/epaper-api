@@ -460,6 +460,9 @@ export class EditionService {
           parentEdition?.name,
         );
 
+        console.log("pdfFilePath length: " + pdfFilePaths.length)
+      console.log("noOfPafes: " + noOfPages)
+
         if(pdfFilePaths.length !== noOfPages) {
           for(var i = 0; i < pdfFilePaths.length;i++) deleteFile(process.env.SSH_SERVER_PDF_PATH+pdfFilePaths[i].pdfFile);
           throw new BadRequestException("Inconsistent Page Count")
@@ -716,6 +719,9 @@ export class EditionService {
         dateObj,
         parentEdition?.name,
       );
+
+      console.log("pdfFilePath length: " + pdfFilePaths.length)
+      console.log("noOfPafes: " + noOfPages)
 
         if(pdfFilePaths.length !== noOfPages) {
           for(var i = 0; i < pdfFilePaths.length;i++) deleteFile(process.env.SSH_SERVER_PDF_PATH+pdfFilePaths[i].pdfFile);
