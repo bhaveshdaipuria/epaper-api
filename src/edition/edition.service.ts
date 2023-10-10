@@ -418,18 +418,7 @@ export class EditionService {
           const id = Edition.parentId.toString();
           parentEdition = await this.getEditionById(id);
         }
-        const newPublishedEdition = new this.PublishedEditionModel({
-          editionId,
-          groupId: Edition.groupId,
-          editionName: Edition.name,
-          name: `${Edition.name}_${month}_${day}_${year}`,
-          noOfPages,
-          // pages: pageIds,
-          publishedDate,
-          slug: Edition.slug,
-          createdBy: userId,
-        });
-        const publishedEdition = await newPublishedEdition.save();
+
 
         const zipPath = renameZipFile(
           uuid,
@@ -468,6 +457,21 @@ export class EditionService {
           return new BadRequestException("Inconsistent Page Count")
         }
 
+        
+        const newPublishedEdition = new this.PublishedEditionModel({
+          editionId,
+          groupId: Edition.groupId,
+          editionName: Edition.name,
+          name: `${Edition.name}_${month}_${day}_${year}`,
+          noOfPages,
+          // pages: pageIds,
+          publishedDate,
+          slug: Edition.slug,
+          createdBy: userId,
+        });
+        const publishedEdition = await newPublishedEdition.save();
+
+        
         const pageIds = await this.PageService.createMultiplePages(
           publishedEdition.id,
           pdfFilePaths,
