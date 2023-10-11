@@ -35,17 +35,33 @@ export class Clip {
   })
   contentType: string;
 
-  @Prop()
-  videoId: string;
+  video :[{
+    source : string; //dailymotion , youtube 
+    link : string,
+    coordinates :{
+      x : string,
+      y : string;
+    }
+  }]
+
+  link :[{
+    url : string;
+    description: string,
+  coordinates :{
+    x : string,
+    y : string;
+  }
+}]
 
   @Prop()
-  link: string;
-
-  @Prop()
-  linkDescription: string;
-
-  @Prop([String])
-  images: string[];
+  images: [
+    path : string,
+    altText : string,
+    coordinates :{
+      x : string,
+      y : string;
+    }
+  ]
 
   @Prop({type: mongooseSchema.Types.ObjectId})
   createdBy: mongooseSchema.Types.ObjectId;;
