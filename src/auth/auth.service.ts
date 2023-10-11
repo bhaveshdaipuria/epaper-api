@@ -78,15 +78,16 @@ export class AuthService {
     }
   }
 
-  async register(registerDTO: UsertDto, userId : string) {
+  async register(UsertDto: UsertDto, userId : string) {
     const {
       name,
       email,
       password,
       role: roleName,
+      permissions,
       editionId,
       managerId,
-    } = registerDTO;
+    } = UsertDto;
 
     try {
       //If the user with the email already exists
@@ -117,6 +118,7 @@ export class AuthService {
         email,
         password: hashedPassword,
         role: role.name,
+        permissions,
         editionId: editionId ? editionId : null,
         managerId: managerId ? managerId : null,
         createdBy : userId

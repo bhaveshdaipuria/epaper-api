@@ -35,11 +35,11 @@ export class AuthController {
   @Post('register')
   @HttpCode(HttpStatus.CREATED)
   async register(
-    @Body() registerDTO: any,
+    @Body() UsertDto: UsertDto,
     @Res() res: Response,
     @GetCurrentUser() user : any
   ) {
-    const tokens = await this.AuthService.register(registerDTO, user.sub);
+    const tokens = await this.AuthService.register(UsertDto, user.sub);
     return res.status(201).json({ tokens });
   }
 

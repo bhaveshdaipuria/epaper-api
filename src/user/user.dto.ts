@@ -16,6 +16,9 @@ export class UsertDto {
   @IsString()
   role?: string;
 
+  @IsArray()
+  permissions?: string;
+
   @IsEmail()
   email?: string;
 
@@ -31,9 +34,6 @@ export class UsertDto {
   @IsString()
   managerId: string;
 
-
-  @IsNotEmpty()
-  createdBy?: string
 }
 
 export class updateUserDto {

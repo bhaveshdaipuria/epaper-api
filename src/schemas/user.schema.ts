@@ -1,5 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import mongoose, { HydratedDocument, mongo, Schema as mongooseSchema } from 'mongoose';
+import { ActionType, ModuleType } from './role.schema';
 
 // export type UserDocument = User & Document;
 export type UserDocument = HydratedDocument<User>;
@@ -24,6 +25,18 @@ export class User {
 
   @Prop({ required: true, enum: UserRole, default: UserRole.USER })
   role: string;
+
+  @Prop([{
+    module: {
+      type: String,
+      enum: Object.values(ModuleType),
+    },
+    actions: [{
+      type: String,
+      enum: Object.values(ActionType),
+    }],
+  }])
+  permissions: { module: ModuleType; actions: ActionType[] }[];
 
   @Prop({type: mongooseSchema.Types.ObjectId})
   managerId : mongooseSchema.Types.ObjectId
