@@ -69,6 +69,16 @@ export class EditionController {
   }
 
   @Public()
+  @Get('/published/grouped/:id')
+  getPublishedEditionByGroupIdWithPages(
+    @Query() query,
+    @Param('id') id: string,
+  ) {
+    const { date } = query;
+    return this.EditionService.getPublishedEditionByGroupIdWithPages(id, date);
+  }
+
+  @Public()
   @Get('/:id')
   getEditionById(@Param('id') id: string) {
     return this.EditionService.getEditionById(id);

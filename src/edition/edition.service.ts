@@ -7,7 +7,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import mongoose, { Model } from 'mongoose';
 import { Edition, EditionDocument } from 'src/schemas/edition.schema';
 import {
   PublishedEdition,
@@ -38,7 +38,7 @@ import * as path from 'path';
 import * as fs from 'fs';
 import { promisify } from 'util';
 import { ZipFile } from 'src/schemas/zipFile.schema';
-import { startOfDay } from 'date-fns';
+import { endOfDay, startOfDay } from 'date-fns';
 const { pipeline } = require('stream');
 const AdmZip = require('adm-zip');
 
@@ -153,6 +153,7 @@ export class EditionService {
   }
 
   async getPublishedEditionsByGroupWithPages(date: string): Promise<any> {
+    const tempDate = date || new Date().toISOString();
     try {
       const PublishedEditionsByGroupWithPages =
         await this.PublishedEditionModel.aggregate([
@@ -167,12 +168,12 @@ export class EditionService {
           {
             $match: {
               publishedDate: {
-                $gte: startOfDay(new Date(date)),
-                // $lt: end,
+                $gte: startOfDay(new Date(tempDate)),
+                $lte: endOfDay(new Date(tempDate)),
               },
               'publishedPages.publishedDate': {
-                $gte: startOfDay(new Date(date)),
-                // $lt: end,
+                $gte: startOfDay(new Date(tempDate)),
+                $lte: endOfDay(new Date(tempDate)),
               },
             },
           },
@@ -197,7 +198,7 @@ export class EditionService {
               name: 1,
               publishedDate: 1,
               slug: 1,
-              'editiongroup.name': 1,
+              editiongroup: 1,
               'publishedPages.name': 1,
               'publishedPages.currentImage': 1,
             },
@@ -207,6 +208,8 @@ export class EditionService {
               _id: {
                 groupId: '$groupId',
                 groupName: '$editiongroup.name',
+                groupCode: '$editiongroup.code',
+                groupSlug: '$editiongroup.slug',
               },
               publishedEdition: {
                 $push: {
@@ -223,6 +226,82 @@ export class EditionService {
         ]);
 
       return { data: PublishedEditionsByGroupWithPages };
+    } catch (error) {
+      throw new InternalServerErrorException(
+        `Error while fetching published editions : ${error.message}`,
+      );
+    }
+  }
+
+  async getPublishedEditionByGroupIdWithPages(
+    groupSlug: string,
+    date: string,
+  ): Promise<any> {
+    const tempDate = date || new Date().toISOString();
+
+    try {
+      const PublishedEditionByGroupIdWithPages =
+        await this.PublishedEditionModel.aggregate([
+          {
+            $lookup: {
+              from: 'pages',
+              localField: '_id',
+              foreignField: 'publishedEditionId',
+              as: 'pages',
+              pipeline: [
+                {
+                  $match: {
+                    publishedDate: {
+                      $gte: startOfDay(new Date(tempDate)),
+                      $lte: endOfDay(new Date(tempDate)),
+                    },
+                  },
+                },
+              ],
+            },
+          },
+          {
+            $lookup: {
+              from: 'editiongroups',
+              localField: 'groupId',
+              foreignField: '_id',
+              as: 'editionGroup',
+            },
+          },
+          {
+            $unwind: {
+              path: '$editionGroup',
+            },
+          },
+          {
+            $match: {
+              'editionGroup.slug': groupSlug,
+              publishedDate: {
+                $gte: startOfDay(new Date(tempDate)),
+                $lte: endOfDay(new Date(tempDate)),
+              },
+            },
+          },
+          {
+            $project: {
+              editionId: 1,
+              groupId: 1,
+              editionName: 1,
+              name: 1,
+              noOfPages: 1,
+              publishedDate: 1,
+              slug: 1,
+              createdBy: 1,
+              'editionGroup.name': 1,
+              'editionGroup.slug': 1,
+              'pages.currentImage': 1,
+              'pages.name': 1,
+              'pages.pageNumber': 1,
+            },
+          },
+        ]);
+
+      return { data: PublishedEditionByGroupIdWithPages };
     } catch (error) {
       throw new InternalServerErrorException(
         `Error while fetching published editions : ${error.message}`,

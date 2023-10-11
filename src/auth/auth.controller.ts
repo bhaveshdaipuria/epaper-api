@@ -37,7 +37,7 @@ export class AuthController {
   async register(
     @Body() registerDTO: any,
     @Res() res: Response,
-    @GetCurrentUser() user : any
+    @GetCurrentUser() user: any,
   ) {
     const tokens = await this.AuthService.register(registerDTO, user.sub);
     return res.status(201).json({ tokens });
@@ -78,10 +78,9 @@ export class AuthController {
     return this.RoleService.createRole(roleDTO, user.sub);
   }
 
+  @Public()
   @Get('roles')
   getRoles(@Query() query: any) {
     return this.RoleService.getRoles(query);
   }
-
-
 }
