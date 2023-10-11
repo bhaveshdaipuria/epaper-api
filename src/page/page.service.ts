@@ -52,125 +52,45 @@ export class PageService {
     }
   }
 
-  async getPagesByGroup(date: string): Promise<any> {
+  async getPagesBySlug(
+    date: string,
+    slug: string,
+    pageNumber: string,
+  ): Promise<any> {
+    const page = Number(pageNumber);
     try {
-      const pagesByGroup = await this.PageModel.aggregate([
+      const pagesBySlug = await this.PageModel.aggregate([
         {
-          $match:
-            /**
-             * query: The query in MQL.
-             */
-            {
-              publishedDate: {
-                $gte: startOfDay(new Date(date)),
-                // $lte: endOfDay(new Date(date)),
-              },
-              pageNumber: 1,
-            },
+          $lookup: {
+            from: 'editions',
+            localField: 'editionId',
+            foreignField: '_id',
+            as: 'edition',
+          },
         },
         {
-          $lookup:
-            /**
-             * from: The target collection.
-             * localField: The local join field.
-             * foreignField: The target join field.
-             * as: The name for the results.
-             * pipeline: Optional pipeline to run on the foreign collection.
-             * let: Optional variables to use in the pipeline field stages.
-             */
-            {
-              from: 'editions',
-              localField: 'editionId',
-              foreignField: '_id',
-              as: 'edition',
-            },
+          $unwind: {
+            path: '$edition',
+          },
         },
         {
-          $lookup:
-            /**
-             * from: The target collection.
-             * localField: The local join field.
-             * foreignField: The target join field.
-             * as: The name for the results.
-             * pipeline: Optional pipeline to run on the foreign collection.
-             * let: Optional variables to use in the pipeline field stages.
-             */
-            {
-              from: 'editiongroups',
-              localField: 'groupId',
-              foreignField: '_id',
-              as: 'editionGroup',
+          $match: {
+            'edition.slug': slug,
+            publishedDate: {
+              $gte: startOfDay(new Date(date)),
+              $lt: endOfDay(new Date(date)),
             },
+            pageNumber: page,
+          },
         },
         {
-          $project:
-            /**
-             * specifications: The fields to
-             *   include or exclude.
-             */
-            {
-              _id: 1,
-              name: 1,
-              'editionGroup.name': 1,
-              'edition.name': 1,
-              currentImage: 1,
-              editionId: 1,
-              groupId: 1,
-              publishedEditionId: 1,
-              publishedDate: 1,
-            },
-        },
-        {
-          $unwind:
-            /**
-             * path: Path to the array field.
-             * includeArrayIndex: Optional name for index.
-             * preserveNullAndEmptyArrays: Optional
-             *   toggle to unwind null and empty values.
-             */
-            {
-              path: '$edition',
-            },
-        },
-        {
-          $unwind:
-            /**
-             * path: Path to the array field.
-             * includeArrayIndex: Optional name for index.
-             * preserveNullAndEmptyArrays: Optional
-             *   toggle to unwind null and empty values.
-             */
-            {
-              path: '$editionGroup',
-            },
-        },
-        {
-          $group:
-            /**
-             * _id: The id of the group.
-             * fieldN: The first field name.
-             */
-            {
-              _id: {
-                groupId: '$groupId',
-                groupName: '$editionGroup.name',
-              },
-              pages: {
-                $push: {
-                  _id: '$_id',
-                  name: '$name',
-                  editionId: '$editionId',
-                  currentImage: '$currentImage',
-                  edition: '$edition.name',
-                  publishedEditionId: '$publishedEditionId',
-                  date: '$publishedDate',
-                },
-              },
-            },
+          $project: {
+            edition: 0,
+          },
         },
       ]);
 
-      return { data: pagesByGroup };
+      return { data: pagesBySlug[0] };
     } catch (error) {
       throw new InternalServerErrorException(
         `Error while fetching : ${error.message}`,
