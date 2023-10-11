@@ -3,7 +3,7 @@ import { SeoMetadataService } from './seo-metadata.service';
 import { SeoMetadataDto } from './seo-metadata.dto';
 import { UserRole } from 'src/schemas/user.schema';
 import { Roles } from 'src/auth/common/decorators/roles.decorator';
-import { Public } from 'src/auth/common/decorators';
+import { GetCurrentUser, Public } from 'src/auth/common/decorators';
 
 @Controller('seo-metadata')
 export class SeoMetadataController {
@@ -11,8 +11,8 @@ export class SeoMetadataController {
 
   @Roles(UserRole.USER, UserRole.SUPERADMIN, UserRole.ADMIN)
   @Post()
-  async create(@Body() seoMetadataData: SeoMetadataDto) {
-    return this.seoMetadataService.create(seoMetadataData);
+  async create(@Body() seoMetadataData: SeoMetadataDto, @GetCurrentUser() user : any) {
+    return this.seoMetadataService.create(seoMetadataData, user.sub);
   }
 
   @Public()
