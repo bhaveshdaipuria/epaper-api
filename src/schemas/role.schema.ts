@@ -8,10 +8,12 @@ export enum ActionType {
   READ = 'read',
   WRITE = 'write',
   DELETE = 'delete',
+  EDIT = 'edit'
 }
 export enum ModuleType {
 EDITION = 'Edition',
-
+EDITIONGROUP = 'EditionGroup',
+PAGE = 'PAGE'
 }
 
 @Schema({timestamps: true})

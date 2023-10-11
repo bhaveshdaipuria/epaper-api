@@ -38,6 +38,7 @@ export class AuthService {
   async loginUser(loginDTO: loginDTO): Promise<any> {
     const { email, password } = loginDTO;
     try {
+      console.log(loginDTO)
       //find the user by email
       const user = await this.userService.getUserbyEmail(email);
       if (!user) {
@@ -53,7 +54,7 @@ export class AuthService {
       }
 
       //generate new tokens
-      const tokens = await this.getTokens(user.id, user.email, user.role);
+      const tokens = await this.getTokens(user.id, user.email, user.role, user.permissions);
       this.updateRefreshToken(user.id, tokens.refresh_token);
 
       this.logger.log(`User logged in successfully with Id : ${user.id}`);
@@ -126,7 +127,7 @@ export class AuthService {
 
     
       //get the tokens and save them in db
-      const tokens = await this.getTokens(user.id, email, role.name);
+      const tokens = await this.getTokens(user.id, email, role.name, user.permissions);
 
       await this.updateRefreshToken(user.id, tokens.refresh_token);
 
@@ -167,7 +168,7 @@ export class AuthService {
       if (!rtMacthes) throw new ForbiddenException('Access Denied');
 
       //generate new tokens
-      const tokens = await this.getTokens(user.id, user.email, user.role);
+      const tokens = await this.getTokens(user.id, user.email, user.role, user.permissions);
       this.updateRefreshToken(user.id, tokens.refresh_token);
 
       return tokens;
@@ -196,6 +197,7 @@ export class AuthService {
     userId: string,
     email: string,
     role: string,
+    permissions: any
   ): Promise<Tokens> {
     const [at, rt] = await Promise.all([
       //Signing access token
@@ -204,6 +206,7 @@ export class AuthService {
           sub: userId,
           email,
           role,
+          permissions
         },
         {
           secret: 'at-secret',
@@ -216,6 +219,7 @@ export class AuthService {
           sub: userId,
           email,
           role,
+          permissions
         },
         {
           secret: 'rt-secret',
