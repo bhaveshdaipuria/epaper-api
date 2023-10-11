@@ -73,13 +73,10 @@ export class SeoMetadataDto {
 
   @IsOptional()
   @IsNumber()
-  redirectCode: number;
+  redirectCode: string;
 
   @IsOptional()
   @IsString()
   canonicalUrl: string;
 
-  @IsNotEmpty()
-  @IsString()
-  createdBy: string;
 }
