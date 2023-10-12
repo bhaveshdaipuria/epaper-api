@@ -205,8 +205,7 @@ export class AuthService {
         {
           sub: userId,
           email,
-          role,
-          permissions
+          role
         },
         {
           secret: 'at-secret',
@@ -218,8 +217,7 @@ export class AuthService {
         {
           sub: userId,
           email,
-          role,
-          permissions
+          role
         },
         {
           secret: 'rt-secret',

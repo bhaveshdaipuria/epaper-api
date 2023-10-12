@@ -1,12 +1,15 @@
 import { Injectable, CanActivate, ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { ROLES_KEY } from '../decorators/roles.decorator';
+import { UserService } from 'src/user/user.service';
+import { User } from 'src/schemas/user.schema';
 
 @Injectable()
 export class RolesGuard implements CanActivate {
   
   constructor(
-    private reflector: Reflector
+    private reflector: Reflector,
+    private UserService: UserService,
     ) {}
 
 
@@ -17,7 +20,7 @@ export class RolesGuard implements CanActivate {
       delete: "DELETE"
     };
 
-  canActivate(context: ExecutionContext): boolean {
+  async canActivate(context: ExecutionContext): Promise<boolean> {
     const requiredRoles = this.reflector.getAllAndOverride(ROLES_KEY, [
       context.getHandler(),
       context.getClass(),
@@ -31,24 +34,23 @@ export class RolesGuard implements CanActivate {
     
     const req = context.switchToHttp().getRequest();
     if(!req.user) return false;
-    
-    
-    
+
+    const user = await this.UserService.getUserbyId(req.user.sub);
+    const userPermissions = user.permissions; 
 
     const controllerClass = context.getClass();
-    const httpMethod = req.method;
     const controllerName = controllerClass.name.replace(/Controller$/, '');
-    
+    const httpMethod = req.method;
 
-    if(req.user.permissions){
+    if(userPermissions){
     let ACCESS = false;
-    const permissions = req.user.permissions
-    for(let i=0; i<req.user.permissions.length; i++){
+
+    for(let i=0; i<userPermissions.length; i++){
   
-      if( permissions[i].module === controllerName ){
+      if( userPermissions[i].module === controllerName ){
 
 
-      permissions[i].actions.forEach(action =>{
+        userPermissions[i].actions.forEach(action =>{
         if(action === 'write' && httpMethod ==='POST') ACCESS = true;
         if(action === 'read' && httpMethod ==='GET') ACCESS = true;
         if(action === 'edit' && httpMethod ==='PUT') ACCESS = true;
@@ -61,7 +63,7 @@ export class RolesGuard implements CanActivate {
     if(ACCESS) return true;
     else return false;
   }
-  else{
+  else{//OLD METHOD
  return requiredRoles.some((role) =>{
           return req.user.role.includes(role)
     });
