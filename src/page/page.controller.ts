@@ -21,7 +21,6 @@ import { GetCurrentUser, Public } from 'src/auth/common/decorators';
 import { ensureDirectoryPath } from 'src/utils/fileProcessing';
 import * as fs from 'fs';
 import { Roles } from 'src/auth/common/decorators/roles.decorator';
-import { UserRole } from 'src/schemas/user.schema';
 
 @Controller('page')
 export class PageController {
@@ -55,7 +54,7 @@ export class PageController {
     return  this.PageService.downloadPage(id, user.sub);
   }
 
-  @Roles(UserRole.USER, UserRole.SUPERADMIN, UserRole.ADMIN)
+  @Roles('USER', 'SUPERADMIN', 'ADMIN')
   @Post()
   @UseInterceptors(
     FileInterceptor('pdfFile', {

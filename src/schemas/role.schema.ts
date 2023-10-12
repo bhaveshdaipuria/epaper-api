@@ -13,7 +13,11 @@ export enum ActionType {
 export enum ModuleType {
 EDITION = 'Edition',
 EDITIONGROUP = 'EditionGroup',
-PAGE = 'PAGE'
+PAGE = 'Page',
+MAGAZINE = 'Magazine',
+USER = 'User',
+AUTH = 'Auth',
+SEO = 'SEO',
 }
 
 @Schema({timestamps: true})

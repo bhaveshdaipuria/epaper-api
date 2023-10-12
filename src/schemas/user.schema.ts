@@ -5,11 +5,7 @@ import { ActionType, ModuleType } from './role.schema';
 // export type UserDocument = User & Document;
 export type UserDocument = HydratedDocument<User>;
 
-export enum UserRole {
-  ADMIN = 'ADMIN',
-  SUPERADMIN = 'SUPERADMIN',
-  USER = 'USER',
-}
+
 
 @Schema({ timestamps: true })
 export class User {
@@ -23,7 +19,7 @@ export class User {
   @Prop({type:String, required:true})
   password: string;
 
-  @Prop({ required: true, enum: UserRole, default: UserRole.USER })
+  @Prop({ required: true, type: String })
   role: string;
 
   @Prop([{
@@ -44,7 +40,7 @@ export class User {
   @Prop({type: String ,default:null})
   refreshToken : string;
 
-  @Prop({type : mongooseSchema.Types.ObjectId, ref:'Role'})
+  @Prop({type : mongooseSchema.Types.ObjectId, ref:'Edition'})
   editionId : mongooseSchema.Types.ObjectId;
 
   @Prop({type : String, default:'active'})

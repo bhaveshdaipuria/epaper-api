@@ -1,7 +1,6 @@
 import { Controller, Get, Post, Body, Param, Put, Delete } from '@nestjs/common';
 import { SeoMetadataService } from './seo-metadata.service';
 import { SeoMetadataDto } from './seo-metadata.dto';
-import { UserRole } from 'src/schemas/user.schema';
 import { Roles } from 'src/auth/common/decorators/roles.decorator';
 import { GetCurrentUser, Public } from 'src/auth/common/decorators';
 
@@ -9,7 +8,7 @@ import { GetCurrentUser, Public } from 'src/auth/common/decorators';
 export class SeoMetadataController {
   constructor(private readonly seoMetadataService: SeoMetadataService) {}
 
-  @Roles(UserRole.USER, UserRole.SUPERADMIN, UserRole.ADMIN)
+  @Roles('USER', 'SUPERADMIN', 'ADMIN')
   @Post()
   async create(@Body() seoMetadataData: SeoMetadataDto, @GetCurrentUser() user : any) {
     return this.seoMetadataService.create(seoMetadataData, user.sub);
@@ -27,7 +26,7 @@ export class SeoMetadataController {
     return this.seoMetadataService.findOne(id);
   }
 
-  @Roles(UserRole.USER, UserRole.SUPERADMIN, UserRole.ADMIN)
+  @Roles('USER', 'SUPERADMIN', 'ADMIN')
   @Put(':id')
   async update(@Param('id') id: string, @Body() seoMetadataData: SeoMetadataDto) {
     return this.seoMetadataService.update(id, seoMetadataData);
@@ -35,7 +34,7 @@ export class SeoMetadataController {
 
 
 
-  @Roles(UserRole.SUPERADMIN, UserRole.ADMIN)
+  @Roles('SUPERADMIN', 'ADMIN')
   @Delete(':id')
   async remove(@Param('id') id: string) {
     return this.seoMetadataService.remove(id);

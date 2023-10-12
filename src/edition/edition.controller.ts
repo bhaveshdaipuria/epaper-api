@@ -31,7 +31,6 @@ import { Request, query } from 'express';
 
 import { buildZipFile } from 'src/utils/fileProcessing';
 import { Roles } from 'src/auth/common/decorators/roles.decorator';
-import { UserRole } from 'src/schemas/user.schema';
 
 @Controller('editions')
 export class EditionController {
@@ -80,7 +79,7 @@ export class EditionController {
   }
   /************************************POST REQUESTS*************************************************/
 
-  @Roles(UserRole.SUPERADMIN, UserRole.ADMIN, UserRole.USER)
+  @Roles()
   @Post()
   createEdition(
     @GetCurrentUser() user: any,
@@ -89,7 +88,7 @@ export class EditionController {
     return this.EditionService.createEdition(EditionDto, user.sub);
   }
 
-  @Roles(UserRole.SUPERADMIN, UserRole.ADMIN, UserRole.USER)
+  @Roles()
   @Post('/published')
   createPublishedEdition(
     @Body() publishedEdition: any,
@@ -103,7 +102,7 @@ export class EditionController {
 
   /************************************UPDATE REQUESTS*************************************************/
 
-  @Roles(UserRole.USER, UserRole.SUPERADMIN, UserRole.ADMIN)
+  @Roles()
   @Put('/:id')
   @UseInterceptors(
     FileInterceptor('pages', {
@@ -125,7 +124,7 @@ export class EditionController {
     return this.EditionService.updateEdition(id, editionDto, user.sub);
   }
 
-  @Roles(UserRole.USER, UserRole.SUPERADMIN, UserRole.ADMIN)
+  @Roles()
   @Put('/published/:id')
   @UseInterceptors(
     FileInterceptor('pages', {
@@ -154,13 +153,13 @@ export class EditionController {
 
   /************************************DELETE REQUESTS*************************************************/
 
-  @Roles( UserRole.SUPERADMIN, UserRole.ADMIN)
+  @Roles()
   @Delete('/:id')
   deleteEdition(@Param('id') id: string, @GetCurrentUser() user: any) {
     this.EditionService.deleteEdition(id, user.sub);
   }
 
-  @Roles(UserRole.SUPERADMIN, UserRole.ADMIN)
+  @Roles()
   @Delete('/published/:id')
   deletePublishedEdition(@Param('id') id: string, @GetCurrentUser() user: any) {
     this.EditionService.deletePublishedEdition(id, user.sub);
@@ -175,14 +174,14 @@ export class EditionController {
    * we merge them in the api UploadComplete and also post the publishedEdition remaining data.
    *
    */
-  @Roles(UserRole.USER, UserRole.SUPERADMIN, UserRole.ADMIN)
+  @Roles()
   @HttpCode(HttpStatus.OK)
   @Post('uploadChunks')
   async uploadChunks(@Req() req: Request, @Query() query: any) {
     return await this.EditionService.uploadChunks(query, req);
   }
 
-  @Roles(UserRole.USER, UserRole.SUPERADMIN, UserRole.ADMIN)
+  @Roles()
   @HttpCode(HttpStatus.OK)
   @Post('/uploadComplete')
   UploadComplete(@Query() query: any) {
