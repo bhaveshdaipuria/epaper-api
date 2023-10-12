@@ -16,7 +16,7 @@ import {ensureDirectoryPath, archivePage, deleteFile, generateFileNameWithTimest
 import { InjectQueue } from '@nestjs/bull';
 import { Queue } from 'bull';
 import { exec } from 'child_process';
-import { Clip } from 'src/schemas/clip.schema';
+import { Clip, ClipType } from 'src/schemas/clip.schema';
 
 
 
@@ -372,41 +372,57 @@ export class PageService {
     });
     return clipName
   }
-  async createClip(createClipDto: createClipDto,userId, images?: string[]){
-    const {pageId, folderPath, coordinates, contentType, videoId, linkDescription,link,
-    } = createClipDto
+  async createClip(clipDto: createClipDto,userId, images?: string[]){
+    const {
+      pageId,
+      folderPath,
+      type,
+      coordinates,
+      video,
+      link,
+      image
+    } = clipDto
     try {
       const page = await this.getPageById(pageId)
       if(!page) throw new NotFoundException(`Page ${pageId} not found`)
 
-      if(contentType === 'image_gallery'){}
-      else if(contentType === 'youtube'){
-        if(this.isValidYouTubeVideoId(videoId)){}
-        else throw new BadRequestException(`Invalid videoId provided`)
+      let clipPath, imageObj;
+
+      //CROP CLIPPING
+      if(type === ClipType.CROPCLIP){
+        clipPath = process.env.NODE_ENV === 'local'? 'test' : folderPath+this.cropImage(page,coordinates.x,coordinates.y,coordinates.width,coordinates.height)
       }
-      else if(contentType === 'link' && !link){throw new BadRequestException(`Invalid link provided`)}
+      //MARKED CLIPPING
+      else if(type === ClipType.MARKEDCLIP){
+        if(image && images.length ==0) throw new BadRequestException('No images found')
+        else if(image && images.length > 0 ) {
+          imageObj = {
+            path : images,
+            coordinates : image.coordinates,
+            altText : image.altText,
+          }
+        }
+      }
 
-      const clipPath = process.env.NODE_ENV === 'local'? 'test' : folderPath+this.cropImage(page,coordinates.x,coordinates.y,coordinates.width,coordinates.height)
 
-      console.log(images)
+      
 
       const createdClip = new this.ClipModel({
         pageId,
+        type,
         path : clipPath,
+        folderPath,
         coordinates,
-        contentType,
-        videoId,
+        video,
         link,
-        linkDescription,
-        images: images,
+        images: imageObj,
         createdBy: userId
-
       });
       return createdClip.save();
 
     } catch (error) {
       throw new InternalServerErrorException(
-        `Error while creating new edition  : ${error}`,
+        `Error while creating new clip  : ${error}`,
       );
     }
   }

@@ -24,6 +24,7 @@ import {ensureDirectoryPath, generateFileNameWithTimestamp} from 'src/utils/file
 import * as fs from 'fs';
 import path from 'path';
 import { v4 as uuidv4 } from 'uuid';
+import { ClipType } from 'src/schemas/clip.schema';
 
 
 @Controller('page')
@@ -69,49 +70,17 @@ export class PageController {
     @Body() body: createPageDto,
     @Req() req: Request,
   ) {
-    const dateObj = new Date(body.publishedDate);
-    // body.pdfFile = newFilePath;
-    // return this.PageService.createPage(body)
     return 'success';
   }
 
   
-  @Post('clip')
-  @UseInterceptors(
-    FileInterceptor('file', {
-      storage: diskStorage({
-        destination: function (req, file, cb) {
-          const dest = process.env.SSH_SERVER_CLIP_PATH+req.body.folderPath;
-          ensureDirectoryPath(dest)
-          cb(null,dest );
-        },
-        filename: (req, file, cb) => {
-          cb(null, generateFileNameWithTimestamp('clip')+'.jpg');
-        },
-      }),
-    }),
-  )
-  async uploadClip(
-    @UploadedFile() file: Express.Multer.File | null,
-    @Body() body: any,
-    @Param('id') id: string,
-    @GetCurrentUser() user: any,
-  ) {
-    if (file) {
-      // Handle the uploaded file
-      const filePath = process.env.SSH_SERVER_CLIP_PATH+body.folderPath;
-      return `File ${file.originalname} uploaded successfully!`;
-    } else {
-      // No file was uploaded
-      return 'No file uploaded.';
-    }
-  }
+
  /**
   * Make two separate APIs 
   * 1. POST API create clip , send path of the clip & clip ID to load it on the frontend
   * 2. PUT API Add augmentation to the clip, multiple augmentation can be selected
   */
-    @Post('clips')
+    @Post('clip')
     @UseInterceptors(
       FilesInterceptor('files', 10, {
         storage: diskStorage({
@@ -133,26 +102,17 @@ export class PageController {
     )
     async uploadClips(
       @UploadedFiles() files: Express.Multer.File[],
-      @Body() createClipDto: createClipDto,
+      @Body() clip: createClipDto,
       @GetCurrentUser() user : any
     ) {
       const userId = user.sub
       let filePaths;
-      if (createClipDto.contentType ==='image_gallery') {
-        // Handle the uploaded files
-        if(files && files.length > 0){
-          const folderPath = createClipDto.folderPath;
-          const filePaths = files.map((file) => folderPath+'gallery/'+file.filename);
-          return this.PageService.createClip(createClipDto, userId, filePaths)
-        }
-        else{
-          throw new HttpException('No files uploaded', HttpStatus.BAD_REQUEST);
-        }
+      if (clip.type == ClipType.MARKEDCLIP && files && files.length > 0) {
+          const folderPath = clip.folderPath;
+          filePaths = files.map((file) => folderPath+'gallery/'+file.filename);
+          return this.PageService.createClip(clip, userId, filePaths)
       }
-    
-      return this.PageService.createClip(createClipDto, userId, filePaths)
-
-
+      return this.PageService.createClip(clip, userId, filePaths)
     }
   
 
