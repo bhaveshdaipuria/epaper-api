@@ -23,13 +23,15 @@ import {
   updatePublishedEditionDto,
 } from './edition.dto';
 import { updateEditionGroupDto } from 'src/edition-group/edition-group.dto';
-import { GetCurrentUser } from 'src/auth/common/decorators';
+import { GetCurrentUser, Public } from 'src/auth/common/decorators';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import { PageService } from 'src/page/page.service';
-import { Request } from 'express';
+import { Request, query } from 'express';
 
 import { buildZipFile } from 'src/utils/fileProcessing';
+import { Roles } from 'src/auth/common/decorators/roles.decorator';
+import { UserRole } from 'src/schemas/user.schema';
 
 @Controller('editions')
 export class EditionController {
@@ -38,37 +40,47 @@ export class EditionController {
     private readonly PageService: PageService,
   ) {}
   /************************************GET REQUESTS*************************************************/
+  @Public()
   @Get()
-  getEditions(@Query() query: any) {
+  getEditions(@Query() query: any, @GetCurrentUser() user : any) {
     return this.EditionService.getEditions(query);
   }
-
+  @Public()
   @Get('subEditions')
   getSubEditions(@Query() query: any) {
     return this.EditionService.getSubEditions(query);
   }
-
+  @Public()
   @Get('/grouped')
   getEditionsByGroup() {
     return this.EditionService.getEditionsByGroup();
   }
-
+  @Public()
   @Get('/published')
   getPublishedEditions(@Query() query: any) {
     return this.EditionService.getPublishedEditions(query);
   }
 
+  @Public()
+  @Get('/published/grouped')
+  getPublishedEditionsByGroup(@Query() query) {
+    const { date } = query;
+    return this.EditionService.getPublishedEditionsByGroupWithPages(date);
+  }
+
+  @Public()
   @Get('/:id')
   getEditionById(@Param('id') id: string) {
     return this.EditionService.getEditionById(id);
   }
-
+  @Public()
   @Get('/published/:id')
   getPublishedEditionById(@Param('id') id: string) {
     return this.EditionService.getPublishedEditionById(id);
   }
   /************************************POST REQUESTS*************************************************/
 
+  @Roles(UserRole.SUPERADMIN, UserRole.ADMIN, UserRole.USER)
   @Post()
   createEdition(
     @GetCurrentUser() user: any,
@@ -77,6 +89,7 @@ export class EditionController {
     return this.EditionService.createEdition(EditionDto, user.sub);
   }
 
+  @Roles(UserRole.SUPERADMIN, UserRole.ADMIN, UserRole.USER)
   @Post('/published')
   createPublishedEdition(
     @Body() publishedEdition: any,
@@ -90,6 +103,7 @@ export class EditionController {
 
   /************************************UPDATE REQUESTS*************************************************/
 
+  @Roles(UserRole.USER, UserRole.SUPERADMIN, UserRole.ADMIN)
   @Put('/:id')
   @UseInterceptors(
     FileInterceptor('pages', {
@@ -111,6 +125,7 @@ export class EditionController {
     return this.EditionService.updateEdition(id, editionDto, user.sub);
   }
 
+  @Roles(UserRole.USER, UserRole.SUPERADMIN, UserRole.ADMIN)
   @Put('/published/:id')
   @UseInterceptors(
     FileInterceptor('pages', {
@@ -139,11 +154,13 @@ export class EditionController {
 
   /************************************DELETE REQUESTS*************************************************/
 
+  @Roles( UserRole.SUPERADMIN, UserRole.ADMIN)
   @Delete('/:id')
   deleteEdition(@Param('id') id: string, @GetCurrentUser() user: any) {
     this.EditionService.deleteEdition(id, user.sub);
   }
 
+  @Roles(UserRole.SUPERADMIN, UserRole.ADMIN)
   @Delete('/published/:id')
   deletePublishedEdition(@Param('id') id: string, @GetCurrentUser() user: any) {
     this.EditionService.deletePublishedEdition(id, user.sub);
@@ -158,12 +175,14 @@ export class EditionController {
    * we merge them in the api UploadComplete and also post the publishedEdition remaining data.
    *
    */
+  @Roles(UserRole.USER, UserRole.SUPERADMIN, UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
   @Post('uploadChunks')
   async uploadChunks(@Req() req: Request, @Query() query: any) {
     return await this.EditionService.uploadChunks(query, req);
   }
 
+  @Roles(UserRole.USER, UserRole.SUPERADMIN, UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
   @Post('/uploadComplete')
   UploadComplete(@Query() query: any) {

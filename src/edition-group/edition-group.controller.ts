@@ -14,7 +14,7 @@ import {
 } from '@nestjs/common';
 import { EditionGroupService } from './edition-group.service';
 import { Roles } from 'src/auth/common/decorators/roles.decorator';
-import { GetCurrentUser } from 'src/auth/common/decorators';
+import { GetCurrentUser, Public } from 'src/auth/common/decorators';
 import { UserRole } from 'src/schemas/user.schema';
 import {
   CreateEditionGroupDto,
@@ -22,32 +22,36 @@ import {
 } from './edition-group.dto';
 
 @Controller('edition-groups')
-@Roles(UserRole.SUPERADMIN)
 export class EditionGroupController {
   constructor(private readonly EditionGroupService: EditionGroupService) {}
 
-  @HttpCode(HttpStatus.OK)
+  @Public()
   @Get()
   getEditionGroups(@Query() query: any) {
     return this.EditionGroupService.getEditionGroups(query);
   }
 
-  @HttpCode(HttpStatus.OK)
+  @Public()
+  // @HttpCode(HttpStatus.OK)
   @Get('/:id')
   getEditionGroupById(@Param('id') id: string) {
     return this.EditionGroupService.getEditionGroupById(id);
   }
 
+  @Roles(UserRole.SUPERADMIN, UserRole.ADMIN, UserRole.USER)
   @HttpCode(HttpStatus.CREATED)
   @Post()
   createEditionGroup(
     @Body() CreateEditionGroupDto: any,
-    @GetCurrentUser() user : any,
+    @GetCurrentUser() user: any,
   ) {
-    console.log(CreateEditionGroupDto)
-    return this.EditionGroupService.createEditionGroup(CreateEditionGroupDto, user.sub);
+    return this.EditionGroupService.createEditionGroup(
+      CreateEditionGroupDto,
+      user.sub,
+    );
   }
 
+  @Roles(UserRole.SUPERADMIN, UserRole.ADMIN, UserRole.USER)
   @HttpCode(HttpStatus.CREATED)
   @Put('/:id')
   updateEditionGroup(
@@ -60,7 +64,7 @@ export class EditionGroupController {
     );
   }
 
-  @Roles(UserRole.SUPERADMIN)
+  @Roles(UserRole.SUPERADMIN, UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
   @Delete('/:id')
   deleteEditionGroup(@Param('id') id: string) {

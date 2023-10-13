@@ -214,7 +214,6 @@ export const buildZipFile = async (uuid) => {
 };
 
 export const deleteFile = (path: string): void => {
-  path = process.env.SSH_SERVER_IMAGE_PATH + path
   exec(`rm ${path}`, (error, stdout, stderr) => {
     if (error) {
       console.error(`Error deleting file: ${error.message}`);

@@ -19,28 +19,48 @@ import { PageService } from './page.service';
 import { createClipDto, createPageDto } from './page.dto';
 import { diskStorage } from 'multer';
 import { Request } from 'express';
-import { GetCurrentUser } from 'src/auth/common/decorators';
-import {ensureDirectoryPath, generateFileNameWithTimestamp} from 'src/utils/fileProcessing'
+import { GetCurrentUser, Public } from 'src/auth/common/decorators';
+import { ensureDirectoryPath, generateFileNameWithTimestamp } from 'src/utils/fileProcessing';
 import * as fs from 'fs';
 import path from 'path';
 import { v4 as uuidv4 } from 'uuid';
 import { ClipType } from 'src/schemas/clip.schema';
-
+import { Roles } from 'src/auth/common/decorators/roles.decorator';
+import { UserRole } from 'src/schemas/user.schema';
 
 @Controller('page')
 export class PageController {
   constructor(private readonly PageService: PageService) {}
 
+  @Public()
   @Get()
   getPages(@Query() query: any) {
     return this.PageService.getPages(query);
   }
 
+  @Public()
+  @Get('/grouped')
+  getPagesByGroup(@Query() query) {
+    const { date } = query;
+    return this.PageService.getPagesByGroup(date);
+  }
+
+  @Public()
   @Get('/:id')
   getPageById(@Param('id') id: string) {
     return this.PageService.getPageById(id);
   }
 
+  // @Public()
+  // @Get('/download/:id')
+  // downloadPage(
+  //   @Param('id') id: string,
+  //   @GetCurrentUser() user : any
+  // ) {
+  //   return  this.PageService.downloadPage(id, user.sub);
+  // }
+
+  @Roles(UserRole.USER, UserRole.SUPERADMIN, UserRole.ADMIN)
   @Post()
   @UseInterceptors(
     FileInterceptor('pdfFile', {

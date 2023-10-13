@@ -49,7 +49,6 @@ import {
     @IsString()
     name : string;
 
-    @IsNotEmpty()
-    @IsNumber()
-    roleId : Number;
+    @IsOptional()
+    permissions : string[]
   }

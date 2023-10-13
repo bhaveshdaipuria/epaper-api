@@ -10,7 +10,8 @@ export class SeoMetadataService {
     @InjectModel('SeoMetadata') private seoMetadataModel: Model<SeoMetadata>,
   ) {}
 
-  async create(seoMetadataData: SeoMetadataDto): Promise<SeoMetadata> {
+  async create(seoMetadataData: any, userId : string): Promise<SeoMetadata> {
+    seoMetadataData.createdBy = userId
     const createdSeoMetadata = new this.seoMetadataModel(seoMetadataData);
     return createdSeoMetadata.save();
   }

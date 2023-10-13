@@ -10,6 +10,7 @@ import { InjectModel } from "@nestjs/mongoose"
 import { Model } from "mongoose"
 import { Role, RoleDocument } from "src/schemas/role.schema"
 import { roleDTO } from "./auth.dto"
+import { APIFeatures } from "src/utils/apiFeatures"
 
 
 export class RoleService{
@@ -21,14 +22,14 @@ export class RoleService{
 
 
     async createRole(roleDTO:roleDTO, userId) : Promise<RoleDocument>{
-        const {name, roleId} = roleDTO;
+        const {name, permissions} = roleDTO;
     
         try {
             const newRole = new this.RoleModel({
-                name, roleId, createdBy : userId
+                name, permissions, createdBy : userId
             })
             const role = await newRole.save();
-            this.logger.log(`Role ${name} created successfully with Id : ${roleId}`)
+            this.logger.log(`Role ${name} created successfully`)
             return role;
         } catch (error) {
             if (
@@ -44,9 +45,15 @@ export class RoleService{
         }
     }
 
-    async getRoles() : Promise<RoleDocument[]>{
+    async getRoles(query) : Promise<RoleDocument[]>{
         try {
+          if(query.name){
+            return await this.RoleModel.findOne({name : query.name});
+          }
+          else{
             return await this.RoleModel.find()
+          }
+
         } catch (error) {
             if (
                 error instanceof ConflictException ||

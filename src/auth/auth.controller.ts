@@ -8,6 +8,7 @@ import {
   Res,
   Req,
   UseGuards,
+  Query,
 } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { loginDTO, registerDTO, roleDTO } from './auth.dto';
@@ -31,7 +32,6 @@ export class AuthController {
   ) {}
 
   @Roles(UserRole.SUPERADMIN)
-  // @Public()
   @Post('register')
   @HttpCode(HttpStatus.CREATED)
   async register(
@@ -72,20 +72,16 @@ export class AuthController {
   }
 
   @Roles(UserRole.SUPERADMIN)
-  // @Public()
   @HttpCode(HttpStatus.CREATED)
   @Post('roles')
   createRole(@Body() roleDTO: roleDTO, @GetCurrentUser() user: any) {
     return this.RoleService.createRole(roleDTO, user.sub);
   }
 
-  @Roles(UserRole.SUPERADMIN)
-  // @Public()
   @Get('roles')
-  getRoles() {
-    return this.RoleService.getRoles();
+  getRoles(@Query() query: any) {
+    return this.RoleService.getRoles(query);
   }
 
-  //reset pw  - admin
-  //pw - 12 char
+
 }
