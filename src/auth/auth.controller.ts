@@ -48,7 +48,6 @@ export class AuthController {
   @Post('login')
   @HttpCode(HttpStatus.OK)
   async login(@Body() loginDTO: loginDTO, @Res() res: Response) {
-    console.log("logging in...", loginDTO)
     const data = await this.AuthService.loginUser(loginDTO);
     return res.status(200).json(data);
   }
@@ -74,7 +73,6 @@ export class AuthController {
   }
 
   @Roles()
-  // @Public()
   @HttpCode(HttpStatus.CREATED)
   @Post('roles')
   createRole(@Body() roleDTO: roleDTO, @GetCurrentUser() user: any) {
