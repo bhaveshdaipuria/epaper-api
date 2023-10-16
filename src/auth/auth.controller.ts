@@ -31,7 +31,7 @@ export class AuthController {
     private readonly RoleService: RoleService,
   ) {}
 
-  @Roles('SUPERADMIN')
+  @Roles()
   @Post('register')
   @HttpCode(HttpStatus.CREATED)
   async register(
@@ -39,7 +39,8 @@ export class AuthController {
     @Res() res: Response,
     @GetCurrentUser() user : any
   ) {
-    const tokens = await this.AuthService.register(UsertDto, user.sub);
+    const userId = user? user.sub : 'system'
+    const tokens = await this.AuthService.register(UsertDto, userId);
     return res.status(201).json({ tokens });
   }
 
@@ -72,8 +73,8 @@ export class AuthController {
     return this.AuthService.refreshtoken(user.sub, user.refreshToken);
   }
 
-  // @Roles('SUPERADMIN')
-  @Public()
+  @Roles()
+  // @Public()
   @HttpCode(HttpStatus.CREATED)
   @Post('roles')
   createRole(@Body() roleDTO: roleDTO, @GetCurrentUser() user: any) {

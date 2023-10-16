@@ -46,8 +46,8 @@ export class User {
   @Prop({type : String, default:'active'})
   status : String
 
-  @Prop({ type: mongooseSchema.Types.ObjectId, ref: 'User' })
-  createdBy: mongooseSchema.Types.ObjectId;
+  @Prop({ type: String })
+  createdBy: String
 }
 
 export const UserSchema = SchemaFactory.createForClass(User);
