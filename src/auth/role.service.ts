@@ -21,12 +21,13 @@ export class RoleService{
     ){}
 
 
-    async createRole(roleDTO:roleDTO, userId) : Promise<RoleDocument>{
+    async createRole(roleDTO:roleDTO) : Promise<RoleDocument>{
         const {name, permissions} = roleDTO;
+        // if(!userId) userId = 'system'
     
         try {
             const newRole = new this.RoleModel({
-                name, permissions, createdBy : userId
+                name, permissions, createdBy : 'system'
             })
             const role = await newRole.save();
             this.logger.log(`Role ${name} created successfully`)

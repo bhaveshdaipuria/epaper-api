@@ -72,11 +72,13 @@ export class AuthController {
     return this.AuthService.refreshtoken(user.sub, user.refreshToken);
   }
 
-  @Roles('SUPERADMIN')
+  // @Roles('SUPERADMIN')
+  @Public()
   @HttpCode(HttpStatus.CREATED)
   @Post('roles')
   createRole(@Body() roleDTO: roleDTO, @GetCurrentUser() user: any) {
-    return this.RoleService.createRole(roleDTO, user.sub);
+
+    return this.RoleService.createRole(roleDTO);
   }
 
   @Get('roles')
