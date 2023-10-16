@@ -39,10 +39,12 @@ export class PageController {
   }
 
   @Public()
-  @Get('/grouped')
-  getPagesByGroup(@Query() query) {
+  @Get('/slug/:slug/:pageNumber')
+  getPagesBySlug(@Query() query, @Param() params: any) {
+    const { slug, pageNumber } = params;
     const { date } = query;
-    return this.PageService.getPagesByGroup(date);
+
+    return this.PageService.getPagesBySlug(date, slug, pageNumber);
   }
 
   @Public()
@@ -50,15 +52,6 @@ export class PageController {
   getPageById(@Param('id') id: string) {
     return this.PageService.getPageById(id);
   }
-
-  // @Public()
-  // @Get('/download/:id')
-  // downloadPage(
-  //   @Param('id') id: string,
-  //   @GetCurrentUser() user : any
-  // ) {
-  //   return  this.PageService.downloadPage(id, user.sub);
-  // }
 
   @Roles(UserRole.USER, UserRole.SUPERADMIN, UserRole.ADMIN)
   @Post()
