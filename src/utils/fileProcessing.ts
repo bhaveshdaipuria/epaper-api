@@ -30,9 +30,11 @@ export const getDate = (date: Date) => {
 function convertToTwoDigits(number) {
   return number < 10 ? `0${number}` : number.toString();
 }
-function generateFileNameWithTimestamp(prefix = '') {
+export function generateFileNameWithTimestamp(prefix?) {
   const timestamp = new Date().toISOString().replace(/[-T:.Z]/g, '').slice(0, 14).toLowerCase();
+  if(prefix)
   return `${prefix}${timestamp}`;
+  return timestamp
 }
 const getFolderStructure = (date: Date, parent: string, editionCode: string, groupCode : string) => {
   let month = convertToTwoDigits(date.getUTCMonth() + 1); //months from 1-12

@@ -45,7 +45,6 @@ export class EditionGroupController {
     @Body() CreateEditionGroupDto: any,
     @GetCurrentUser() user: any,
   ) {
-    console.log(CreateEditionGroupDto);
     return this.EditionGroupService.createEditionGroup(
       CreateEditionGroupDto,
       user.sub,

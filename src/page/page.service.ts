@@ -9,16 +9,18 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Page, PageDocument } from 'src/schemas/page.schema';
-import { createPageDto } from './page.dto';
+import { createClipDto, createPageDto } from './page.dto';
 
 import { APIFeatures } from 'src/utils/apiFeatures';
 import {
   ensureDirectoryPath,
   archivePage,
-  deleteFile,
+  deleteFile, generateFileNameWithTimestamp,
 } from 'src/utils/fileProcessing';
 import { InjectQueue } from '@nestjs/bull';
 import { Queue } from 'bull';
+import { exec } from 'child_process';
+import { Clip, ClipType } from 'src/schemas/clip.schema';
 import { endOfDay, startOfDay } from 'date-fns';
 
 @Injectable()
@@ -27,7 +29,9 @@ export class PageService {
 
   constructor(
     @InjectModel('Page') private PageModel: Model<Page>,
-    @InjectQueue('pdf-to-image') private queue: Queue,
+    @InjectModel('Clip') private ClipModel: Model<Clip>,
+    @InjectQueue('pdf-to-image') private queue : Queue
+    
   ) {}
 
   async getPages(query: any): Promise<any> {
@@ -389,34 +393,89 @@ export class PageService {
     this.logger.log(`Added job to the queue for page ID ${page.id}.`); // Log when a job is added
   }
 
-
-
-
-  async downloadPage(id, userId){
-    // try {
-    //       const fileName = req.params.fileName;
-    //   const chunkIndex = req.params.chunkIndex;
-    //   const chunkSize = 1024 * 1024; // 1MB chunks
-
-    //   const filePath = `./path/to/files/${fileName}`;
-    //   const fileStats = fs.statSync(filePath);
-    //   const fileSize = fileStats.size;
-
-    //   const start = chunkIndex * chunkSize;
-    //   const end = Math.min(start + chunkSize, fileSize);
-
-    //   const stream = fs.createReadStream(filePath, { start, end });
-    //   stream.pipe(res);
-    // } catch (error) {
-      
-    // }
+  isValidYouTubeVideoId(videoId: string): boolean {
+    // Regular expression pattern for a valid YouTube video ID
+    const pattern = /^[a-zA-Z0-9_-]{11}$/;
+    return pattern.test(videoId);
   }
 
 
+  cropImage(page,x,y,width,height) {
+
+    const inputImagePath = process.env.SSH_SERVER_IMAGE_PATH + page.currentImage.image;
+    const outputClipPath = process.env.SSH_SERVER_CLIP_PATH + page.folderPath;
+    console.log("inputImagePath: " + inputImagePath)
+    console.log("outputImagePath: " + outputClipPath)
+    ensureDirectoryPath(outputClipPath)
+
+    const clipName = page.name+generateFileNameWithTimestamp()+'.jpg'
+
+    const command = `convert ${inputImagePath} -crop ${width}x${height}+${x}+${y} ${outputClipPath+clipName}`;
+    exec(command, (error, stdout, stderr) => {
+      if (error) {
+        console.error(`Error: ${error.message}`);
+      }
+      if (stderr) {
+        console.error(`stderr: ${stderr}`);
+      }
+
+      return clipName
+    });
+    return clipName
+  }
+  async createClip(clipDto: createClipDto,userId, images?: string[]){
+    const {
+      pageId,
+      folderPath,
+      type,
+      coordinates,
+      video,
+      link,
+      image
+    } = clipDto
+    try {
+      const page = await this.getPageById(pageId)
+      if(!page) throw new NotFoundException(`Page ${pageId} not found`)
+
+      let clipPath, imageObj;
+
+      //CROP CLIPPING
+      if(type === ClipType.CROPCLIP){
+        clipPath = process.env.NODE_ENV === 'local'? 'test' : folderPath+this.cropImage(page,coordinates.x,coordinates.y,coordinates.width,coordinates.height)
+      }
+      //MARKED CLIPPING
+      else if(type === ClipType.MARKEDCLIP){
+        if(image && images.length ==0) throw new BadRequestException('No images found')
+        else if(image && images.length > 0 ) {
+          imageObj = {
+            path : images,
+            coordinates : image.coordinates,
+            altText : image.altText,
+          }
+        }
+      }
 
 
+      
 
+      const createdClip = new this.ClipModel({
+        pageId,
+        type,
+        path : clipPath,
+        folderPath,
+        coordinates,
+        video,
+        link,
+        images: imageObj,
+        createdBy: userId
+      });
+      return createdClip.save();
 
-
+    } catch (error) {
+      throw new InternalServerErrorException(
+        `Error while creating new clip  : ${error}`,
+      );
+    }
+  }
 
 }
