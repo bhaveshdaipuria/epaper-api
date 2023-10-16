@@ -15,6 +15,9 @@ export class RolesGuard implements CanActivate {
       context.getHandler(),
       context.getClass(),
     ]);
+    if (!requiredRoles) {
+      return true;
+    }
  
     
    
@@ -30,9 +33,7 @@ export class RolesGuard implements CanActivate {
 
 
 
-    if (!requiredRoles) {
-      return true;
-    }
+    
     return requiredRoles.some((role) =>{
           return req.user.role.includes(role)
     });
