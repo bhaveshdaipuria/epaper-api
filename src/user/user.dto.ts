@@ -33,7 +33,6 @@ export class UsertDto {
   @IsOptional()
   @IsString()
   managerId: string;
-
 }
 
 export class updateUserDto {
