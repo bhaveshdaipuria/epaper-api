@@ -22,14 +22,11 @@ import {
   updateEditionDto,
   updatePublishedEditionDto,
 } from './edition.dto';
-import { updateEditionGroupDto } from 'src/edition-group/edition-group.dto';
 import { GetCurrentUser, Public } from 'src/auth/common/decorators';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import { PageService } from 'src/page/page.service';
 import { Request, query } from 'express';
-
-import { buildZipFile } from 'src/utils/fileProcessing';
 import { Roles } from 'src/auth/common/decorators/roles.decorator';
 import { UserRole } from 'src/schemas/user.schema';
 

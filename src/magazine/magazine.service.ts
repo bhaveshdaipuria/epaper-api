@@ -26,6 +26,14 @@ import {
 import { PageService } from 'src/page/page.service';
 
 import { APIFeatures } from 'src/utils/apiFeatures';
+import {
+  ensureDirectoryPath,
+  extractZipAndSavePdfs,
+  buildZipFile,
+  getDate,
+  renameZipFile,
+  deleteFile,
+} from 'src/utils/fileProcessing';
 
 @Injectable()
 export class MagazineService {
@@ -165,33 +173,61 @@ export class MagazineService {
     }
   }
 
-  async createPublishedMagazine(magazineDto: createPublishedMagazineDto) {
-    const { magazineId, name, noOfPages, pages, publishedDate, slug } =
+  async createPublishedMagazine(magazineDto: createPublishedMagazineDto, userId) {
+    const { magazineId, name, noOfPages, publishedDate, slug, UUID } =
       magazineDto;
     try {
       //validate magazine Id
       const Magazine = await this.getMagazineById(magazineId);
 
-      /*
-       * handle the page upload
-       *
-       * IDEALLY,
-       * it will be a pdf -> break down into array of pages
-       * store every page in the collection
-       * store array of Ids in the published edition
-       *
-       * TEMPORARILY
-       * temp page input = ["page1", "page2", "page3", "page4", "page5"];
-       * store every string in the collection
-       * store array of Ids in the published edition
-       */
+      //get date object
+      const dateObj = new Date(publishedDate);
+      const { day, month, year } = getDate(dateObj);
+      const startOfDay = new Date(publishedDate); // Convert the input date to a JavaScript Date object
+      startOfDay.setUTCHours(0, 0, 0, 0); // Set the time to the start of the day (midnight in UTC)
+      const endOfDay = new Date(startOfDay); // Create a copy of the start date
+      endOfDay.setUTCDate(startOfDay.getUTCDate() + 1); // Set the time to the end of the day (just before midnight on the next day in UTC)
 
-      //Upload all pages
+      const publishedMagazine = await this.MagazinePublishedModel.findOne({
+        magazineId: magazineId,
+        publishedDate: {
+          $gte: startOfDay,
+          $lt: endOfDay,
+        },
+      });
 
-      //post all the pages then create a published edition
-      // https://stackoverflow.com/questions/31120918/mongoose-queries-through-an-array-return-a-promise-of-an-array
-      // return this.PageService.createMultiplePages(pages)
-      // .then(async (pageIds) => {
+      if(publishedMagazine !== null) {
+        console.log(`This magazine has ${publishedMagazine} published for date ${publishedDate}`)
+        // return this.updatePublishedMagazine(
+        //   editionPublished.id,
+        //   {
+        //     noOfPages,
+        //     name: editionPublished.name,
+        //     publishedDate,
+        //     uuid: UUID,
+        //   },
+        //   userId,
+        // );
+      }
+      else{
+        console.log(`This magazine has not been published for date ${publishedDate}`)
+        const uuid = UUID;
+        //validate edition Id
+
+        // const zipPath = renameZipFile(
+        //   uuid,
+        //   Magazine.code.toString(),
+        //   Magazine.groupCode.toString(),
+        //   new Date(publishedDate),
+        //   parentEdition?.name,
+        // );
+
+
+
+      }
+
+
+      
 
       //     const newPublishedMagazine = new this.MagazinePublishedModel({
       //         magazineId,

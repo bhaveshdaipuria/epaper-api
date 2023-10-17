@@ -18,7 +18,6 @@ export class createMagazineDto {
   name: string;
 
   @IsNotEmpty()
-  // @IsNumber()
   noOfPages: string;
 
   @IsNotEmpty()
@@ -44,12 +43,12 @@ export class createPublishedMagazineDto {
   noOfPages: number;
 
   @IsNotEmpty()
-  @IsArray()
-  pages: [string];
+  @IsString()
+  publishedDate: string;
 
   @IsNotEmpty()
   @IsString()
-  publishedDate: string;
+  UUID : string;
 
   @IsNotEmpty()
   @IsString()

@@ -23,6 +23,7 @@ import { Roles } from 'src/auth/common/decorators/roles.decorator';
 export class MagazineController {
   constructor(private readonly MagazineServive: MagazineService) {}
 
+/************************************GET REQUESTS*************************************************/
   @Public()
   @Get()
   getMagazines(@Query() query: any) {
@@ -47,17 +48,28 @@ export class MagazineController {
     return this.MagazineServive.getPublishedMagazineById(id);
   }
 
+/************************************POST REQUESTS*************************************************/
+
+
   @Roles(UserRole.USER, UserRole.SUPERADMIN, UserRole.ADMIN)
   @Post()
-  createMagzine(@Body() magazineDto: createMagazineDto, @GetCurrentUser() user : any) {
+  createMagzine(
+    @Body() magazineDto: createMagazineDto,
+    @GetCurrentUser() user : any
+  ) {
     return this.MagazineServive.createMagzine(magazineDto, user.sub);
   }
 
   @Roles(UserRole.USER, UserRole.SUPERADMIN, UserRole.ADMIN)
   @Post('/published')
-  createPublishedMagazine(@Body() magazineDto: createPublishedMagazineDto) {
-    return this.MagazineServive.createPublishedMagazine(magazineDto);
+  createPublishedMagazine(
+    @Body() magazineDto: createPublishedMagazineDto,
+    @GetCurrentUser() user : any
+  ) {
+    return this.MagazineServive.createPublishedMagazine(magazineDto, user.sub);
   }
+
+/************************************UPDATE REQUESTS*************************************************/
 
   @Roles(UserRole.USER, UserRole.SUPERADMIN, UserRole.ADMIN)
   @Put('/:id')
