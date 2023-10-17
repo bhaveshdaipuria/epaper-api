@@ -19,7 +19,7 @@ import { AuthGuard } from '@nestjs/passport';
 import { AtGuard, RtGuard } from './common/guards';
 import { GetCurrentUser, Public } from './common/decorators';
 import { Roles } from './common/decorators/roles.decorator';
-import { User, UserRole } from 'src/schemas/user.schema';
+import { User } from 'src/schemas/user.schema';
 import { RoleService } from './role.service';
 import { UsertDto } from 'src/user/user.dto';
 
@@ -31,15 +31,16 @@ export class AuthController {
     private readonly RoleService: RoleService,
   ) {}
 
-  @Roles(UserRole.SUPERADMIN)
+  @Roles()
   @Post('register')
   @HttpCode(HttpStatus.CREATED)
   async register(
-    @Body() registerDTO: any,
+    @Body() UsertDto: UsertDto,
     @Res() res: Response,
     @GetCurrentUser() user: any,
   ) {
-    const tokens = await this.AuthService.register(registerDTO, user.sub);
+    const userId = user? user.sub : 'system'
+    const tokens = await this.AuthService.register(UsertDto, userId);
     return res.status(201).json({ tokens });
   }
 
@@ -52,7 +53,7 @@ export class AuthController {
   }
 
   @Post('logout')
-  @Roles(UserRole.SUPERADMIN, UserRole.ADMIN)
+  @Roles()
   @HttpCode(HttpStatus.OK)
   async logout(
     @GetCurrentUser() user: any,
@@ -71,11 +72,12 @@ export class AuthController {
     return this.AuthService.refreshtoken(user.sub, user.refreshToken);
   }
 
-  @Roles(UserRole.SUPERADMIN)
+  @Roles()
   @HttpCode(HttpStatus.CREATED)
   @Post('roles')
   createRole(@Body() roleDTO: roleDTO, @GetCurrentUser() user: any) {
-    return this.RoleService.createRole(roleDTO, user.sub);
+
+    return this.RoleService.createRole(roleDTO);
   }
 
   @Public()
@@ -84,3 +86,5 @@ export class AuthController {
     return this.RoleService.getRoles(query);
   }
 }
+
+

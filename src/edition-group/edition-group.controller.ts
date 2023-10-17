@@ -15,7 +15,6 @@ import {
 import { EditionGroupService } from './edition-group.service';
 import { Roles } from 'src/auth/common/decorators/roles.decorator';
 import { GetCurrentUser, Public } from 'src/auth/common/decorators';
-import { UserRole } from 'src/schemas/user.schema';
 import {
   CreateEditionGroupDto,
   updateEditionGroupDto,
@@ -38,7 +37,7 @@ export class EditionGroupController {
     return this.EditionGroupService.getEditionGroupById(id);
   }
 
-  @Roles(UserRole.SUPERADMIN, UserRole.ADMIN, UserRole.USER)
+  @Roles()
   @HttpCode(HttpStatus.CREATED)
   @Post()
   createEditionGroup(
@@ -51,7 +50,7 @@ export class EditionGroupController {
     );
   }
 
-  @Roles(UserRole.SUPERADMIN, UserRole.ADMIN, UserRole.USER)
+  @Roles()
   @HttpCode(HttpStatus.CREATED)
   @Put('/:id')
   updateEditionGroup(
@@ -64,7 +63,7 @@ export class EditionGroupController {
     );
   }
 
-  @Roles(UserRole.SUPERADMIN, UserRole.ADMIN)
+  @Roles()
   @HttpCode(HttpStatus.OK)
   @Delete('/:id')
   deleteEditionGroup(@Param('id') id: string) {

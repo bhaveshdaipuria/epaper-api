@@ -26,7 +26,6 @@ import path from 'path';
 import { v4 as uuidv4 } from 'uuid';
 import { ClipType } from 'src/schemas/clip.schema';
 import { Roles } from 'src/auth/common/decorators/roles.decorator';
-import { UserRole } from 'src/schemas/user.schema';
 
 @Controller('page')
 export class PageController {
@@ -53,7 +52,7 @@ export class PageController {
     return this.PageService.getPageById(id);
   }
 
-  @Roles(UserRole.USER, UserRole.SUPERADMIN, UserRole.ADMIN)
+  @Roles()
   @Post()
   @UseInterceptors(
     FileInterceptor('pdfFile', {

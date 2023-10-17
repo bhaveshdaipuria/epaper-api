@@ -19,14 +19,16 @@ export class RoleService {
 
   constructor(@InjectModel(Role.name) private RoleModel: Model<Role>) {}
 
-  async createRole(roleDTO: roleDTO, userId): Promise<RoleDocument> {
+
+  async createRole(roleDTO: roleDTO): Promise<RoleDocument> {
+
     const { name, permissions } = roleDTO;
 
     try {
       const newRole = new this.RoleModel({
         name,
         permissions,
-        createdBy: userId,
+        createdBy: 'system',
       });
       const role = await newRole.save();
       this.logger.log(`Role ${name} created successfully`);
@@ -45,15 +47,15 @@ export class RoleService {
     }
   }
 
-  async getRoles(query): Promise<any> {
+  async getRoles(query): Promise<{ data: RoleDocument[] }> {
     try {
-      let res: any;
+      let roles: RoleDocument[];
       if (query.name) {
-        res = await this.RoleModel.findOne({ name: query.name });
+        roles = await this.RoleModel.findOne({ name: query.name });
       } else {
-        res = await this.RoleModel.find();
+        roles = await this.RoleModel.find();
       }
-      return { data: res };
+      return { data: roles };
     } catch (error) {
       if (
         error instanceof ConflictException ||
