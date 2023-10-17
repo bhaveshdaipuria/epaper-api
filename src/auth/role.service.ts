@@ -19,53 +19,54 @@ export class RoleService {
 
   constructor(@InjectModel(Role.name) private RoleModel: Model<Role>) {}
 
+  async createRole(roleDTO: roleDTO): Promise<RoleDocument> {
+    const { name, permissions } = roleDTO;
 
-    async createRole(roleDTO:roleDTO) : Promise<RoleDocument>{
-        const {name, permissions} = roleDTO;
-    
-        try {
-            const newRole = new this.RoleModel({
-                name, permissions, createdBy : 'system'
-            })
-            const role = await newRole.save();
-            this.logger.log(`Role ${name} created successfully`)
-            return role;
-        } catch (error) {
-            if (
-                error instanceof ConflictException ||
-                error instanceof BadRequestException ||
-                error instanceof NotFoundException
-              ) {
-                throw error;
-              }
-              throw new InternalServerErrorException(
-                `Error while creating user ${error.message}`,
-              );
-        }
+    try {
+      const newRole = new this.RoleModel({
+        name,
+        permissions,
+        createdBy: 'system',
+      });
+      const role = await newRole.save();
+      this.logger.log(`Role ${name} created successfully`);
+      return role;
+    } catch (error) {
+      if (
+        error instanceof ConflictException ||
+        error instanceof BadRequestException ||
+        error instanceof NotFoundException
+      ) {
+        throw error;
+      }
+      throw new InternalServerErrorException(
+        `Error while creating user ${error.message}`,
+      );
     }
+  }
 
-    async getRoles(query) : Promise<RoleDocument[]>{
-        try {
-          if(query.name){
-            return await this.RoleModel.findOne({name : query.name});
-          }
-          else{
-            return await this.RoleModel.find()
-          }
-
-        } catch (error) {
-            if (
-                error instanceof ConflictException ||
-                error instanceof BadRequestException ||
-                error instanceof NotFoundException
-              ) {
-                throw error;
-              }
-              throw new InternalServerErrorException(
-                `Error while creating user ${error.message}`,
-              );
-        }
+  async getRoles(query): Promise<{ data: RoleDocument[] }> {
+    try {
+      let roles: RoleDocument[];
+      if (query.name) {
+        roles = await this.RoleModel.findOne({ name: query.name });
+      } else {
+        roles = await this.RoleModel.find();
+      }
+      return { data: roles };
+    } catch (error) {
+      if (
+        error instanceof ConflictException ||
+        error instanceof BadRequestException ||
+        error instanceof NotFoundException
+      ) {
+        throw error;
+      }
+      throw new InternalServerErrorException(
+        `Error while creating user ${error.message}`,
+      );
     }
+  }
 
   async getRoleByName(name: string): Promise<RoleDocument> {
     try {
