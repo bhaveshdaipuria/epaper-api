@@ -87,7 +87,7 @@ export class UserService {
 
   //creates a new user
   async createUser(createUserDto: any): Promise<UserDocument> {
-    const { name, email, password, role, createdBy } = createUserDto;
+    const { name, email, password, role,permissions, createdBy } = createUserDto;
     try {
       const existingUser = await this.getUserbyEmail(email);
       if (existingUser) {
@@ -99,7 +99,8 @@ export class UserService {
         email: email,
         password,
         role: role,
-        createdBy : createdBy
+        createdBy : createdBy,
+        permissions
       });
       const user = await newUser.save();
 

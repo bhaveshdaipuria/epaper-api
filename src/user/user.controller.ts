@@ -16,7 +16,6 @@ import { UsertDto, updateUserDto } from './user.dto';
 import { Response } from 'express';
 import { UserService } from './user.service';
 import { Role } from 'src/schemas/role.schema';
-import { UserRole } from 'src/schemas/user.schema';
 import { Roles } from 'src/auth/common/decorators/roles.decorator';
 
 @Controller('users')
@@ -28,7 +27,7 @@ export class UserController {
     return this.UserService.getUserbyId(id);
   }
 
-  @Roles(UserRole.ADMIN, UserRole.SUPERADMIN)
+  @Roles()
   @Get()
   getUsers(@Query() query: any) {
     return this.UserService.getUsers(query);
@@ -40,13 +39,13 @@ export class UserController {
   //   return await this.UserService.createUser(UsertDto);
   // }
 
-  @Roles(UserRole.SUPERADMIN)
+  @Roles()
   @Put('/:id')
   async updateUser(@Body() user: updateUserDto, @Param('id') userId: string) {
     return this.UserService.updateUser(user, userId);
   }
 
-  @Roles(UserRole.SUPERADMIN)
+  @Roles()
   @Delete('/:id')
   async deleteUser(@Param('id') userId: string) {
     return this.UserService.deleteUser(userId);

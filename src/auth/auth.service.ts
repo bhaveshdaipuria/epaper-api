@@ -38,6 +38,7 @@ export class AuthService {
   async loginUser(loginDTO: loginDTO): Promise<any> {
     const { email, password } = loginDTO;
     try {
+      console.log(loginDTO);
       //find the user by email
       const user = await this.userService.getUserbyEmail(email);
       if (!user) {
@@ -53,7 +54,12 @@ export class AuthService {
       }
 
       //generate new tokens
-      const tokens = await this.getTokens(user.id, user.email, user.role);
+      const tokens = await this.getTokens(
+        user.id,
+        user.email,
+        user.role,
+        user.permissions,
+      );
       this.updateRefreshToken(user.id, tokens.refresh_token);
 
       this.logger.log(`User logged in successfully with Id : ${user.id}`);
@@ -62,6 +68,7 @@ export class AuthService {
         name: user.name,
         email: user.email,
         role: user.role,
+        permissions: user.permissions,
       };
 
       return { tokens, userData };
@@ -78,15 +85,16 @@ export class AuthService {
     }
   }
 
-  async register(registerDTO: UsertDto, userId : string) {
+  async register(UsertDto: UsertDto, userId: string) {
     const {
       name,
       email,
       password,
       role: roleName,
+      permissions,
       editionId,
       managerId,
-    } = registerDTO;
+    } = UsertDto;
 
     try {
       //If the user with the email already exists
@@ -94,7 +102,6 @@ export class AuthService {
       if (existingUser) {
         throw new ConflictException('User with the same email already exists');
       }
-
 
       if (managerId) {
         const manager = await this.userService.getUserbyId(managerId);
@@ -104,7 +111,6 @@ export class AuthService {
           );
         }
       }
-
 
       //check if the given role is valid
       const role = await this.roleService.getRoleByName(roleName);
@@ -117,14 +123,19 @@ export class AuthService {
         email,
         password: hashedPassword,
         role: role.name,
+        permissions,
         editionId: editionId ? editionId : null,
         managerId: managerId ? managerId : null,
-        createdBy : userId
+        createdBy: userId,
       });
 
-    
       //get the tokens and save them in db
-      const tokens = await this.getTokens(user.id, email, role.name);
+      const tokens = await this.getTokens(
+        user.id,
+        email,
+        role.name,
+        user.permissions,
+      );
 
       await this.updateRefreshToken(user.id, tokens.refresh_token);
 
@@ -165,7 +176,12 @@ export class AuthService {
       if (!rtMacthes) throw new ForbiddenException('Access Denied');
 
       //generate new tokens
-      const tokens = await this.getTokens(user.id, user.email, user.role);
+      const tokens = await this.getTokens(
+        user.id,
+        user.email,
+        user.role,
+        user.permissions,
+      );
       this.updateRefreshToken(user.id, tokens.refresh_token);
 
       return tokens;
@@ -194,6 +210,7 @@ export class AuthService {
     userId: string,
     email: string,
     role: string,
+    permissions: any,
   ): Promise<Tokens> {
     const [at, rt] = await Promise.all([
       //Signing access token
