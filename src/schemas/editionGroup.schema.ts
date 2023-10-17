@@ -23,3 +23,4 @@ export class EditionGroup {
 }
 
 export const EditionGroupSchema = SchemaFactory.createForClass(EditionGroup);
+

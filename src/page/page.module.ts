@@ -6,11 +6,13 @@ import { PageSchema } from 'src/schemas/page.schema';
 import { SchedulerModule } from 'src/file-processing/file-processing.module';
 import { BullModule } from '@nestjs/bull';
 import { PdfConversionProcessor } from 'src/file-processing/file-processing.processor';
+import { ClipSchema } from 'src/schemas/clip.schema';
 
 @Module({
   imports:[
     MongooseModule.forFeature([
-      {name : 'Page', schema : PageSchema}
+      {name : 'Page', schema : PageSchema},
+      {name : 'Clip', schema : ClipSchema}
     ]),
     BullModule.forRoot({
       redis: {

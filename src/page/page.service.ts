@@ -9,16 +9,18 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Page, PageDocument } from 'src/schemas/page.schema';
-import { createPageDto } from './page.dto';
+import { createClipDto, createPageDto } from './page.dto';
 
 import { APIFeatures } from 'src/utils/apiFeatures';
 import {
   ensureDirectoryPath,
   archivePage,
-  deleteFile,
+  deleteFile, generateFileNameWithTimestamp,
 } from 'src/utils/fileProcessing';
 import { InjectQueue } from '@nestjs/bull';
 import { Queue } from 'bull';
+import { exec } from 'child_process';
+import { Clip, ClipType } from 'src/schemas/clip.schema';
 import { endOfDay, startOfDay } from 'date-fns';
 
 @Injectable()
@@ -27,7 +29,9 @@ export class PageService {
 
   constructor(
     @InjectModel('Page') private PageModel: Model<Page>,
-    @InjectQueue('pdf-to-image') private queue: Queue,
+    @InjectModel('Clip') private ClipModel: Model<Clip>,
+    @InjectQueue('pdf-to-image') private queue : Queue
+    
   ) {}
 
   async getPages(query: any): Promise<any> {
@@ -52,125 +56,45 @@ export class PageService {
     }
   }
 
-  async getPagesByGroup(date: string): Promise<any> {
+  async getPagesBySlug(
+    date: string,
+    slug: string,
+    pageNumber: string,
+  ): Promise<any> {
+    const page = Number(pageNumber);
     try {
-      const pagesByGroup = await this.PageModel.aggregate([
+      const pagesBySlug = await this.PageModel.aggregate([
         {
-          $match:
-            /**
-             * query: The query in MQL.
-             */
-            {
-              publishedDate: {
-                $gte: startOfDay(new Date(date)),
-                // $lte: endOfDay(new Date(date)),
-              },
-              pageNumber: 1,
-            },
+          $lookup: {
+            from: 'editions',
+            localField: 'editionId',
+            foreignField: '_id',
+            as: 'edition',
+          },
         },
         {
-          $lookup:
-            /**
-             * from: The target collection.
-             * localField: The local join field.
-             * foreignField: The target join field.
-             * as: The name for the results.
-             * pipeline: Optional pipeline to run on the foreign collection.
-             * let: Optional variables to use in the pipeline field stages.
-             */
-            {
-              from: 'editions',
-              localField: 'editionId',
-              foreignField: '_id',
-              as: 'edition',
-            },
+          $unwind: {
+            path: '$edition',
+          },
         },
         {
-          $lookup:
-            /**
-             * from: The target collection.
-             * localField: The local join field.
-             * foreignField: The target join field.
-             * as: The name for the results.
-             * pipeline: Optional pipeline to run on the foreign collection.
-             * let: Optional variables to use in the pipeline field stages.
-             */
-            {
-              from: 'editiongroups',
-              localField: 'groupId',
-              foreignField: '_id',
-              as: 'editionGroup',
+          $match: {
+            'edition.slug': slug,
+            publishedDate: {
+              $gte: startOfDay(new Date(date)),
+              $lt: endOfDay(new Date(date)),
             },
+            pageNumber: page,
+          },
         },
         {
-          $project:
-            /**
-             * specifications: The fields to
-             *   include or exclude.
-             */
-            {
-              _id: 1,
-              name: 1,
-              'editionGroup.name': 1,
-              'edition.name': 1,
-              currentImage: 1,
-              editionId: 1,
-              groupId: 1,
-              publishedEditionId: 1,
-              publishedDate: 1,
-            },
-        },
-        {
-          $unwind:
-            /**
-             * path: Path to the array field.
-             * includeArrayIndex: Optional name for index.
-             * preserveNullAndEmptyArrays: Optional
-             *   toggle to unwind null and empty values.
-             */
-            {
-              path: '$edition',
-            },
-        },
-        {
-          $unwind:
-            /**
-             * path: Path to the array field.
-             * includeArrayIndex: Optional name for index.
-             * preserveNullAndEmptyArrays: Optional
-             *   toggle to unwind null and empty values.
-             */
-            {
-              path: '$editionGroup',
-            },
-        },
-        {
-          $group:
-            /**
-             * _id: The id of the group.
-             * fieldN: The first field name.
-             */
-            {
-              _id: {
-                groupId: '$groupId',
-                groupName: '$editionGroup.name',
-              },
-              pages: {
-                $push: {
-                  _id: '$_id',
-                  name: '$name',
-                  editionId: '$editionId',
-                  currentImage: '$currentImage',
-                  edition: '$edition.name',
-                  publishedEditionId: '$publishedEditionId',
-                  date: '$publishedDate',
-                },
-              },
-            },
+          $project: {
+            edition: 0,
+          },
         },
       ]);
 
-      return { data: pagesByGroup };
+      return { data: pagesBySlug[0] };
     } catch (error) {
       throw new InternalServerErrorException(
         `Error while fetching : ${error.message}`,
@@ -469,34 +393,89 @@ export class PageService {
     this.logger.log(`Added job to the queue for page ID ${page.id}.`); // Log when a job is added
   }
 
-
-
-
-  async downloadPage(id, userId){
-    // try {
-    //       const fileName = req.params.fileName;
-    //   const chunkIndex = req.params.chunkIndex;
-    //   const chunkSize = 1024 * 1024; // 1MB chunks
-
-    //   const filePath = `./path/to/files/${fileName}`;
-    //   const fileStats = fs.statSync(filePath);
-    //   const fileSize = fileStats.size;
-
-    //   const start = chunkIndex * chunkSize;
-    //   const end = Math.min(start + chunkSize, fileSize);
-
-    //   const stream = fs.createReadStream(filePath, { start, end });
-    //   stream.pipe(res);
-    // } catch (error) {
-      
-    // }
+  isValidYouTubeVideoId(videoId: string): boolean {
+    // Regular expression pattern for a valid YouTube video ID
+    const pattern = /^[a-zA-Z0-9_-]{11}$/;
+    return pattern.test(videoId);
   }
 
 
+  cropImage(page,x,y,width,height) {
+
+    const inputImagePath = process.env.SSH_SERVER_IMAGE_PATH + page.currentImage.image;
+    const outputClipPath = process.env.SSH_SERVER_CLIP_PATH + page.folderPath;
+    console.log("inputImagePath: " + inputImagePath)
+    console.log("outputImagePath: " + outputClipPath)
+    ensureDirectoryPath(outputClipPath)
+
+    const clipName = page.name+generateFileNameWithTimestamp()+'.jpg'
+
+    const command = `convert ${inputImagePath} -crop ${width}x${height}+${x}+${y} ${outputClipPath+clipName}`;
+    exec(command, (error, stdout, stderr) => {
+      if (error) {
+        console.error(`Error: ${error.message}`);
+      }
+      if (stderr) {
+        console.error(`stderr: ${stderr}`);
+      }
+
+      return clipName
+    });
+    return clipName
+  }
+  async createClip(clipDto: createClipDto,userId, images?: string[]){
+    const {
+      pageId,
+      folderPath,
+      type,
+      coordinates,
+      video,
+      link,
+      image
+    } = clipDto
+    try {
+      const page = await this.getPageById(pageId)
+      if(!page) throw new NotFoundException(`Page ${pageId} not found`)
+
+      let clipPath, imageObj;
+
+      //CROP CLIPPING
+      if(type === ClipType.CROPCLIP){
+        clipPath = process.env.NODE_ENV === 'local'? 'test' : folderPath+this.cropImage(page,coordinates.x,coordinates.y,coordinates.width,coordinates.height)
+      }
+      //MARKED CLIPPING
+      else if(type === ClipType.MARKEDCLIP){
+        if(image && images.length ==0) throw new BadRequestException('No images found')
+        else if(image && images.length > 0 ) {
+          imageObj = {
+            path : images,
+            coordinates : image.coordinates,
+            altText : image.altText,
+          }
+        }
+      }
 
 
+      
 
+      const createdClip = new this.ClipModel({
+        pageId,
+        type,
+        path : clipPath,
+        folderPath,
+        coordinates,
+        video,
+        link,
+        images: imageObj,
+        createdBy: userId
+      });
+      return createdClip.save();
 
-
+    } catch (error) {
+      throw new InternalServerErrorException(
+        `Error while creating new clip  : ${error}`,
+      );
+    }
+  }
 
 }

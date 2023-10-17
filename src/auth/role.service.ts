@@ -19,7 +19,9 @@ export class RoleService {
 
   constructor(@InjectModel(Role.name) private RoleModel: Model<Role>) {}
 
+
   async createRole(roleDTO: roleDTO): Promise<RoleDocument> {
+
     const { name, permissions } = roleDTO;
 
     try {

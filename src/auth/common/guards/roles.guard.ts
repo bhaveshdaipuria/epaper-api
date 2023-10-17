@@ -29,8 +29,6 @@ export class RolesGuard implements CanActivate {
     if (!requiredRoles) {
       return true;
     }
-
-    
     
     const req = context.switchToHttp().getRequest();
     if(!req.user) return false;
@@ -42,12 +40,13 @@ export class RolesGuard implements CanActivate {
     const controllerName = controllerClass.name.replace(/Controller$/, '');
     const httpMethod = req.method;
 
-    if(userPermissions){
+  
     let ACCESS = false;
 
     for(let i=0; i<userPermissions.length; i++){
   
       if( userPermissions[i].module === controllerName ){
+
 
 
         userPermissions[i].actions.forEach(action =>{
@@ -62,15 +61,11 @@ export class RolesGuard implements CanActivate {
 
     if(ACCESS) return true;
     else return false;
-  }
-  else{//OLD METHOD
- return requiredRoles.some((role) =>{
-          return req.user.role.includes(role)
-    });
+
   }
 
    
-  }
+  
 }
 
 // "permissions" : [
