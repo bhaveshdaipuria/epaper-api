@@ -17,6 +17,7 @@ import { UserService } from './user.service';
     JwtModule.register({})
 ],
   controllers: [UserController],
-  providers: [AuthService, UserService, RoleService, AtStrategy, RtStrategy]
+  providers: [AuthService, UserService, RoleService, AtStrategy, RtStrategy],
+  exports :[UserService]
 })
 export class UserModule {}

@@ -12,16 +12,13 @@ import { Model } from 'mongoose';
 import { UsertDto, updateUserDto } from './user.dto';
 import * as bcrypt from 'bcrypt';
 import { APIFeatures } from 'src/utils/apiFeatures';
-import { EditionService } from 'src/edition/edition/edition.service';
 
 @Injectable()
 export class UserService {
   private readonly logger = new Logger(UserService.name);
 
   constructor(
-    @InjectModel(User.name) private UserModel: Model<User>,
-    private readonly EditionService: EditionService,
-  ) {}
+    @InjectModel(User.name) private UserModel: Model<User>) {}
 
   async getUsers(query: any): Promise<any> {
     try {
@@ -125,29 +122,17 @@ export class UserService {
     userDto: updateUserDto,
     userId: string,
   ): Promise<UserDocument> {
-    const { name, role, email, editionId, status, password, managerId } =
+    const { name, role,permissions, email, status, password } =
       userDto;
     try {
       let user = await this.getUserbyId(userId);
-
-      if (editionId) {
-        const newEdition = await this.EditionService.getEditionById(editionId);
-      }
-      if (managerId) {
-        const newManager = await this.getUserbyId(managerId);
-        if (newManager.role == 'USER')
-          throw new ConflictException(
-            `Manager assigned should be Admin or a Super-admin`,
-          );
-      }
 
       const userFields = {
         name: name ? name : user.name,
         password: password ? password : user.password,
         role: role ? role : user.role,
-        managaerId: managerId ? managerId : user.managerId,
+        permissions : permissions ? permissions : user.permissions,
         email: email ? email : user.email,
-        editionId: editionId ? editionId : user.editionId,
         status: status ? status : user.status,
       };
 

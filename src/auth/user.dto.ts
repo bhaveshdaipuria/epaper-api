@@ -48,18 +48,14 @@ export class updateUserDto {
   @IsOptional()
   @IsString()
   role?: string;
-
+  
   @IsOptional()
-  @IsString()
-  managerId: string;
+  @IsArray()
+  permissions?: any
 
   @IsOptional()
   @IsEmail()
   email?: string;
-
-  @IsOptional()
-  @IsString()
-  editionId: string;
 
   @IsOptional()
   @IsString()
