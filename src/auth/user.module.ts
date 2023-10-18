@@ -1,0 +1,22 @@
+import { Module } from '@nestjs/common';
+import { AuthService } from './auth.service';
+import { MongooseModule } from '@nestjs/mongoose';
+import { UserSchema } from 'src/auth/user.schema';
+import { AtStrategy, RtStrategy } from './strategy';
+import { JwtModule } from '@nestjs/jwt';
+import { RoleSchema } from 'src/auth/role.schema';
+import { RoleService } from './role.service';
+import { UserController } from './user.controller';
+import { UserService } from './user.service';
+@Module({
+  imports:[
+    MongooseModule.forFeature([
+      {name : 'Role', schema : RoleSchema},
+      {name : 'User', schema : UserSchema}
+    ]),
+    JwtModule.register({})
+],
+  controllers: [UserController],
+  providers: [AuthService, UserService, RoleService, AtStrategy, RtStrategy]
+})
+export class UserModule {}

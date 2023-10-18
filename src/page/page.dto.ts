@@ -1,6 +1,6 @@
 import { IsArray, IsBoolean, IsDate, IsDefined, IsEnum, IsNotEmpty, IsNumber, IsObject, IsOptional, IsString, ValidateNested } from 'class-validator'
 import { Type } from 'class-transformer';
-import { ClipType } from 'src/schemas/clip.schema';
+import { ClipType } from 'src/page/clip.schema';
 
 
 export class createPageDto{

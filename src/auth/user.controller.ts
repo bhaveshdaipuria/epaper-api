@@ -9,27 +9,53 @@ import {
   Req,
   UseGuards,
   Query,
+  Param,
+  Put,
+  Delete
 } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { loginDTO, registerDTO, roleDTO } from './auth.dto';
 import { Response } from 'express';
-import { UserService } from 'src/user/user.service';
+import { UserService } from 'src/auth/user.service';
 import { Tokens } from './types';
 import { AuthGuard } from '@nestjs/passport';
 import { AtGuard, RtGuard } from './common/guards';
 import { GetCurrentUser, Public } from './common/decorators';
 import { Roles } from './common/decorators/roles.decorator';
-import { User } from 'src/schemas/user.schema';
+import { User } from 'src/auth/user.schema';
 import { RoleService } from './role.service';
-import { UsertDto } from 'src/user/user.dto';
+import { UsertDto, updateUserDto } from 'src/auth/user.dto';
 
-@Controller('auth')
-export class AuthController {
+@Controller('user')
+export class UserController{
   constructor(
     private readonly AuthService: AuthService,
     private readonly UserService: UserService,
     private readonly RoleService: RoleService,
   ) {}
+
+  @Get('/:id')
+  getUser(@Param('id') id: string) {
+    return this.UserService.getUserbyId(id);
+  }
+
+  @Roles()
+  @Get()
+  getUsers(@Query() query: any) {
+    return this.UserService.getUsers(query);
+  }
+
+  @Roles()
+  @Put('/:id')
+  async updateUser(@Body() user: updateUserDto, @Param('id') userId: string) {
+    return this.UserService.updateUser(user, userId);
+  }
+
+  @Roles()
+  @Delete('/:id')
+  async deleteUser(@Param('id') userId: string) {
+    return this.UserService.deleteUser(userId);
+  }
 
   @Roles()
   @Post('register')

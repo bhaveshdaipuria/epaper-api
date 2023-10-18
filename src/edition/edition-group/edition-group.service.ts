@@ -13,7 +13,7 @@ import { Model } from 'mongoose';
 import {
   EditionGroup,
   EditionGroupDocument,
-} from 'src/schemas/editionGroup.schema';
+} from 'src/edition/edition-group/editionGroup.schema';
 import {
   CreateEditionGroupDto,
   updateEditionGroupDto,

@@ -1,8 +1,8 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Schema as mongooseSchema } from 'mongoose';
 
-import { EditionGroup } from './editionGroup.schema';
-import { Page } from './page.schema';
+import { EditionGroup } from '../../edition/edition-group/editionGroup.schema';
+import { Page } from '../../page/page.schema';
 
 export type MagazineDocument = HydratedDocument<Magazine>;
 

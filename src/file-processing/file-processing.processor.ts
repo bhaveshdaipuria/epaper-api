@@ -5,7 +5,7 @@ import { exec } from 'child_process';
 import {
     ensureDirectoryPath, renameFilePath,
   } from 'src/utils/fileProcessing';
-import { PageDocument } from 'src/schemas/page.schema';
+import { PageDocument } from 'src/page/page.schema';
 import { PageService } from 'src/page/page.service';
 @Injectable()
 @Processor('pdf-to-image')

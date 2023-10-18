@@ -8,7 +8,7 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { Page, PageDocument } from 'src/schemas/page.schema';
+import { Page, PageDocument } from 'src/page/page.schema';
 import { createClipDto, createPageDto } from './page.dto';
 
 import { APIFeatures } from 'src/utils/apiFeatures';
@@ -20,7 +20,7 @@ import {
 import { InjectQueue } from '@nestjs/bull';
 import { Queue } from 'bull';
 import { exec } from 'child_process';
-import { Clip, ClipType } from 'src/schemas/clip.schema';
+import { Clip, ClipType } from 'src/page/clip.schema';
 import { endOfDay, startOfDay } from 'date-fns';
 
 @Injectable()

@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Model } from 'mongoose';
 import { InjectModel } from '@nestjs/mongoose';
-import { SeoMetadata } from 'src/schemas/seo-metadata.schema';
+import { SeoMetadata } from 'src/seo-metadata/seo-metadata.schema';
 import { SeoMetadataDto } from './seo-metadata.dto';
 
 @Injectable()

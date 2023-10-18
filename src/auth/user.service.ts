@@ -7,12 +7,12 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { User, UserDocument } from 'src/schemas/user.schema';
+import { User, UserDocument } from 'src/auth/user.schema';
 import { Model } from 'mongoose';
 import { UsertDto, updateUserDto } from './user.dto';
 import * as bcrypt from 'bcrypt';
 import { APIFeatures } from 'src/utils/apiFeatures';
-import { EditionService } from 'src/edition/edition.service';
+import { EditionService } from 'src/edition/edition/edition.service';
 
 @Injectable()
 export class UserService {

@@ -10,7 +10,7 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { Role, RoleDocument } from 'src/schemas/role.schema';
+import { Role, RoleDocument } from 'src/auth/role.schema';
 import { roleDTO } from './auth.dto';
 import { APIFeatures } from 'src/utils/apiFeatures';
 
