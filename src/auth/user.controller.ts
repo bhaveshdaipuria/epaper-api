@@ -23,10 +23,10 @@ import { AtGuard, RtGuard } from './common/guards';
 import { GetCurrentUser, Public } from './common/decorators';
 import { Roles } from './common/decorators/roles.decorator';
 import { User } from 'src/auth/user.schema';
-import { RoleService } from './role.service';
+import { RoleService } from './role/role.service';
 import { UsertDto, updateUserDto } from 'src/auth/user.dto';
 
-@Controller('user')
+@Controller('users')
 export class UserController{
   constructor(
     private readonly AuthService: AuthService,
@@ -34,7 +34,7 @@ export class UserController{
     private readonly RoleService: RoleService,
   ) {}
 
-  @Get('/:id')
+  @Get(':id')
   getUser(@Param('id') id: string) {
     return this.UserService.getUserbyId(id);
   }
@@ -106,11 +106,7 @@ export class UserController{
     return this.RoleService.createRole(roleDTO);
   }
 
-  @Public()
-  @Get('roles')
-  getRoles(@Query() query: any) {
-    return this.RoleService.getRoles(query);
-  }
+
 }
 
 

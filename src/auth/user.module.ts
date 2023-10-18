@@ -4,10 +4,11 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { UserSchema } from 'src/auth/user.schema';
 import { AtStrategy, RtStrategy } from './strategy';
 import { JwtModule } from '@nestjs/jwt';
-import { RoleSchema } from 'src/auth/role.schema';
-import { RoleService } from './role.service';
+import { RoleSchema } from 'src/auth/role/role.schema';
+import { RoleService } from './role/role.service';
 import { UserController } from './user.controller';
 import { UserService } from './user.service';
+import { RoleController } from './role/role.controller';
 @Module({
   imports:[
     MongooseModule.forFeature([
@@ -16,7 +17,7 @@ import { UserService } from './user.service';
     ]),
     JwtModule.register({})
 ],
-  controllers: [UserController],
+  controllers: [UserController, RoleController],
   providers: [AuthService, UserService, RoleService, AtStrategy, RtStrategy],
   exports :[UserService]
 })

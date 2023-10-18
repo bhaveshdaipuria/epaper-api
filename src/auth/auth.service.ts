@@ -18,8 +18,8 @@ import { Tokens } from './types';
 import { UserService } from 'src/auth/user.service';
 import { JwtService } from '@nestjs/jwt/dist';
 import * as bcrypt from 'bcrypt';
-import { Role, RoleDocument } from 'src/auth/role.schema';
-import { RoleService } from './role.service';
+import { Role } from 'src/auth/role/role.schema';
+import { RoleService } from './role/role.service';
 import { UsertDto } from 'src/auth/user.dto';
 
 const commonPassworList = require('fxa-common-password-list');
