@@ -1,14 +1,17 @@
-import { Schema, SchemaFactory,Prop} from "@nestjs/mongoose";
-import mongoose, { HydratedDocument, mongo, Schema as mongooseSchema } from 'mongoose';
+import { Schema, SchemaFactory, Prop } from '@nestjs/mongoose';
+import mongoose, {
+  HydratedDocument,
+  mongo,
+  Schema as mongooseSchema,
+} from 'mongoose';
 
-
-export type RoleDocument =  HydratedDocument<Role>
+export type RoleDocument = HydratedDocument<Role>;
 
 export enum ActionType {
   READ = 'read',
   WRITE = 'write',
   DELETE = 'delete',
-  EDIT = 'edit'
+  EDIT = 'edit',
 }
 export enum ModuleType {
 EDITION = 'Edition',
@@ -22,28 +25,29 @@ AUTH = 'Auth',
 SEO = 'Seo',
 }
 
-@Schema({timestamps: true})
+@Schema({ timestamps: true })
 export class Role {
-    @Prop({type : String, required: true, unique: true})
-    name : string;
+  @Prop({ type: String, required: true, unique: true })
+  name: string;
 
-
-
-      @Prop([{
-        module: {
-          type: String,
-          enum: Object.values(ModuleType),
-        },
-        actions: [{
+  @Prop([
+    {
+      module: {
+        type: String,
+        enum: Object.values(ModuleType),
+      },
+      actions: [
+        {
           type: String,
           enum: Object.values(ActionType),
-        }],
-      }])
-      permissions: { module: ModuleType; actions: ActionType[] }[];
-    
+        },
+      ],
+    },
+  ])
+  permissions: { module: ModuleType; actions: ActionType[] }[];
 }
 
-export const RoleSchema = SchemaFactory.createForClass(Role)
+export const RoleSchema = SchemaFactory.createForClass(Role);
 /*
 
 
