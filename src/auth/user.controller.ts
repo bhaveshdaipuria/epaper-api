@@ -97,9 +97,9 @@ export class UserController{
     return this.RoleService.getRoles(query);
   }
 
-  @Roles('roles')
+  @Roles()
   @HttpCode(HttpStatus.CREATED)
-  @Post()
+  @Post('roles')
   createRole(@Body() roleDTO: roleDTO, @GetCurrentUser() user: any) {
     return this.RoleService.createRole(roleDTO);
   }
