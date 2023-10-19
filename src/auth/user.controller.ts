@@ -9,27 +9,47 @@ import {
   Req,
   UseGuards,
   Query,
+  Param,
+  Put,
+  Delete
 } from '@nestjs/common';
 import { AuthService } from './auth.service';
-import { loginDTO, registerDTO, roleDTO } from './auth.dto';
 import { Response } from 'express';
-import { UserService } from 'src/user/user.service';
+import { UserService } from 'src/auth/user.service';
 import { Tokens } from './types';
 import { AuthGuard } from '@nestjs/passport';
 import { AtGuard, RtGuard } from './common/guards';
 import { GetCurrentUser, Public } from './common/decorators';
 import { Roles } from './common/decorators/roles.decorator';
-import { User } from 'src/schemas/user.schema';
-import { RoleService } from './role.service';
-import { UsertDto } from 'src/user/user.dto';
+import { User } from 'src/auth/user.schema';
+import { RoleService } from './role/role.service';
+import { UsertDto, updateUserDto, loginDTO, registerDTO, roleDTO} from 'src/auth/user.dto';
 
-@Controller('auth')
-export class AuthController {
+@Controller('users')
+export class UserController{
   constructor(
     private readonly AuthService: AuthService,
     private readonly UserService: UserService,
     private readonly RoleService: RoleService,
   ) {}
+
+  @Roles()
+  @Get()
+  getUsers(@Query() query: any) {
+    return this.UserService.getUsers(query);
+  }
+
+  @Roles()
+  @Put(':id')
+  async updateUser(@Body() user: updateUserDto, @Param('id') userId: string) {
+    return this.UserService.updateUser(user, userId);
+  }
+
+  @Roles()
+  @Delete(':id')
+  async deleteUser(@Param('id') userId: string) {
+    return this.UserService.deleteUser(userId);
+  }
 
   @Roles()
   @Post('register')
@@ -72,19 +92,20 @@ export class AuthController {
     return this.AuthService.refreshtoken(user.sub, user.refreshToken);
   }
 
-  @Roles()
-  @HttpCode(HttpStatus.CREATED)
-  @Post('roles')
-  createRole(@Body() roleDTO: roleDTO, @GetCurrentUser() user: any) {
-
-    return this.RoleService.createRole(roleDTO);
-  }
-
-  @Public()
   @Get('roles')
   getRoles(@Query() query: any) {
     return this.RoleService.getRoles(query);
   }
+
+  @Roles()
+  @HttpCode(HttpStatus.CREATED)
+  @Post('roles')
+  createRole(@Body() roleDTO: roleDTO, @GetCurrentUser() user: any) {
+    return this.RoleService.createRole(roleDTO);
+  }
+
+
+
 }
 
 

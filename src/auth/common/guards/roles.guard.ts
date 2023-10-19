@@ -1,8 +1,7 @@
 import { Injectable, CanActivate, ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { ROLES_KEY } from '../decorators/roles.decorator';
-import { UserService } from 'src/user/user.service';
-import { User } from 'src/schemas/user.schema';
+import { UserService } from 'src/auth/user.service';
 
 @Injectable()
 export class RolesGuard implements CanActivate {
@@ -39,6 +38,8 @@ export class RolesGuard implements CanActivate {
     const controllerClass = context.getClass();
     const controllerName = controllerClass.name.replace(/Controller$/, '');
     const httpMethod = req.method;
+
+    console.log(controllerName, httpMethod)
 
   
     let ACCESS = false;

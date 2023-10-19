@@ -10,12 +10,12 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { Magazine, MagazineDocument } from 'src/schemas/magazine.schema';
+import { Magazine, MagazineDocument } from 'src/magazine/magazine/magazine.schema';
 import {
   MagazinePublished,
   MagazinePublishedDocument,
-} from 'src/schemas/magazinePublished.schema';
-import { Page } from 'src/schemas/page.schema';
+} from 'src/magazine/published-magazine/magazinePublished.schema';
+import { Page } from 'src/page/page.schema';
 import {
   createMagazineDto,
   createPublishedMagazineDto,

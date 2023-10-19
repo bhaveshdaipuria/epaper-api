@@ -9,6 +9,50 @@ import {
   IsOptional,
 } from 'class-validator';
 
+export class loginDTO {
+
+  @IsNotEmpty()
+  @IsEmail()
+  email: string;
+
+  @IsNotEmpty()
+  @IsString()
+  password: string;
+
+}
+
+export class registerDTO {
+
+  @IsNotEmpty()
+  @IsString()
+  name: string;
+
+  @IsNotEmpty()
+  @IsEmail()
+  email: string;
+
+  @IsNotEmpty()
+  @IsString()
+  @IsStrongPassword()
+  password: string;
+
+  @IsString()
+  @IsNotEmpty()
+  role : string;
+
+  @IsOptional()
+  @IsString()
+  editionId: string
+}
+export class roleDTO{
+  @IsNotEmpty()
+  @IsString()
+  name : string;
+
+  @IsOptional()
+  permissions : string[]
+}
+
 export class UsertDto {
   @IsString()
   name?: string;
@@ -47,18 +91,14 @@ export class updateUserDto {
   @IsOptional()
   @IsString()
   role?: string;
-
+  
   @IsOptional()
-  @IsString()
-  managerId: string;
+  @IsArray()
+  permissions?: any
 
   @IsOptional()
   @IsEmail()
   email?: string;
-
-  @IsOptional()
-  @IsString()
-  editionId: string;
 
   @IsOptional()
   @IsString()

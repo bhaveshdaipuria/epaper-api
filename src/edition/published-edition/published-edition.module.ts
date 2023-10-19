@@ -1,0 +1,26 @@
+import { Module } from '@nestjs/common';
+import { PublishedEditionController } from './published-edition.controller';
+import { PublishedEditionService } from './published-edition.service';
+import { EditionModule } from '../edition/edition.module';
+import { PageModule } from 'src/page/page.module';
+import { MongooseModule } from '@nestjs/mongoose';
+import { EditionSchema } from '../edition/edition.schema';
+import { PublishedEditionSchema } from './publishedEdition.schema';
+import { PageSchema } from 'src/page/page.schema';
+import { ZipFileSchema } from 'src/file-processing/zipFile.schema';
+import { AuditTrailModule } from 'src/audit-trail/audit-trail.module';
+
+@Module({
+  imports:[
+     EditionModule,
+     PageModule,
+     AuditTrailModule,
+     MongooseModule.forFeature([
+      { name: 'EditionPublished', schema: PublishedEditionSchema },
+      { name: 'ZipFile', schema: ZipFileSchema },
+    ]),
+  ],
+  controllers: [PublishedEditionController],
+  providers: [PublishedEditionService]
+})
+export class PublishedEditionModule {}

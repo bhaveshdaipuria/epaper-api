@@ -1,6 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import mongoose, { HydratedDocument, mongo, Schema as mongooseSchema } from 'mongoose';
-import { ActionType, ModuleType } from './role.schema';
+import { ActionType, ModuleType } from './role/role.schema';
 
 // export type UserDocument = User & Document;
 export type UserDocument = HydratedDocument<User>;

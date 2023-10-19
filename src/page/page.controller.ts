@@ -24,7 +24,7 @@ import { ensureDirectoryPath, generateFileNameWithTimestamp } from 'src/utils/fi
 import * as fs from 'fs';
 import path from 'path';
 import { v4 as uuidv4 } from 'uuid';
-import { ClipType } from 'src/schemas/clip.schema';
+import { ClipType } from 'src/page/clip.schema';
 import { Roles } from 'src/auth/common/decorators/roles.decorator';
 
 @Controller('page')
