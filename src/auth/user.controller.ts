@@ -92,12 +92,12 @@ export class UserController{
     return this.AuthService.refreshtoken(user.sub, user.refreshToken);
   }
 
-  @Get()
+  @Get('roles')
   getRoles(@Query() query: any) {
     return this.RoleService.getRoles(query);
   }
 
-  @Roles()
+  @Roles('roles')
   @HttpCode(HttpStatus.CREATED)
   @Post()
   createRole(@Body() roleDTO: roleDTO, @GetCurrentUser() user: any) {

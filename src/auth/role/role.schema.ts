@@ -12,9 +12,11 @@ export enum ActionType {
 }
 export enum ModuleType {
 EDITION = 'Edition',
+PUBLISHEDEDITION = 'PublishedEdition',
 EDITIONGROUP = 'EditionGroup',
 PAGE = 'Page',
 MAGAZINE = 'Magazine',
+PUBLISHEDMAGAZINE = 'PublishedMagazine',
 USER = 'User',
 AUTH = 'Auth',
 SEO = 'Seo',
