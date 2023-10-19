@@ -13,14 +13,13 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 
 import { User, UserDocument } from 'src/auth/user.schema';
-import { loginDTO, registerDTO, roleDTO } from './auth.dto';
 import { Tokens } from './types';
 import { UserService } from 'src/auth/user.service';
 import { JwtService } from '@nestjs/jwt/dist';
 import * as bcrypt from 'bcrypt';
 import { Role } from 'src/auth/role/role.schema';
 import { RoleService } from './role/role.service';
-import { UsertDto } from 'src/auth/user.dto';
+import { UsertDto,loginDTO, registerDTO, roleDTO } from 'src/auth/user.dto';
 
 const commonPassworList = require('fxa-common-password-list');
 

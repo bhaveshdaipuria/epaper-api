@@ -8,7 +8,6 @@ import { RoleSchema } from 'src/auth/role/role.schema';
 import { RoleService } from './role/role.service';
 import { UserController } from './user.controller';
 import { UserService } from './user.service';
-import { RoleController } from './role/role.controller';
 @Module({
   imports:[
     MongooseModule.forFeature([
@@ -17,7 +16,7 @@ import { RoleController } from './role/role.controller';
     ]),
     JwtModule.register({})
 ],
-  controllers: [UserController, RoleController],
+  controllers: [UserController],
   providers: [AuthService, UserService, RoleService, AtStrategy, RtStrategy],
   exports :[UserService]
 })

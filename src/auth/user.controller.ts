@@ -14,7 +14,6 @@ import {
   Delete
 } from '@nestjs/common';
 import { AuthService } from './auth.service';
-import { loginDTO, registerDTO, roleDTO } from './auth.dto';
 import { Response } from 'express';
 import { UserService } from 'src/auth/user.service';
 import { Tokens } from './types';
@@ -24,7 +23,7 @@ import { GetCurrentUser, Public } from './common/decorators';
 import { Roles } from './common/decorators/roles.decorator';
 import { User } from 'src/auth/user.schema';
 import { RoleService } from './role/role.service';
-import { UsertDto, updateUserDto } from 'src/auth/user.dto';
+import { UsertDto, updateUserDto, loginDTO, registerDTO, roleDTO} from 'src/auth/user.dto';
 
 @Controller('users')
 export class UserController{
@@ -34,11 +33,6 @@ export class UserController{
     private readonly RoleService: RoleService,
   ) {}
 
-  @Get(':id')
-  getUser(@Param('id') id: string) {
-    return this.UserService.getUserbyId(id);
-  }
-
   @Roles()
   @Get()
   getUsers(@Query() query: any) {
@@ -46,13 +40,13 @@ export class UserController{
   }
 
   @Roles()
-  @Put('/:id')
+  @Put(':id')
   async updateUser(@Body() user: updateUserDto, @Param('id') userId: string) {
     return this.UserService.updateUser(user, userId);
   }
 
   @Roles()
-  @Delete('/:id')
+  @Delete(':id')
   async deleteUser(@Param('id') userId: string) {
     return this.UserService.deleteUser(userId);
   }
@@ -98,13 +92,18 @@ export class UserController{
     return this.AuthService.refreshtoken(user.sub, user.refreshToken);
   }
 
+  @Get()
+  getRoles(@Query() query: any) {
+    return this.RoleService.getRoles(query);
+  }
+
   @Roles()
   @HttpCode(HttpStatus.CREATED)
-  @Post('roles')
+  @Post()
   createRole(@Body() roleDTO: roleDTO, @GetCurrentUser() user: any) {
-
     return this.RoleService.createRole(roleDTO);
   }
+
 
 
 }
