@@ -19,9 +19,7 @@ export class RoleService {
 
   constructor(@InjectModel(Role.name) private RoleModel: Model<Role>) {}
 
-
   async createRole(roleDTO: roleDTO): Promise<RoleDocument> {
-
     const { name, permissions } = roleDTO;
 
     try {
@@ -47,15 +45,20 @@ export class RoleService {
     }
   }
 
-  async getRoles(query): Promise<{ data: RoleDocument[] }> {
+  async getRoles(
+    query,
+  ): Promise<{ data: RoleDocument[]; total: number; results: number }> {
     try {
-      let roles: RoleDocument[];
-      if (query.name) {
-        roles = await this.RoleModel.findOne({ name: query.name });
-      } else {
-        roles = await this.RoleModel.find();
-      }
-      return { data: roles };
+      const tempQuery = this.RoleModel.find({});
+      const total = await this.RoleModel.count();
+
+      const features = new APIFeatures(tempQuery, query)
+        .search()
+        .sort()
+        .paginate();
+
+      const doc: RoleDocument[] = await features.query;
+      return { data: doc, total, results: doc.length };
     } catch (error) {
       if (
         error instanceof ConflictException ||
