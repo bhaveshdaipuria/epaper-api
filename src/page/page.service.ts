@@ -366,8 +366,10 @@ export class PageService {
 
           console.log(page.id + ' deleted')
 
-        this.PageModel.findByIdAndDelete(page.id);
+        // this.PageModel.findByIdAndDelete(page.id);
       }
+      await this.PageModel.deleteMany({publishedEditionId})
+
     } catch (error) {
       this.logger.log(
         `Error deleting pages for ${publishedEditionId} : ${error}`,
