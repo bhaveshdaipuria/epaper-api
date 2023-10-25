@@ -366,7 +366,7 @@ export class PageService {
 
           console.log(page.id + ' deleted')
 
-        this.PageModel.findOneAndRemove(page.id);
+        this.PageModel.findByIdAndDelete(page.id);
       }
     } catch (error) {
       this.logger.log(
