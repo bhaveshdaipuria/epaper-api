@@ -357,14 +357,16 @@ export class PageService {
       const pages = await this.PageModel.find({
         publishedEditionId,
       });
+      console.log('deleting pages..', pages)
 
       for (let page of pages) {
-        if (process.env.NODE_ENV !== 'local') {
+
           deleteFile(process.env.SSH_SERVER_IMAGE_PATH+page.currentImage.image.toString());
           deleteFile(process.env.SSH_SERVER_IMAGE_PATH+page.currentImage.thumbnail.toString());
-        }
 
-        await this.PageModel.findOneAndDelete(page.id);
+          console.log(page.id + ' deleted')
+
+        await this.PageModel.findOneAndRemove(page.id);
       }
     } catch (error) {
       this.logger.log(
