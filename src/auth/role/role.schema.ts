@@ -22,7 +22,7 @@ MAGAZINE = 'Magazine',
 PUBLISHEDMAGAZINE = 'PublishedMagazine',
 USER = 'User',
 AUTH = 'Auth',
-SEO = 'Seo',
+SEO = 'SeoMetadata',
 }
 
 @Schema({ timestamps: true })

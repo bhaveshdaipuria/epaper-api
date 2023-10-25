@@ -8,7 +8,7 @@ import { GetCurrentUser, Public } from 'src/auth/common/decorators';
 export class SeoMetadataController {
   constructor(private readonly seoMetadataService: SeoMetadataService) {}
 
-  @Roles('USER', 'SUPERADMIN', 'ADMIN')
+  @Roles()
   @Post()
   async create(@Body() seoMetadataData: SeoMetadataDto, @GetCurrentUser() user : any) {
     return this.seoMetadataService.create(seoMetadataData, user.sub);
@@ -26,7 +26,7 @@ export class SeoMetadataController {
     return this.seoMetadataService.findOne(id);
   }
 
-  @Roles('USER', 'SUPERADMIN', 'ADMIN')
+  @Roles()
   @Put(':id')
   async update(@Param('id') id: string, @Body() seoMetadataData: SeoMetadataDto) {
     return this.seoMetadataService.update(id, seoMetadataData);
@@ -34,7 +34,7 @@ export class SeoMetadataController {
 
 
 
-  @Roles('SUPERADMIN', 'ADMIN')
+  @Roles()
   @Delete(':id')
   async remove(@Param('id') id: string) {
     return this.seoMetadataService.remove(id);

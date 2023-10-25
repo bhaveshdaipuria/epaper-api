@@ -49,11 +49,11 @@ export class PublishedEditionController {
       return this.PublishedEditionService.getPublishedEditionByGroupIdWithPages(id, date);
     }
 
-    @Public()
-    @Get(':id')
-    getPublishedEditionById(@Param('id') id: string) {
-      return this.PublishedEditionService.getPublishedEditionById(id);
-    }
+    // @Public()
+    // @Get(':id')
+    // getPublishedEditionById(@Param('id') id: string) {
+    //   return this.PublishedEditionService.getPublishedEditionById(id);
+    // }
   
 
   /************************************POST REQUESTS*************************************************/
@@ -105,7 +105,7 @@ export class PublishedEditionController {
     this.PublishedEditionService.deletePublishedEdition(id, user.sub);
   }
 
-
+/*****************************************************************************************8 */
 
   @Roles()
   @HttpCode(HttpStatus.OK)
@@ -123,10 +123,11 @@ export class PublishedEditionController {
     return this.PublishedEditionService.uploadComplete(totalChunks, uuid);
   }
 
-
-
-
-
+@Public()
+ @Get('migrate')
+ migrateOldFiles() {
+  return this.PublishedEditionService.migrateOldFiles();
+ }
 
 
 

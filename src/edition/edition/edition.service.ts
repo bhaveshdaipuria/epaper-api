@@ -83,6 +83,11 @@ export class EditionService {
     }
   }
 
+  async getEditionCodeAndName(){
+    return await this.EditionModel.find().select('name code -_id')
+
+  }
+
   async getSubEditions(query): Promise<any> {
     try {
       const tempQuery = this.EditionModel.find({ parentId: { $ne: null } });
