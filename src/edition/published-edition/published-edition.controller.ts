@@ -102,7 +102,6 @@ export class PublishedEditionController {
   @Roles()
   @Delete('/published/:id')
   deletePublishedEdition(@Param('id') id: string, @GetCurrentUser() user: any) {
-    console.log('trying to delete')
     this.PublishedEditionService.deletePublishedEdition(id, user.sub);
   }
 
@@ -112,7 +111,6 @@ export class PublishedEditionController {
   @HttpCode(HttpStatus.OK)
   @Post('uploadChunks')
   async uploadChunks(@Req() req: Request, @Query() query: any) {
-    console.log('uploadChunks')
     return await this.PublishedEditionService.uploadChunks(query, req);
   }
 

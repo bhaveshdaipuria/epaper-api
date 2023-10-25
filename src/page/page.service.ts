@@ -357,16 +357,11 @@ export class PageService {
       const pages = await this.PageModel.find({
         publishedEditionId,
       });
-      console.log('deleting pages..', pages)
 
       for (let page of pages) {
 
           deleteFile(process.env.SSH_SERVER_IMAGE_PATH+page.currentImage.image.toString());
           deleteFile(process.env.SSH_SERVER_IMAGE_PATH+page.currentImage.thumbnail.toString());
-
-          console.log(page.id + ' deleted')
-
-        // this.PageModel.findByIdAndDelete(page.id);
       }
       await this.PageModel.deleteMany({publishedEditionId})
 
@@ -408,8 +403,8 @@ export class PageService {
 
     const inputImagePath = process.env.SSH_SERVER_IMAGE_PATH + page.currentImage.image;
     const outputClipPath = process.env.SSH_SERVER_CLIP_PATH + page.folderPath;
-    console.log("inputImagePath: " + inputImagePath)
-    console.log("outputImagePath: " + outputClipPath)
+    // console.log("inputImagePath: " + inputImagePath)
+    // console.log("outputImagePath: " + outputClipPath)
     ensureDirectoryPath(outputClipPath)
 
     const clipName = page.name+generateFileNameWithTimestamp()+'.jpg'
