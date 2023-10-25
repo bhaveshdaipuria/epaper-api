@@ -38,7 +38,7 @@ export class RolesGuard implements CanActivate {
     const controllerName = controllerClass.name.replace(/Controller$/, '');
     const httpMethod = req.method;
 
-    console.log(controllerName, httpMethod)
+    // console.log(controllerName, httpMethod)
 
   
     let ACCESS = false;

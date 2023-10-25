@@ -102,6 +102,7 @@ export class PublishedEditionController {
   @Roles()
   @Delete('/published/:id')
   deletePublishedEdition(@Param('id') id: string, @GetCurrentUser() user: any) {
+    console.log('trying to delete')
     this.PublishedEditionService.deletePublishedEdition(id, user.sub);
   }
 
