@@ -3,18 +3,27 @@ import { Document, Schema as mongooseSchema, Types } from 'mongoose';
 
 enum ObjectTypeEnum {
   Edition = 'Edition',
+  EditionGroup = 'EditionGroup',
   PublishedEdition = 'PublishedEdition',
+  SeoMetaData = 'SeoMetaData',
   Magazine = 'Magazine',
   Group = 'Group',
   Page = 'Page',
   User = 'User',
 }
 
+enum Actions {
+  Create = 'Create',
+  Update = 'Update',
+  Delete = 'Delete',
+}
+
 export type AuditTrailDocument = AuditTrail & Document;
 
 @Schema({ timestamps: true })
 export class AuditTrail {
-
+  @Prop({ enum: Actions })
+  action: Actions;
 
   @Prop({ enum: ObjectTypeEnum })
   objectType: ObjectTypeEnum;
@@ -30,7 +39,7 @@ export class AuditTrail {
   })
   updatedBy: {
     isSystem: boolean;
-    userId: mongooseSchema.Types.ObjectId,
+    userId: mongooseSchema.Types.ObjectId;
   };
 
   @Prop({
@@ -41,7 +50,7 @@ export class AuditTrail {
   })
   createdBy: {
     isSystem: boolean;
-    userId: mongooseSchema.Types.ObjectId,
+    userId: mongooseSchema.Types.ObjectId;
   };
 }
 

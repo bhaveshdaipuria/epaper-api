@@ -1,20 +1,21 @@
 import {
-    Controller,
-    Body,
-    Get,
-    Post,
-    Res,
-    Req,
-    Delete,
-    Put,
-    Param,
-    Query,
-    UploadedFile,
-    UseInterceptors,
-    ParseFilePipeBuilder,
-    HttpStatus,
-    HttpCode,
-  } from '@nestjs/common';import { FileInterceptor } from '@nestjs/platform-express';
+  Controller,
+  Body,
+  Get,
+  Post,
+  Res,
+  Req,
+  Delete,
+  Put,
+  Param,
+  Query,
+  UploadedFile,
+  UseInterceptors,
+  ParseFilePipeBuilder,
+  HttpStatus,
+  HttpCode,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import { GetCurrentUser, Public } from 'src/auth/common/decorators';
 import { Roles } from 'src/auth/common/decorators/roles.decorator';
@@ -22,39 +23,43 @@ import { PublishedEditionService } from './published-edition.service';
 
 @Controller('published-editions')
 export class PublishedEditionController {
+  constructor(
+    private readonly PublishedEditionService: PublishedEditionService,
+  ) {}
 
-    constructor(private readonly PublishedEditionService: PublishedEditionService){}
+  @Public()
+  @Get()
+  getPublishedEditions(@Query() query: any) {
+    return this.PublishedEditionService.getPublishedEditions(query);
+  }
 
+  @Public()
+  @Get('grouped')
+  getPublishedEditionsByGroup(@Query() query) {
+    const { date } = query;
+    return this.PublishedEditionService.getPublishedEditionsByGroupWithPages(
+      date,
+    );
+  }
 
-    @Public()
-    @Get()
-    getPublishedEditions(@Query() query: any) {
-      return this.PublishedEditionService.getPublishedEditions(query);
-    }
+  @Public()
+  @Get('grouped/:id')
+  getPublishedEditionByGroupIdWithPages(
+    @Query() query,
+    @Param('id') id: string,
+  ) {
+    const { date } = query;
+    return this.PublishedEditionService.getPublishedEditionByGroupIdWithPages(
+      id,
+      date,
+    );
+  }
 
-    @Public()
-    @Get('grouped')
-    getPublishedEditionsByGroup(@Query() query) {
-      const { date } = query;
-      return this.PublishedEditionService.getPublishedEditionsByGroupWithPages(date);
-    }
-
-    @Public()
-    @Get('grouped/:id')
-    getPublishedEditionByGroupIdWithPages(
-      @Query() query,
-      @Param('id') id: string,
-    ) {
-      const { date } = query;
-      return this.PublishedEditionService.getPublishedEditionByGroupIdWithPages(id, date);
-    }
-
-    @Public()
-    @Get(':id')
-    getPublishedEditionById(@Param('id') id: string) {
-      return this.PublishedEditionService.getPublishedEditionById(id);
-    }
-  
+  @Public()
+  @Get(':id')
+  getPublishedEditionById(@Param('id') id: string) {
+    return this.PublishedEditionService.getPublishedEditionById(id);
+  }
 
   /************************************POST REQUESTS*************************************************/
 
@@ -105,13 +110,11 @@ export class PublishedEditionController {
     this.PublishedEditionService.deletePublishedEdition(id, user.sub);
   }
 
-
-
   @Roles()
   @HttpCode(HttpStatus.OK)
   @Post('uploadChunks')
   async uploadChunks(@Req() req: Request, @Query() query: any) {
-    console.log('uploadChunks')
+    console.log('uploadChunks');
     return await this.PublishedEditionService.uploadChunks(query, req);
   }
 
@@ -122,15 +125,4 @@ export class PublishedEditionController {
     const { totalChunks, uuid } = query;
     return this.PublishedEditionService.uploadComplete(totalChunks, uuid);
   }
-
-
-
-
-
-
-
-
-
-
-
 }

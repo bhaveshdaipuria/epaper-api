@@ -1,11 +1,11 @@
 import {
-    Injectable,
-    InternalServerErrorException,
-    NotFoundException,
-    BadRequestException,
-    ConflictException,
-    Logger,
-  } from '@nestjs/common';
+  Injectable,
+  InternalServerErrorException,
+  NotFoundException,
+  BadRequestException,
+  ConflictException,
+  Logger,
+} from '@nestjs/common';
 import { AuditTrailService } from 'src/audit-trail/audit-trail.service';
 import { EditionGroupService } from '../edition-group/edition-group.service';
 import { PageService } from 'src/page/page.service';
@@ -18,14 +18,14 @@ import { APIFeatures } from 'src/utils/apiFeatures';
 import { endOfDay, startOfDay } from 'date-fns';
 
 import {
-    ensureDirectoryPath,
-    extractZipAndSavePdfs,
-    buildZipFile,
-    getDate,
-    renameZipFile,
-    deleteFile,
-  } from 'src/utils/fileProcessing';
-  import * as path from 'path';
+  ensureDirectoryPath,
+  extractZipAndSavePdfs,
+  buildZipFile,
+  getDate,
+  renameZipFile,
+  deleteFile,
+} from 'src/utils/fileProcessing';
+import * as path from 'path';
 import * as fs from 'fs';
 import { createPublishedEditionDto } from '../edition/edition.dto';
 import { AuditTrailDto } from 'src/audit-trail/audit-trail.dto';
@@ -34,213 +34,213 @@ const { pipeline } = require('stream');
 
 @Injectable()
 export class PublishedEditionService {
-    private readonly logger = new Logger(PublishedEditionService.name);
-    constructor(
-        private readonly AuditTrailService: AuditTrailService,
-        private readonly EditionService: EditionService,
-        private readonly PageService: PageService,
-        @InjectModel('EditionPublished')
-        private PublishedEditionModel: Model<PublishedEdition>,
-        @InjectModel('ZipFile') private ZipFileModel: Model<ZipFile>,
-    ){}
+  private readonly logger = new Logger(PublishedEditionService.name);
+  constructor(
+    private readonly AuditTrailService: AuditTrailService,
+    private readonly EditionService: EditionService,
+    private readonly PageService: PageService,
+    @InjectModel('EditionPublished')
+    private PublishedEditionModel: Model<PublishedEdition>,
+    @InjectModel('ZipFile') private ZipFileModel: Model<ZipFile>,
+  ) {}
 
-    async getPublishedEditionsByGroupWithPages(date: string): Promise<any> {
-        const tempDate = date || new Date().toISOString();
-        try {
-          const PublishedEditionsByGroupWithPages =
-            await this.PublishedEditionModel.aggregate([
-              {
-                $lookup: {
-                  from: 'pages',
-                  localField: '_id',
-                  foreignField: 'publishedEditionId',
-                  as: 'publishedPages',
+  async getPublishedEditionsByGroupWithPages(date: string): Promise<any> {
+    const tempDate = date || new Date().toISOString();
+    try {
+      const PublishedEditionsByGroupWithPages =
+        await this.PublishedEditionModel.aggregate([
+          {
+            $lookup: {
+              from: 'pages',
+              localField: '_id',
+              foreignField: 'publishedEditionId',
+              as: 'publishedPages',
+            },
+          },
+          {
+            $match: {
+              publishedDate: {
+                $gte: startOfDay(new Date(tempDate)),
+                $lte: endOfDay(new Date(tempDate)),
+              },
+              'publishedPages.publishedDate': {
+                $gte: startOfDay(new Date(tempDate)),
+                $lte: endOfDay(new Date(tempDate)),
+              },
+            },
+          },
+          {
+            $lookup: {
+              from: 'editiongroups',
+              localField: 'groupId',
+              foreignField: '_id',
+              as: 'editiongroup',
+            },
+          },
+          {
+            $unwind: {
+              path: '$editiongroup',
+            },
+          },
+          {
+            $project: {
+              editionId: 1,
+              groupId: 1,
+              editionName: 1,
+              name: 1,
+              publishedDate: 1,
+              slug: 1,
+              editiongroup: 1,
+              'publishedPages.name': 1,
+              'publishedPages.currentImage': 1,
+            },
+          },
+          {
+            $group: {
+              _id: {
+                groupId: '$groupId',
+                groupName: '$editiongroup.name',
+                groupCode: '$editiongroup.code',
+                groupSlug: '$editiongroup.slug',
+              },
+              publishedEdition: {
+                $push: {
+                  editionId: '$editionId',
+                  editionName: '$editionName',
+                  name: '$name',
+                  publishedDate: '$publishedDate',
+                  slug: '$slug',
+                  pages: '$publishedPages',
                 },
               },
-              {
-                $match: {
-                  publishedDate: {
-                    $gte: startOfDay(new Date(tempDate)),
-                    $lte: endOfDay(new Date(tempDate)),
-                  },
-                  'publishedPages.publishedDate': {
-                    $gte: startOfDay(new Date(tempDate)),
-                    $lte: endOfDay(new Date(tempDate)),
-                  },
-                },
-              },
-              {
-                $lookup: {
-                  from: 'editiongroups',
-                  localField: 'groupId',
-                  foreignField: '_id',
-                  as: 'editiongroup',
-                },
-              },
-              {
-                $unwind: {
-                  path: '$editiongroup',
-                },
-              },
-              {
-                $project: {
-                  editionId: 1,
-                  groupId: 1,
-                  editionName: 1,
-                  name: 1,
-                  publishedDate: 1,
-                  slug: 1,
-                  editiongroup: 1,
-                  'publishedPages.name': 1,
-                  'publishedPages.currentImage': 1,
-                },
-              },
-              {
-                $group: {
-                  _id: {
-                    groupId: '$groupId',
-                    groupName: '$editiongroup.name',
-                    groupCode: '$editiongroup.code',
-                    groupSlug: '$editiongroup.slug',
-                  },
-                  publishedEdition: {
-                    $push: {
-                      editionId: '$editionId',
-                      editionName: '$editionName',
-                      name: '$name',
-                      publishedDate: '$publishedDate',
-                      slug: '$slug',
-                      pages: '$publishedPages',
+            },
+          },
+        ]);
+
+      return { data: PublishedEditionsByGroupWithPages };
+    } catch (error) {
+      throw new InternalServerErrorException(
+        `Error while fetching published editions : ${error.message}`,
+      );
+    }
+  }
+  async getPublishedEditionByGroupIdWithPages(
+    groupSlug: string,
+    date: string,
+  ): Promise<any> {
+    const tempDate = date || new Date().toISOString();
+
+    try {
+      const PublishedEditionByGroupIdWithPages =
+        await this.PublishedEditionModel.aggregate([
+          {
+            $lookup: {
+              from: 'pages',
+              localField: '_id',
+              foreignField: 'publishedEditionId',
+              as: 'pages',
+              pipeline: [
+                {
+                  $match: {
+                    publishedDate: {
+                      $gte: startOfDay(new Date(tempDate)),
+                      $lte: endOfDay(new Date(tempDate)),
                     },
                   },
                 },
+              ],
+            },
+          },
+          {
+            $lookup: {
+              from: 'editiongroups',
+              localField: 'groupId',
+              foreignField: '_id',
+              as: 'editionGroup',
+            },
+          },
+          {
+            $unwind: {
+              path: '$editionGroup',
+            },
+          },
+          {
+            $match: {
+              'editionGroup.slug': groupSlug,
+              publishedDate: {
+                $gte: startOfDay(new Date(tempDate)),
+                $lte: endOfDay(new Date(tempDate)),
               },
-            ]);
-    
-          return { data: PublishedEditionsByGroupWithPages };
-        } catch (error) {
-          throw new InternalServerErrorException(
-            `Error while fetching published editions : ${error.message}`,
-          );
-        }
+            },
+          },
+          {
+            $project: {
+              editionId: 1,
+              groupId: 1,
+              editionName: 1,
+              name: 1,
+              noOfPages: 1,
+              publishedDate: 1,
+              slug: 1,
+              createdBy: 1,
+              'editionGroup.name': 1,
+              'editionGroup.slug': 1,
+              'pages.currentImage': 1,
+              'pages.name': 1,
+              'pages.pageNumber': 1,
+            },
+          },
+        ]);
+
+      return { data: PublishedEditionByGroupIdWithPages };
+    } catch (error) {
+      throw new InternalServerErrorException(
+        `Error while fetching published editions : ${error.message}`,
+      );
+    }
+  }
+  async getPublishedEditions(query): Promise<any> {
+    try {
+      const tempQuery = this.PublishedEditionModel.find({});
+      const total = await this.PublishedEditionModel.count();
+
+      const features = new APIFeatures(tempQuery, query)
+        .search()
+        .sort()
+        .paginate();
+
+      const doc = await features.query;
+
+      return { results: doc.length, total, data: doc };
+    } catch (error) {
+      throw new InternalServerErrorException(
+        `Error while fetching published editions : ${error.message}`,
+      );
+    }
+  }
+  async getPublishedEditionById(id: string): Promise<PublishedEdition> {
+    try {
+      const editionPublished = await this.PublishedEditionModel.findById(id);
+      if (!editionPublished)
+        throw new NotFoundException(
+          `published edition with id ${id} does not exist`,
+        );
+      this.logger.log(`Published Edition with id ${id} fetched`);
+      return editionPublished;
+    } catch (error) {
+      if (
+        error instanceof ConflictException ||
+        error instanceof BadRequestException ||
+        error instanceof NotFoundException
+      ) {
+        throw error;
       }
-      async getPublishedEditionByGroupIdWithPages(
-        groupSlug: string,
-        date: string,
-      ): Promise<any> {
-        const tempDate = date || new Date().toISOString();
-    
-        try {
-          const PublishedEditionByGroupIdWithPages =
-            await this.PublishedEditionModel.aggregate([
-              {
-                $lookup: {
-                  from: 'pages',
-                  localField: '_id',
-                  foreignField: 'publishedEditionId',
-                  as: 'pages',
-                  pipeline: [
-                    {
-                      $match: {
-                        publishedDate: {
-                          $gte: startOfDay(new Date(tempDate)),
-                          $lte: endOfDay(new Date(tempDate)),
-                        },
-                      },
-                    },
-                  ],
-                },
-              },
-              {
-                $lookup: {
-                  from: 'editiongroups',
-                  localField: 'groupId',
-                  foreignField: '_id',
-                  as: 'editionGroup',
-                },
-              },
-              {
-                $unwind: {
-                  path: '$editionGroup',
-                },
-              },
-              {
-                $match: {
-                  'editionGroup.slug': groupSlug,
-                  publishedDate: {
-                    $gte: startOfDay(new Date(tempDate)),
-                    $lte: endOfDay(new Date(tempDate)),
-                  },
-                },
-              },
-              {
-                $project: {
-                  editionId: 1,
-                  groupId: 1,
-                  editionName: 1,
-                  name: 1,
-                  noOfPages: 1,
-                  publishedDate: 1,
-                  slug: 1,
-                  createdBy: 1,
-                  'editionGroup.name': 1,
-                  'editionGroup.slug': 1,
-                  'pages.currentImage': 1,
-                  'pages.name': 1,
-                  'pages.pageNumber': 1,
-                },
-              },
-            ]);
-    
-          return { data: PublishedEditionByGroupIdWithPages };
-        } catch (error) {
-          throw new InternalServerErrorException(
-            `Error while fetching published editions : ${error.message}`,
-          );
-        }
-      }
-      async getPublishedEditions(query): Promise<any> {
-        try {
-          const tempQuery = this.PublishedEditionModel.find({});
-          const total = await this.PublishedEditionModel.count();
-    
-          const features = new APIFeatures(tempQuery, query)
-            .search()
-            .sort()
-            .paginate();
-    
-          const doc = await features.query;
-    
-          return { results: doc.length, total, data: doc };
-        } catch (error) {
-          throw new InternalServerErrorException(
-            `Error while fetching published editions : ${error.message}`,
-          );
-        }
-      }
-      async getPublishedEditionById(id: string): Promise<PublishedEdition> {
-        try {
-          const editionPublished = await this.PublishedEditionModel.findById(id);
-          if (!editionPublished)
-            throw new NotFoundException(
-              `published edition with id ${id} does not exist`,
-            );
-          this.logger.log(`Published Edition with id ${id} fetched`);
-          return editionPublished;
-        } catch (error) {
-          if (
-            error instanceof ConflictException ||
-            error instanceof BadRequestException ||
-            error instanceof NotFoundException
-          ) {
-            throw error;
-          }
-          throw new InternalServerErrorException(
-            `Error while fetching published edition with id ${id} : ${error.message}`,
-          );
-        }
-      }
-      
+      throw new InternalServerErrorException(
+        `Error while fetching published edition with id ${id} : ${error.message}`,
+      );
+    }
+  }
+
   async createPublishedEdition(
     publishedEditionDto: createPublishedEditionDto,
     userId: string,
@@ -297,7 +297,6 @@ export class PublishedEditionService {
           parentEdition = await this.EditionService.getEditionById(id);
         }
 
-
         const zipPath = renameZipFile(
           uuid,
           Edition.code.toString(),
@@ -327,14 +326,16 @@ export class PublishedEditionService {
           parentEdition?.name,
         );
 
-        console.log("pdfFilePath length: " + pdfFilePaths.length)
-      console.log("noOfPafes: " + noOfPages)
+        console.log('pdfFilePath length: ' + pdfFilePaths.length);
+        console.log('noOfPafes: ' + noOfPages);
 
-        if(pdfFilePaths.length != noOfPages) {
-          for(var i = 0; i < pdfFilePaths.length;i++) deleteFile(process.env.SSH_SERVER_PDF_PATH+pdfFilePaths[i].pdfFile);
-          throw new BadRequestException("Inconsistent Page Count")
+        if (pdfFilePaths.length != noOfPages) {
+          for (var i = 0; i < pdfFilePaths.length; i++)
+            deleteFile(
+              process.env.SSH_SERVER_PDF_PATH + pdfFilePaths[i].pdfFile,
+            );
+          throw new BadRequestException('Inconsistent Page Count');
         }
-
 
         const newPublishedEdition = new this.PublishedEditionModel({
           editionId,
@@ -349,7 +350,6 @@ export class PublishedEditionService {
         });
         const publishedEdition = await newPublishedEdition.save();
 
-        
         const pageIds = await this.PageService.createMultiplePages(
           publishedEdition.id,
           pdfFilePaths,
@@ -369,7 +369,12 @@ export class PublishedEditionService {
           { fieldName: 'publishedDate', oldValue: '', newValue: publishedDate },
           { fieldName: 'slug', oldValue: '', newValue: Edition.slug },
         ];
-        await this.auditTrailHelper('PublishedEdition', changes, userId);
+        await this.auditTrailHelper(
+          'Create',
+          'PublishedEdition',
+          changes,
+          userId,
+        );
         return publishedEdition;
       }
     } catch (error) {
@@ -463,13 +468,14 @@ export class PublishedEditionService {
         parentEdition?.name,
       );
 
-      console.log("pdfFilePath length: " + pdfFilePaths.length)
-      console.log("noOfPafes: " + noOfPages)
+      console.log('pdfFilePath length: ' + pdfFilePaths.length);
+      console.log('noOfPafes: ' + noOfPages);
 
-        if(pdfFilePaths.length != noOfPages) {
-          for(var i = 0; i < pdfFilePaths.length;i++) deleteFile(process.env.SSH_SERVER_PDF_PATH+pdfFilePaths[i].pdfFile);
-          throw new BadRequestException("Inconsistent Page Count")
-        }
+      if (pdfFilePaths.length != noOfPages) {
+        for (var i = 0; i < pdfFilePaths.length; i++)
+          deleteFile(process.env.SSH_SERVER_PDF_PATH + pdfFilePaths[i].pdfFile);
+        throw new BadRequestException('Inconsistent Page Count');
+      }
 
       const pageIds = await this.PageService.updateMultiplePages(
         id,
@@ -517,7 +523,12 @@ export class PublishedEditionService {
         'slug',
         editionDto.slug,
       );
-      await this.auditTrailHelper('PublishedEdition', changes, userId);
+      await this.auditTrailHelper(
+        'Update',
+        'PublishedEdition',
+        changes,
+        userId,
+      );
       /********************************************************************************************** */
 
       this.logger.log(`Published Edition with id : ${id} updated`);
@@ -556,9 +567,15 @@ export class PublishedEditionService {
       );
     }
   }
-  async auditTrailHelper(objectType: string, changes: any[], userId: string) {
+  async auditTrailHelper(
+    action: string,
+    objectType: string,
+    changes: any[],
+    userId: string,
+  ) {
     try {
       const auditTrailDto: AuditTrailDto = {
+        action,
         objectType,
         changes,
         createdBy: {
@@ -599,11 +616,11 @@ export class PublishedEditionService {
     const { id, fileName, lastChunk, totalChunks } = query;
 
     //filename uuid_filename
-    console.log('hit 1')
+    console.log('hit 1');
 
     const uuid = fileName.split('_')[0];
     let chunkFolder = process.env.SSH_SERVER_CHUNK_PATH + uuid;
-    console.log('hit 2')
+    console.log('hit 2');
     ensureDirectoryPath(chunkFolder);
 
     return new Promise((resolve, reject) => {
@@ -612,7 +629,7 @@ export class PublishedEditionService {
         const newpath = path.join(chunkFolder, `${fileName}${chunkNumber}`);
 
         const writeStream = fs.createWriteStream(newpath);
-        console.log('hit 3')
+        console.log('hit 3');
 
         // Use pipeline to handle the streaming and return a promise
         pipeline(req, writeStream, (error) => {
