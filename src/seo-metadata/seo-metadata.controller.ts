@@ -1,4 +1,12 @@
-import { Controller, Get, Post, Body, Param, Put, Delete } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Param,
+  Put,
+  Delete,
+} from '@nestjs/common';
 import { SeoMetadataService } from './seo-metadata.service';
 import { SeoMetadataDto } from './seo-metadata.dto';
 import { Roles } from 'src/auth/common/decorators/roles.decorator';
@@ -10,7 +18,10 @@ export class SeoMetadataController {
 
   @Roles()
   @Post()
-  async create(@Body() seoMetadataData: SeoMetadataDto, @GetCurrentUser() user : any) {
+  async create(
+    @Body() seoMetadataData: SeoMetadataDto,
+    @GetCurrentUser() user: any,
+  ) {
     return this.seoMetadataService.create(seoMetadataData, user.sub);
   }
 
@@ -28,15 +39,17 @@ export class SeoMetadataController {
 
   @Roles()
   @Put(':id')
-  async update(@Param('id') id: string, @Body() seoMetadataData: SeoMetadataDto) {
-    return this.seoMetadataService.update(id, seoMetadataData);
+  async update(
+    @Param('id') id: string,
+    @Body() seoMetadataData: SeoMetadataDto,
+    @GetCurrentUser() user: any,
+  ) {
+    return this.seoMetadataService.update(id, seoMetadataData, user.sub);
   }
-
-
 
   @Roles()
   @Delete(':id')
-  async remove(@Param('id') id: string) {
-    return this.seoMetadataService.remove(id);
+  async remove(@Param('id') id: string, @GetCurrentUser() user: any) {
+    return this.seoMetadataService.remove(id, user.sub);
   }
 }

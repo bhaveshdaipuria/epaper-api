@@ -56,17 +56,19 @@ export class EditionGroupController {
   updateEditionGroup(
     @Param('id') id: string,
     @Body() updateEditionGroupDto: updateEditionGroupDto,
+    @GetCurrentUser() user: any,
   ) {
     return this.EditionGroupService.updateEditionGroup(
       id,
       updateEditionGroupDto,
+      user.sub,
     );
   }
 
   @Roles()
   @HttpCode(HttpStatus.OK)
   @Delete('/:id')
-  deleteEditionGroup(@Param('id') id: string) {
-    this.EditionGroupService.deleteEditionGroup(id);
+  deleteEditionGroup(@Param('id') id: string, @GetCurrentUser() user: any) {
+    this.EditionGroupService.deleteEditionGroup(id, user.sub);
   }
 }
