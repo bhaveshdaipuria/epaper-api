@@ -26,6 +26,9 @@ export class Page {
   @Prop({ type: String, required: true })
   editionCode : String;
 
+  @Prop({ type: String, required: true })
+  editionName : String;
+
   @Prop()
   magazineId : String;
 
