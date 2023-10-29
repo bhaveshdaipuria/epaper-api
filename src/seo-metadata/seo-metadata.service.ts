@@ -16,7 +16,49 @@ export class SeoMetadataService {
   ) {}
 
   async create(seoMetadataData: any, userId: string): Promise<SeoMetadata> {
-    const createdSeoMetadata = new this.seoMetadataModel(seoMetadataData);
+    const newSeoMetaData = {
+      name: seoMetadataData.name ? seoMetadataData.name : null,
+      nameHindi: seoMetadataData.nameHindi ? seoMetadataData.nameHindi : null,
+      editionCode: seoMetadataData.editionCode
+        ? seoMetadataData.editionCode
+        : null,
+      slug: seoMetadataData.slug ? seoMetadataData.slug : null,
+      type: seoMetadataData.type ? seoMetadataData.type : null,
+      fullSlug: seoMetadataData.fullSlug ? seoMetadataData.fullSlug : null,
+      status: seoMetadataData.status ? seoMetadataData.status : null,
+      meta: {
+        title: seoMetadataData.meta.title ? seoMetadataData.meta.title : null,
+        description: seoMetadataData.meta.description
+          ? seoMetadataData.meta.description
+          : null,
+        keywords: seoMetadataData.meta.keywords
+          ? seoMetadataData.meta.keywords
+          : [],
+      },
+      og: {
+        title: seoMetadataData.og.title ? seoMetadataData.og.title : null,
+        keywords: seoMetadataData.og.keywords
+          ? seoMetadataData.og.keywords
+          : [],
+        description: seoMetadataData.og.description
+          ? seoMetadataData.og.description
+          : null,
+        image: seoMetadataData.og.image ? seoMetadataData.og.image : null,
+        url: seoMetadataData.og.url ? seoMetadataData.og.url : null,
+      },
+      redirectTo: seoMetadataData.redirectTo
+        ? seoMetadataData.redirectTo
+        : null,
+      redirectCode: seoMetadataData.redirectCode
+        ? seoMetadataData.redirectCode
+        : null,
+      canonicalUrl: seoMetadataData.canonicalUrl
+        ? seoMetadataData.canonicalUrl
+        : null,
+      createdBy: userId,
+    };
+
+    const createdSeoMetadata = new this.seoMetadataModel(newSeoMetaData);
 
     // Audit Trail
     await this.AuditTrailService.checkAndUpdateField(
@@ -24,7 +66,7 @@ export class SeoMetadataService {
       'SeoMetaData',
       userId,
       undefined,
-      seoMetadataData,
+      newSeoMetaData,
     );
 
     return createdSeoMetadata.save();
@@ -43,7 +85,10 @@ export class SeoMetadataService {
     seoMetadataData: SeoMetadataDto,
     userId: string,
   ): Promise<SeoMetadata> {
-    const existSeoMetaData = await this.seoMetadataModel.findById(id);
+    const existSeoMetaData = await this.seoMetadataModel
+      .findById(id)
+      .select('-_id -createdAt -updatedAt -__v');
+
     const updatedSeoMetaData = await this.seoMetadataModel.findByIdAndUpdate(
       id,
       seoMetadataData,
@@ -54,7 +99,7 @@ export class SeoMetadataService {
       throw new NotFoundException(`SeoMetadata with id ${id} not found`);
     }
 
-    // Audit Trail
+    // // Audit Trail
     await this.AuditTrailService.checkAndUpdateField(
       'Update',
       'SeoMetaData',

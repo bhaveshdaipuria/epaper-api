@@ -23,7 +23,7 @@ export class AuditTrailService {
       );
     }
   }
-//old object, new object, createdBy
+  //old object, new object, createdBy
   async createAuditTrail(auditTrailDto: AuditTrailDto): Promise<AuditTrail> {
     try {
       const auditTrail = new this.AuditTrailModel(auditTrailDto);
@@ -47,37 +47,14 @@ export class AuditTrailService {
     if (existData && newData) {
       // Function for creating Update Audit Trail
       // Get all keys of the object
-      let updateObjKeys = Object.keys(newData);
+      let existObjKeys = Object.keys(existData['_doc']);
 
       // Traverse the object using keys
-      updateObjKeys.forEach((key) => {
+      existObjKeys.forEach((key) => {
         // Check the existence of key
-        const hasKey = key in existData;
+        const hasKey = key in newData;
 
-        const objProperty = existData[key];
-        if (typeof objProperty === 'object') {
-          let nestedObjKeys = Object.keys(objProperty['_doc']);
-          nestedObjKeys.map((nestedKey) => {
-            if (
-              newData[key][nestedKey] !== undefined &&
-              JSON.stringify(newData[key][nestedKey]) !==
-                JSON.stringify(objProperty['_doc'][nestedKey])
-            ) {
-              changes.push({
-                fieldName: key,
-                oldValue: JSON.stringify({
-                  [nestedKey]: objProperty['_doc'][nestedKey],
-                }),
-                newValue: JSON.stringify({
-                  [nestedKey]: newData[key][nestedKey],
-                }),
-              });
-            }
-          });
-        } else if (
-          hasKey &&
-          JSON.stringify(newData[key]) !== JSON.stringify(existData[key])
-        ) {
+        if (hasKey) {
           changes.push({
             fieldName: key,
             oldValue: JSON.stringify(existData[key]),
@@ -86,8 +63,8 @@ export class AuditTrailService {
         } else if (!hasKey) {
           changes.push({
             fieldName: key,
-            oldValue: '',
-            newValue: JSON.stringify(newData[key]),
+            oldValue: JSON.stringify(existData[key]),
+            newValue: '',
           });
         }
       });

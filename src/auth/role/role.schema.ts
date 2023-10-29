@@ -22,7 +22,7 @@ export enum ModuleType {
   PUBLISHEDMAGAZINE = 'PublishedMagazine',
   USER = 'User',
   AUTH = 'Auth',
-  SEO = 'SeoMetaData',
+  SEO = 'SeoMetadata',
 }
 
 @Schema({ timestamps: true })

@@ -344,7 +344,6 @@ export class PublishedEditionService {
           editionName: Edition.name,
           name: `${Edition.name}_${month}_${day}_${year}`,
           noOfPages,
-          // pages: pageIds,
           publishedDate,
           slug: Edition.slug,
           createdBy: userId,
@@ -363,21 +362,28 @@ export class PublishedEditionService {
           dateObj,
         );
 
-        // Create an audit trail entry
-        const changes = [
-          { fieldName: 'editionId', oldValue: '', newValue: editionId },
-          { fieldName: 'noOfPages', oldValue: '', newValue: noOfPages },
-          // { fieldName: 'pages', oldValue: '', newValue: JSON.stringify(pageIds) },
-          { fieldName: 'publishedDate', oldValue: '', newValue: publishedDate },
-          { fieldName: 'slug', oldValue: '', newValue: Edition.slug },
-        ];
+        // Object for storing the data in Audit Trail according to schema
 
-        await this.auditTrailHelper(
+        const newpublishedEditionDto = {
+          editionId: editionId,
+          groupId: Edition.groupId,
+          editionName: Edition.name,
+          name: `${Edition.name}_${month}_${day}_${year}`,
+          noOfPages: noOfPages,
+          publishedDate: publishedDate,
+          slug: Edition.slug,
+          createdBy: userId,
+        };
+
+        // Audit Trail
+        await this.AuditTrailService.checkAndUpdateField(
           'Create',
           'PublishedEdition',
-          changes,
           userId,
+          undefined,
+          newpublishedEditionDto,
         );
+
         return publishedEdition;
       }
     } catch (error) {
@@ -393,23 +399,7 @@ export class PublishedEditionService {
       );
     }
   }
-  checkAndUpdateField = (
-    existingEdition: any,
-    changes: any[],
-    fieldName: string,
-    fieldDto: any,
-  ) => {
-    if (
-      fieldDto &&
-      fieldDto.toString() !== existingEdition[fieldName].toString()
-    ) {
-      changes.push({
-        fieldName,
-        oldValue: JSON.stringify(existingEdition[fieldName]),
-        newValue: fieldDto,
-      });
-    }
-  };
+
   async updatePublishedEdition(id: string, editionDto: any, userId: string) {
     try {
       let {
@@ -503,6 +493,15 @@ export class PublishedEditionService {
         slug: slug ? slug : publishedEdition.slug,
       };
 
+      // Audit Trail
+      await this.AuditTrailService.checkAndUpdateField(
+        'Update',
+        'PublishedEdition',
+        userId,
+        publishedEdition,
+        publishedEditionFields,
+      );
+
       publishedEdition = await this.PublishedEditionModel.findOneAndUpdate(
         { _id: id },
         { $set: publishedEditionFields },
@@ -510,31 +509,7 @@ export class PublishedEditionService {
       );
 
       /********************************************************************************************** */
-      const changes = [];
-      this.checkAndUpdateField(
-        publishedEdition,
-        changes,
-        'name',
-        editionDto.name,
-      );
-      this.checkAndUpdateField(
-        publishedEdition,
-        changes,
-        'noOfPages',
-        editionDto.noOfPages,
-      );
-      this.checkAndUpdateField(
-        publishedEdition,
-        changes,
-        'slug',
-        editionDto.slug,
-      );
-      await this.auditTrailHelper(
-        'Update',
-        'PublishedEdition',
-        changes,
-        userId,
-      );
+
       /********************************************************************************************** */
 
       this.logger.log(`Published Edition with id : ${id} updated`);
@@ -559,9 +534,17 @@ export class PublishedEditionService {
   }
   async deletePublishedEdition(id: string, userId: string) {
     try {
-      // const edition = await this.getEditionById(id);
+      const existPublishedEdition = await this.getPublishedEditionById(id);
       this.PageService.deletePages(id).then(async (res) => {
         await this.PublishedEditionModel.findByIdAndRemove(id);
+
+        // Audit Trail
+        await this.AuditTrailService.checkAndUpdateField(
+          'Delete',
+          'PublishedEdition',
+          userId,
+          existPublishedEdition,
+        );
       });
 
       return 'Published edition deleted successfully';
@@ -578,29 +561,29 @@ export class PublishedEditionService {
       );
     }
   }
-  async auditTrailHelper(
-    action: string,
-    objectType: string,
-    changes: any[],
-    userId: string,
-  ) {
-    try {
-      const auditTrailDto: AuditTrailDto = {
-        action,
-        objectType,
-        changes,
-        createdBy: {
-          isSystem: false,
-          userId,
-        },
-      };
+  // async auditTrailHelper(
+  //   action: string,
+  //   objectType: string,
+  //   changes: any[],
+  //   userId: string,
+  // ) {
+  //   try {
+  //     const auditTrailDto: AuditTrailDto = {
+  //       action,
+  //       objectType,
+  //       changes,
+  //       createdBy: {
+  //         isSystem: false,
+  //         userId,
+  //       },
+  //     };
 
-      await this.AuditTrailService.createAuditTrail(auditTrailDto);
-    } catch (error) {
-      // Handle errors related to audit trail creation
-      this.logger.error(`Error while creating audit trail: ${error.message}`);
-    }
-  }
+  //     await this.AuditTrailService.createAuditTrail(auditTrailDto);
+  //   } catch (error) {
+  //     // Handle errors related to audit trail creation
+  //     this.logger.error(`Error while creating audit trail: ${error.message}`);
+  //   }
+  // }
   async uploadComplete(totalChunks, uuid) {
     try {
       let chunkFolder = process.env.SSH_SERVER_CHUNK_PATH + uuid;

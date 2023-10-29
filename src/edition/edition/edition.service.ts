@@ -83,9 +83,8 @@ export class EditionService {
     }
   }
 
-  async getEditionCodeAndName(){
-    return await this.EditionModel.find().select('name code -_id')
-
+  async getEditionCodeAndName() {
+    return await this.EditionModel.find().select('name code -_id');
   }
 
   async getSubEditions(query): Promise<any> {
@@ -159,7 +158,9 @@ export class EditionService {
 
   async getEditionById(id: string): Promise<EditionDocument> {
     try {
-      const edition = await this.EditionModel.findById(id);
+      const edition = await this.EditionModel.findById(id).select(
+        '-_id -createdAt -updatedAt -__v',
+      );
       if (!edition)
         throw new NotFoundException(`edition with id ${id} does not exist`);
       this.logger.log(`Edition with id ${id} fetched`);
@@ -240,7 +241,7 @@ export class EditionService {
         'Edition',
         userId,
         undefined,
-        editionDto,
+        newEdition,
       );
 
       return Edition;
@@ -257,25 +258,6 @@ export class EditionService {
       );
     }
   }
-  //*********************************************POST SERVICES****************************************************************** */
-
-  // checkAndUpdateField = (
-  //   existingEdition: any,
-  //   changes: any[],
-  //   fieldName: string,
-  //   fieldDto: any,
-  // ) => {
-  //   if (
-  //     fieldDto &&
-  //     fieldDto.toString() !== existingEdition[fieldName].toString()
-  //   ) {
-  //     changes.push({
-  //       fieldName,
-  //       oldValue: JSON.stringify(existingEdition[fieldName]),
-  //       newValue: fieldDto,
-  //     });
-  //   }
-  // };
 
   //*********************************************UPDATE SERVICES****************************************************************** */
 
@@ -288,47 +270,6 @@ export class EditionService {
     try {
       // Fetch the existing edition
       let existingEdition = await this.getEditionById(id);
-      // Check if groupId and parentId are being updated
-      // Both groupId and parentId are being updated
-      // if (groupId !== undefined && parentId !== undefined) {
-      //   // Fetch the new parent edition
-      //   const newParentEdition = await this.EditionModel.findById(parentId);
-      //   // Ensure the new parent and the new groupId have the same groupId
-      //   if (newParentEdition.groupId.toString() !== groupId) {
-      //     throw new BadRequestException(
-      //       'New parent and new groupId must have the same groupId',
-      //     );
-      //   }
-      // } else if (groupId !== undefined) {
-      //   // Only groupId is being updated
-      //   // Ensure the existing parent has the same groupId
-      //   if (existingEdition.parentId) {
-      //     const existingParentEdition = await this.EditionModel.findById(
-      //       existingEdition.parentId,
-      //     );
-      //     if (
-      //       !existingParentEdition ||
-      //       existingParentEdition.groupId.toString() !== groupId
-      //     ) {
-      //       throw new BadRequestException(
-      //         'Existing parent must have the same groupId',
-      //       );
-      //     }
-      //   }
-      // } else if (parentId !== undefined) {
-      //   // Only parentId is being updated
-      //   // Ensure the groupId remains the same
-      //   const newParentEdition = await this.EditionModel.findById(parentId);
-
-      //   if (
-      //     existingEdition.groupId.toString() !==
-      //     newParentEdition.groupId.toString()
-      //   ) {
-      //     throw new BadRequestException(
-      //       'If parentId is being updated, groupId must remain the same',
-      //     );
-      //   }
-      // }
 
       const updatedFields = {
         groupId: groupId || existingEdition.groupId,
