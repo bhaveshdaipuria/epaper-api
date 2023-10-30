@@ -33,7 +33,7 @@ export class createEditionDto {
   @IsString()
   slug: string;
 
-  @IsNotEmpty()
+  @IsOptional()
   @IsString()
   publishingTime: string;
 }
@@ -58,6 +58,10 @@ export class createPublishedEditionDto {
   @IsNotEmpty()
   @IsString()
   UUID: string;
+
+  @IsOptional()
+  @IsString()
+  publishingTime: string;
 }
 
 export class updateEditionDto {
@@ -102,4 +106,8 @@ export class updatePublishedEditionDto {
   @IsOptional()
   @IsString()
   slug: string;
+
+  @IsOptional()
+  @IsString()
+  publishingTime: string;
 }
