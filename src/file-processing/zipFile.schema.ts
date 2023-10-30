@@ -34,6 +34,6 @@ export class ZipFile {
   editionCode: string;
 
   @Prop({ required: true })
-  editionGroupCode: string;
+  groupCode: string;
 }
 export const ZipFileSchema = SchemaFactory.createForClass(ZipFile);
