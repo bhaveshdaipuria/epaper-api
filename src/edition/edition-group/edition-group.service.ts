@@ -55,9 +55,7 @@ export class EditionGroupService {
   }
   async getEditionGroupById(groupdId): Promise<EditionGroupDocument> {
     try {
-      const group = await this.EditionGroupModel.findById(groupdId).select(
-        '-_id -createdAt -updatedAt -__v',
-      );
+      const group = await this.EditionGroupModel.findById(groupdId);
       this.logger.log(`Edition Group with id : ${groupdId} fetched`);
       return group;
     } catch (error) {

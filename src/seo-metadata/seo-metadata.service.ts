@@ -85,9 +85,7 @@ export class SeoMetadataService {
     seoMetadataData: SeoMetadataDto,
     userId: string,
   ): Promise<SeoMetadata> {
-    const existSeoMetaData = await this.seoMetadataModel
-      .findById(id)
-      .select('-_id -createdAt -updatedAt -__v');
+    const existSeoMetaData = await this.seoMetadataModel.findById(id);
 
     const updatedSeoMetaData = await this.seoMetadataModel.findByIdAndUpdate(
       id,
