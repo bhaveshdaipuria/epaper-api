@@ -245,7 +245,8 @@ export class PublishedEditionService {
     publishedEditionDto: createPublishedEditionDto,
     userId: string,
   ) {
-    const { editionId, noOfPages, publishedDate, UUID } = publishedEditionDto;
+    const { editionId, noOfPages, publishedDate, UUID, publishingTime } =
+      publishedEditionDto;
     try {
       console.log('published date chosen is ', publishedDate);
 
@@ -277,6 +278,7 @@ export class PublishedEditionService {
             noOfPages,
             name: editionPublished.name,
             publishedDate,
+            publishingTime,
             uuid: UUID,
           },
           userId,
@@ -297,7 +299,7 @@ export class PublishedEditionService {
           const id = Edition.parentId.toString();
           parentEdition = await this.EditionService.getEditionById(id);
         }
-        console.log("publishedEdition 1 ")
+
         const zipPath = renameZipFile(
           uuid,
           Edition.code.toString(),
@@ -319,8 +321,6 @@ export class PublishedEditionService {
         });
         const zipFile = await newZipFile.save();
 
-        console.log("publishedEdition 2")
-
         const pdfFilePaths = await extractZipAndSavePdfs(
           zipFile,
           Edition.code.toString(),
@@ -334,8 +334,6 @@ export class PublishedEditionService {
           pageCheck = false;
         }
 
-        console.log("publishedEdition 3 ")
-
         const newPublishedEdition = new this.PublishedEditionModel({
           editionId,
           groupId: Edition.groupId,
@@ -343,11 +341,11 @@ export class PublishedEditionService {
           name: `${Edition.name}_${month}_${day}_${year}`,
           noOfPages,
           publishedDate,
+          publishingTime,
           slug: Edition.slug,
           createdBy: userId,
         });
         const publishedEdition = await newPublishedEdition.save();
-        console.log("publishedEdition 4")
 
         const pageIds = await this.PageService.createMultiplePages(
           publishedEdition.id,
@@ -360,7 +358,6 @@ export class PublishedEditionService {
           Edition.groupCode.toString(),
           dateObj,
         );
-        console.log("publishedEdition 5")
 
         // Audit Trail
         // await this.AuditTrailService.checkAndUpdateField(
@@ -398,6 +395,7 @@ export class PublishedEditionService {
         noOfPages,
         name,
         publishedDate, //date object
+        publishingTime,
         slug,
         uuid,
       } = editionDto;
@@ -482,6 +480,9 @@ export class PublishedEditionService {
         name: name ? name : publishedEdition.name,
         noOfPages: noOfPages ? noOfPages : publishedEdition.noOfPages,
         publishedDate: dateObj,
+        publishingTime: publishingTime
+          ? publishingTime
+          : publishedEdition.publishingTime,
         slug: slug ? slug : publishedEdition.slug,
       };
 
