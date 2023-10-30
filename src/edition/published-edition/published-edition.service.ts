@@ -375,15 +375,6 @@ export class PublishedEditionService {
           createdBy: userId,
         };
 
-        // Audit Trail
-        await this.AuditTrailService.checkAndUpdateField(
-          'Create',
-          'PublishedEdition',
-          userId,
-          undefined,
-          newpublishedEditionDto,
-        );
-
         return publishedEdition;
       }
     } catch (error) {
@@ -493,24 +484,11 @@ export class PublishedEditionService {
         slug: slug ? slug : publishedEdition.slug,
       };
 
-      // Audit Trail
-      await this.AuditTrailService.checkAndUpdateField(
-        'Update',
-        'PublishedEdition',
-        userId,
-        publishedEdition,
-        publishedEditionFields,
-      );
-
       publishedEdition = await this.PublishedEditionModel.findOneAndUpdate(
         { _id: id },
         { $set: publishedEditionFields },
         { new: true, upsert: true, setDefaultsOnInsert: true },
       );
-
-      /********************************************************************************************** */
-
-      /********************************************************************************************** */
 
       this.logger.log(`Published Edition with id : ${id} updated`);
       return {
@@ -537,14 +515,6 @@ export class PublishedEditionService {
       const existPublishedEdition = await this.getPublishedEditionById(id);
       this.PageService.deletePages(id).then(async (res) => {
         await this.PublishedEditionModel.findByIdAndRemove(id);
-
-        // Audit Trail
-        await this.AuditTrailService.checkAndUpdateField(
-          'Delete',
-          'PublishedEdition',
-          userId,
-          existPublishedEdition,
-        );
       });
 
       return 'Published edition deleted successfully';
@@ -561,29 +531,7 @@ export class PublishedEditionService {
       );
     }
   }
-  // async auditTrailHelper(
-  //   action: string,
-  //   objectType: string,
-  //   changes: any[],
-  //   userId: string,
-  // ) {
-  //   try {
-  //     const auditTrailDto: AuditTrailDto = {
-  //       action,
-  //       objectType,
-  //       changes,
-  //       createdBy: {
-  //         isSystem: false,
-  //         userId,
-  //       },
-  //     };
 
-  //     await this.AuditTrailService.createAuditTrail(auditTrailDto);
-  //   } catch (error) {
-  //     // Handle errors related to audit trail creation
-  //     this.logger.error(`Error while creating audit trail: ${error.message}`);
-  //   }
-  // }
   async uploadComplete(totalChunks, uuid) {
     try {
       let chunkFolder = process.env.SSH_SERVER_CHUNK_PATH + uuid;
