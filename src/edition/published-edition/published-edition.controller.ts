@@ -75,23 +75,8 @@ export class PublishedEditionController {
     );
   }
   /************************************UPDATE REQUESTS*************************************************/
-
-  @Roles()
-  @Put(':id')
-  @UseInterceptors(
-    FileInterceptor('pages', {
-      storage: diskStorage({
-        destination: function (req, file, cb) {
-          cb(null, `./${process.env.E_PAPER_ZIP_HOME}`);
-        },
-        filename: (req, file, cb) => {
-          cb(null, `${file.originalname}`);
-        },
-      }),
-    }),
-  )
+  @Put()
   updatePublishedEdtions(
-    @UploadedFile() file: Express.Multer.File | null,
     @Body() publishedEdition: any,
     @Param('id') id: string,
     @GetCurrentUser() user: any,

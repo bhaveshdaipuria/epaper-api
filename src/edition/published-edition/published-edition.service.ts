@@ -398,7 +398,7 @@ export class PublishedEditionService {
         publishedDate, //date object
         publishingTime,
         slug,
-        uuid,
+        uuid
       } = editionDto;
 
       let pageCheck = true;
@@ -422,6 +422,7 @@ export class PublishedEditionService {
         : new Date(publishedEdition.publishedDate);
       const { day, month, year } = getDate(dateObj);
 
+      if(uuid){
       const zipPath = renameZipFile(
         uuid,
         Edition.code.toString(),
@@ -472,6 +473,7 @@ export class PublishedEditionService {
         Edition.groupCode.toString(),
         dateObj,
       );
+      }
 
       const publishedEditionFields = {
         editionId: publishedEdition.editionId,
