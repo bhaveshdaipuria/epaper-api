@@ -142,6 +142,7 @@ export class PageService {
     parentType: string,
     editionId: string,
     editionCode: string,
+    editionName: string,
     groupId: string,
     groupCode: string,
     publishedDate: Date,
@@ -154,6 +155,7 @@ export class PageService {
             name: page.name,
             editionId,
             editionCode,
+            editionName,
             groupId,
             groupCode,
             pageNumber: page.pageNo,
@@ -197,6 +199,7 @@ export class PageService {
       groupCode,
       editionId,
       editionCode,
+      editionName
     } = page;
     try {
       const date = new Date(publishedDate);
@@ -219,6 +222,7 @@ export class PageService {
         status: 'unprocessed',
         editionId,
         editionCode,
+        editionName,
         groupId,
         groupCode,
       });
@@ -303,6 +307,7 @@ export class PageService {
     parentType: string,
     editionId: string,
     editionCode: string,
+    editionName: string,
     groupId: string,
     groupCode: string,
     publishedDate: Date,
@@ -322,6 +327,7 @@ export class PageService {
           name: page.name,
           editionId,
           editionCode,
+          editionName,
           groupId,
           groupCode,
           pageNumber: page.pageNo,

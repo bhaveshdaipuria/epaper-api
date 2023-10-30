@@ -45,6 +45,8 @@ export class createPageDto{
 
     @IsOptional()
     editionCode? : string;
+    @IsOptional()
+    editionName? : string;
 
     @IsOptional()
     magazineId? : String;
