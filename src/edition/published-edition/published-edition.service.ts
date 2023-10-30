@@ -317,7 +317,9 @@ export class PublishedEditionService {
           editionId: editionId,
           editionGroupId: Edition.groupId.toString(),
           editionCode: Edition.code.toString(),
-          editionGroupCode: Edition.groupCode.toString(),
+          editionName: Edition.name.toString(),
+          groupCode: Edition.groupCode.toString(),
+          groupName: Edition.groupName.toString(),
         });
         const zipFile = await newZipFile.save();
 
@@ -437,7 +439,9 @@ export class PublishedEditionService {
         editionId: Edition.id,
         editionGroupId: Edition.groupId.toString(),
         editionCode: Edition.code.toString(),
-        editionGroupCode: Edition.groupCode.toString(),
+        editionName: Edition.name.toString(),
+        groupCode: Edition.groupCode.toString(),
+        groupName: Edition.groupName.toString(),
       });
       const zipFile = await newZipFile.save();
 

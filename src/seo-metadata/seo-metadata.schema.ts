@@ -16,6 +16,9 @@ export class SeoMetadata {
   editionCode: String;
 
   @Prop()
+  editionName: String;
+
+  @Prop()
   type: String;
 
   @Prop()

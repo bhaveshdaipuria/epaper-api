@@ -14,6 +14,9 @@ export class PublishedEdition {
   @Prop({ type: String })
   editionName: String;
 
+  @Prop({ type: String })
+  groupName: String;
+
   @Prop({ type: String, required: true })
   name: String;
 
