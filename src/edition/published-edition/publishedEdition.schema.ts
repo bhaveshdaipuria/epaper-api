@@ -19,12 +19,16 @@ export class PublishedEdition {
 
   @Prop({ type: String, required: true })
   noOfPages: Number;
+  
+  @Prop({type : Number, required:true})
+  processedPages : Number;
 
   @Prop({ type: Date, required: true })
   publishedDate: Date;
 
-  @Prop({type : Number, required:true})
-  processedPages : Number;
+  @Prop({type : String})
+  publishingTime : String;
+
 
   @Prop({ type: String, required: true })
   slug: String;
