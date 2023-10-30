@@ -23,8 +23,8 @@ export class PublishedEdition {
   @Prop({ type: Date, required: true })
   publishedDate: Date;
 
-  @Prop({ type: String })
-  publishingTime: String;
+  @Prop({type : Number, required:true})
+  processedPages : Number;
 
   @Prop({ type: String, required: true })
   slug: String;

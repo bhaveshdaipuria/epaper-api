@@ -340,6 +340,7 @@ export class PublishedEditionService {
           editionName: Edition.name,
           name: `${Edition.name}_${month}_${day}_${year}`,
           noOfPages,
+          processedPages: pdfFilePaths.length,
           publishedDate,
           publishingTime,
           slug: Edition.slug,
