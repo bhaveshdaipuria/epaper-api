@@ -204,7 +204,8 @@ export class EditionService {
     editionDto: createEditionDto,
     userId: string,
   ): Promise<Edition> {
-    const { groupId, name, parentId, noOfPages, code, slug } = editionDto;
+    const { groupId, name, parentId, noOfPages, code, slug, publishingTime } =
+      editionDto;
     try {
       //fetch edition group
       const editionGroup =
@@ -224,6 +225,7 @@ export class EditionService {
         noOfPages,
         code,
         slug,
+        publishingTime,
         createdBy: userId,
       };
 
@@ -264,7 +266,8 @@ export class EditionService {
     editionDto: updateEditionDto,
     userId: string,
   ) {
-    const { groupId, name, parentId, noOfPages, slug } = editionDto;
+    const { groupId, name, parentId, noOfPages, slug, publishingTime } =
+      editionDto;
     try {
       // Fetch the existing edition
       let existingEdition = await this.getEditionById(id);
@@ -281,6 +284,7 @@ export class EditionService {
         //   : existingEdition.parentName,
         noOfPages: noOfPages || existingEdition.noOfPages,
         slug: slug || existingEdition.slug,
+        publishingTime: publishingTime || existingEdition.publishingTime,
       };
 
       const updatedEdition = await this.EditionModel.findOneAndUpdate(
