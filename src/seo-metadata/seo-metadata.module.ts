@@ -3,14 +3,16 @@ import { SeoMetadataController } from './seo-metadata.controller';
 import { SeoMetadataService } from './seo-metadata.service';
 import { MongooseModule } from '@nestjs/mongoose';
 import { SeoMetadataSchema } from 'src/seo-metadata/seo-metadata.schema';
+import { AuditTrailModule } from 'src/audit-trail/audit-trail.module';
 
 @Module({
-  imports:[
+  imports: [
     MongooseModule.forFeature([
-      {name : 'SeoMetadata', schema : SeoMetadataSchema}
+      { name: 'SeoMetadata', schema: SeoMetadataSchema },
     ]),
+    AuditTrailModule,
   ],
   controllers: [SeoMetadataController],
-  providers: [SeoMetadataService]
+  providers: [SeoMetadataService],
 })
 export class SeoMetadataModule {}
