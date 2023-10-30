@@ -49,9 +49,18 @@ export class APIFeatures {
       const reguex: string = this.queryString.reguex || 'yes';
       const date: string = this.queryString.date || 'false';
 
-      if (this.queryString.search && date === 'true') {
+      if (this.queryString.search && date !== 'false') {
+        const start = new Date(date);
+        start.setHours(0, 0, 0, 0);
+        const end = new Date(date);
+        end.setHours(23, 59, 59, 999);
+
         this.query = this.query.find({
-          [searchField]: new Date(searchInput),
+          [searchField]: searchInput,
+          publishedDate: {
+            $gte: start,
+            $lt: end,
+          },
         });
       } else if (this.queryString.search && reguex === 'yes') {
         this.query = this.query.find({
@@ -77,6 +86,19 @@ export class APIFeatures {
 
         this.query = this.query.find({ [searchField]: { $in: includesArr } });
       }
+    } else if (this.queryString.date) {
+      const date = this.queryString.date;
+      const start = new Date(date);
+      start.setHours(0, 0, 0, 0);
+      const end = new Date(date);
+      end.setHours(23, 59, 59, 999);
+
+      this.query = this.query.find({
+        publishedDate: {
+          $gte: start,
+          $lt: end,
+        },
+      });
     }
 
     return this;

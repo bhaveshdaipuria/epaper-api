@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AuditTrailController } from './audit-trail.controller';
 import { AuditTrailService } from './audit-trail.service';
-import { AuditTrailSchema } from 'src/schemas/audit-trail.schema';
+import { AuditTrailSchema } from 'src/audit-trail/audit-trail.schema';
 import { MongooseModule } from '@nestjs/mongoose';
 
 @Module({

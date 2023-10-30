@@ -1,14 +1,25 @@
 const fs = require('fs');
 const AdmZip = require('adm-zip');
 let path = require('path');
+import { exec } from 'child_process';
 
 
 /*********************************HELPERS*********************************************************************** */
 
 
 export const ensureDirectoryPath = (directory: string) => {
-  if (!fs.existsSync(directory)) fs.mkdirSync(directory, { recursive: true });
+  try {
+    if (!fs.existsSync(directory)) {
+      fs.mkdirSync(directory, { recursive: true });
+    }
+  } catch (error) {
+    console.error(`Error creating directory: ${directory}`, error);
+    throw error;
+  }
 };
+
+
+
 
 export const getDate = (date: Date) => {
   let month = convertToTwoDigits(date.getUTCMonth() + 1) ; //months from 1-12
@@ -19,22 +30,24 @@ export const getDate = (date: Date) => {
 function convertToTwoDigits(number) {
   return number < 10 ? `0${number}` : number.toString();
 }
-function generateFileNameWithTimestamp(prefix = '') {
+export function generateFileNameWithTimestamp(prefix?) {
   const timestamp = new Date().toISOString().replace(/[-T:.Z]/g, '').slice(0, 14).toLowerCase();
+  if(prefix)
   return `${prefix}${timestamp}`;
+  return timestamp
 }
-const getFolderStructure = (date: Date, parent: any, editionCode: any) => {
+const getFolderStructure = (date: Date, parent: string, editionCode: string, groupCode : string) => {
   let month = convertToTwoDigits(date.getUTCMonth() + 1); //months from 1-12
   let day = convertToTwoDigits(date.getUTCDate());
   let year = date.getUTCFullYear();
   let folder, fileName;
 
   if (parent) {
-    folder = `${year}/${month}/${day}/${parent}/${editionCode}`;
-    fileName = `${parent}_${editionCode}`;
+    folder = `${year}/${month}/${day}/${groupCode}/${parent}/${editionCode}`;
+    fileName = `${parent}_${groupCode}_${editionCode}`;
   } else {
-    folder = `${year}/${month}/${day}/${editionCode}`;
-    fileName = `${editionCode}`;
+    folder = `${year}/${month}/${day}/${groupCode}/${editionCode}`;
+    fileName = `${groupCode}_${editionCode}`;
   }
   fileName = generateFileNameWithTimestamp(fileName)
 
@@ -51,9 +64,8 @@ export const renameFilePath = (sourceFilePath, destinationFile) => {
     let dir = path.resolve(__dirname, '../../'); //resolving dirname because dirname points to dist folder
     sourceFilePath = path.join(dir, sourceFilePath);
   }
-
   try {
-    fs.renameSync(sourceFilePath, destinationFile);
+    fs.renameSync(sourceFilePath, destinationFile)
   } catch (error) {
     console.error('Error while renaming file:', error);
   }
@@ -61,14 +73,16 @@ export const renameFilePath = (sourceFilePath, destinationFile) => {
 
 
 
+
 /*********************************UTILS*********************************************************************** */
 export const extractZipAndSavePdfs = async (
   zipFile: any,
   editionCode: string,
+  groupCode : string,
   date: Date,
   parentEdition?: string,
 ): Promise<any> => {
-  let { folder, fileName } = getFolderStructure(date, parentEdition, editionCode);
+  let { folder, fileName } = getFolderStructure(date, parentEdition, editionCode, groupCode);
   ensureDirectoryPath(process.env.SSH_SERVER_PDF_PATH + folder);
   return await extractAdmLocal(zipFile, folder, fileName);
 };
@@ -100,7 +114,7 @@ export const extractAdmLocal = (
 
           //the extracted entry name includes the name of the zip folder e.g. name = zipfolder/filename.pdf
           //so extract the zip folder name from the entry name
-          let extractedEntryName = entry.entryName.split(`/`)[1]
+          let extractedEntryName = entry.entryName.split(`/`)[1] ? entry.entryName.split(`/`)[1] : entry.entryName
           pageNo =convertToTwoDigits(extractedEntryName.split('_')[4]);
           fileName = generateFileNameWithTimestamp(extractedEntryName.split('.pdf')[0]).toLowerCase();
         
@@ -133,9 +147,9 @@ export const extractAdmLocal = (
 };
 
 
-export const renameZipFile = (uuid, editionCode, date, parent) => {
+export const renameZipFile = (uuid, editionCode,groupCode, date, parent) => {
   try {
-    const { folder, fileName } = getFolderStructure(date, parent, editionCode);
+    const { folder, fileName } = getFolderStructure(date, parent, editionCode, groupCode);
     const zipPath = process.env.SSH_SERVER_ZIP_PATH + folder + '/' + uuid + '.zip'; 
     ensureDirectoryPath(process.env.SSH_SERVER_ZIP_PATH + folder);
     const tempZipPath = process.env.SSH_SERVER_TEMP_ZIP_PATH + uuid + '.zip';
@@ -199,37 +213,66 @@ export const buildZipFile = async (uuid) => {
   }
 };
 
+export const deleteFile = (path: string): void => {
+  exec(`rm ${path}`, (error, stdout, stderr) => {
+    if (error) {
+      console.error(`Error deleting file: ${error.message}`);
+      return;
+    }
+    if (stderr) {
+      console.error(`Error deleting file: ${stderr}`);
+      return;
+    }
+    console.log(`File ${path} deleted successfully`);
+  });
+}
+
 
 export const archivePage = (pageFolder, pageName) => {
   try {
 
-    let sourceFolderPath, targetFolderPath;
+    console.log(`Archiving........`)
+    let pdfSourceFolderPath,imageFolderPath, targetFolderPath;
    
-    const imageHome = process.env.SSH_SERVER_PDF_PATH;
+    const pdfHome = process.env.SSH_SERVER_PDF_PATH;
+    const imageHome = process.env.SSH_SERVER_IMAGE_HOME;
     const archiveHome =  process.env.SSH_SERVER_ARCHIVE_PATH;
 
 
 
     if (process.env.NODE_ENV === 'local') {
       let dir = path.resolve(__dirname, '../../'); //resolving dirname because dirname points to dist folder
-      sourceFolderPath = path.join(dir, imageHome, pageFolder);
+      imageFolderPath =  path.join(dir, imageHome, pageFolder)
+      pdfSourceFolderPath = path.join(dir, pdfHome, pageFolder);
       targetFolderPath = path.join(dir, archiveHome, pageFolder);
     }
     else{
-      sourceFolderPath = path.join(__dirname, imageHome, pageFolder);
-      targetFolderPath = path.join(__dirname, archiveHome, pageFolder);
+      imageFolderPath = path.join(imageHome, pageFolder)
+      pdfSourceFolderPath = path.join( pdfHome, pageFolder);
+      targetFolderPath = path.join(archiveHome, pageFolder);
+      
     }
-    ensureDirectoryPath(targetFolderPath);
+      ensureDirectoryPath(targetFolderPath);
 
    
-      const sourceItemPath = path.join(sourceFolderPath, pageName);
-      const targetItemPath = path.join(targetFolderPath, pageName);
+      const sourceItemPath = path.join(pdfSourceFolderPath, pageName+'.pdf');
+      const targetItemPath = path.join(targetFolderPath, pageName+'.pdf');
+      const imagePath = path.join(imageFolderPath, pageName+'.jpg');
+      const thumbnailPath = path.join(imageFolderPath, pageName+'_thumbnail.jpg');
+
+
+      console.log("sourceItemPath: " + sourceItemPath)
+      console.log("targetItemPath: " + targetItemPath)
 
       try {
         fs.renameSync(sourceItemPath, targetItemPath);
+
+        deleteFile(imagePath);
+        deleteFile(thumbnailPath);
+
         console.log(`Moved ${sourceItemPath} to ${targetItemPath}`);
       } catch (moveError) {
-        console.error(`Error moving ${sourceItemPath} to ${targetItemPath}: ${moveError}`);
+        console.error(`Error archiving moving ${sourceItemPath} to ${targetItemPath}: ${moveError}`);
       }
   } catch (error) {
     console.error(`An error occurred: ${error}`);

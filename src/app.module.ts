@@ -1,25 +1,25 @@
 import { Module } from '@nestjs/common';
-import { MongodbModule } from './mongodb.module';
+import { MongodbModule } from './utils/mongodb.module';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { BullModule } from '@nestjs/bull';
 import { ScheduleModule } from '@nestjs/schedule';
-import { ServeStaticModule } from '@nestjs/serve-static';
-import { join } from 'path';
 
 
 import { AtGuard } from './auth/common/guards';
 
 
 import { RolesGuard } from './auth/common/guards/roles.guard';
-import { EditionGroupModule } from './edition-group/edition-group.module';
+import { EditionGroupModule } from './edition/edition-group/edition-group.module';
 import { PageModule } from './page/page.module';
-import { EditionModule } from './edition/edition.module';
-import { MagazineModule } from './magazine/magazine.module';
-import { UserModule } from './user/user.module';
-import { AuthModule } from './auth/auth.module';
-import { SchedulerModule } from './pdf-to-image/pdf-to-image.module';
+import { EditionModule } from './edition/edition/edition.module';
+import { MagazineModule } from './magazine/magazine/magazine.module';
+import { UserModule } from './auth/user.module';
+import { SchedulerModule } from './file-processing/file-processing.module';
 import { AuditTrailModule } from './audit-trail/audit-trail.module';
+import { SeoMetadataModule } from './seo-metadata/seo-metadata.module';
+import { PublishedEditionModule } from './edition/published-edition/published-edition.module';
+
 
 
 @Module({
@@ -27,14 +27,17 @@ import { AuditTrailModule } from './audit-trail/audit-trail.module';
     ScheduleModule.forRoot(),
     MongodbModule,
     EditionModule,
+    PublishedEditionModule,
     MagazineModule,
     UserModule,
-    AuthModule,
     EditionGroupModule,
     PageModule,
     ScheduleModule,
     SchedulerModule,
-    AuditTrailModule
+    AuditTrailModule,
+    SeoMetadataModule
+
+
   ],
   controllers: [],
   providers: [

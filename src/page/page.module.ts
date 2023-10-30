@@ -2,17 +2,30 @@ import { Module } from '@nestjs/common';
 import { PageController } from './page.controller';
 import { PageService } from './page.service';
 import { MongooseModule } from '@nestjs/mongoose';
-import { PageSchema } from 'src/schemas/page.schema';
-import { SchedulerModule } from 'src/pdf-to-image/pdf-to-image.module';
+import { PageSchema } from 'src/page/page.schema';
+import { SchedulerModule } from 'src/file-processing/file-processing.module';
+import { BullModule } from '@nestjs/bull';
+import { PdfConversionProcessor } from 'src/file-processing/file-processing.processor';
+import { ClipSchema } from 'src/page/clip.schema';
 
 @Module({
   imports:[
     MongooseModule.forFeature([
-      {name : 'Page', schema : PageSchema}
+      {name : 'Page', schema : PageSchema},
+      {name : 'Clip', schema : ClipSchema}
     ]),
+    BullModule.forRoot({
+      redis: {
+        host: process.env.SSH_SERVER,
+        port: 6379
+      }
+    }),
+    BullModule.registerQueue({
+      name : 'pdf-to-image',
+    })
   ],
   controllers: [PageController],
-  providers: [PageService],
+  providers: [PageService, PdfConversionProcessor],
   exports:[PageService]
 })
 export class PageModule {}

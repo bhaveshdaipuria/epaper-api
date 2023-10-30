@@ -8,25 +8,30 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { Page, PageDocument } from 'src/schemas/page.schema';
-import { createPageDto } from './page.dto';
+import { Page, PageDocument } from 'src/page/page.schema';
+import { createClipDto, createPageDto } from './page.dto';
 
 import { APIFeatures } from 'src/utils/apiFeatures';
-import {ensureDirectoryPath, archivePage} from 'src/utils/fileProcessing'
-
-
-var fs = require('fs');
-
-
-
-
+import {
+  ensureDirectoryPath,
+  archivePage,
+  deleteFile, generateFileNameWithTimestamp,
+} from 'src/utils/fileProcessing';
+import { InjectQueue } from '@nestjs/bull';
+import { Queue } from 'bull';
+import { exec } from 'child_process';
+import { Clip, ClipType } from 'src/page/clip.schema';
+import { endOfDay, startOfDay } from 'date-fns';
 
 @Injectable()
 export class PageService {
   private readonly logger = new Logger(PageService.name);
 
   constructor(
-    @InjectModel('Page') private PageModel: Model<Page>
+    @InjectModel('Page') private PageModel: Model<Page>,
+    @InjectModel('Clip') private ClipModel: Model<Clip>,
+    @InjectQueue('pdf-to-image') private queue : Queue
+    
   ) {}
 
   async getPages(query: any): Promise<any> {
@@ -50,11 +55,58 @@ export class PageService {
       );
     }
   }
-  async getUnprocessedPages() :Promise<PageDocument[]>{
+
+  async getPagesBySlug(
+    date: string,
+    slug: string,
+    pageNumber: string,
+  ): Promise<any> {
+    const page = Number(pageNumber);
     try {
-      const pages = await this.PageModel.find({status :'unprocessed'})
-      this.logger.log(`${pages.length} unprocessed pages fetched`)
-      return pages
+      const pagesBySlug = await this.PageModel.aggregate([
+        {
+          $lookup: {
+            from: 'editions',
+            localField: 'editionId',
+            foreignField: '_id',
+            as: 'edition',
+          },
+        },
+        {
+          $unwind: {
+            path: '$edition',
+          },
+        },
+        {
+          $match: {
+            'edition.slug': slug,
+            publishedDate: {
+              $gte: startOfDay(new Date(date)),
+              $lt: endOfDay(new Date(date)),
+            },
+            pageNumber: page,
+          },
+        },
+        {
+          $project: {
+            edition: 0,
+          },
+        },
+      ]);
+
+      return { data: pagesBySlug[0] };
+    } catch (error) {
+      throw new InternalServerErrorException(
+        `Error while fetching : ${error.message}`,
+      );
+    }
+  }
+
+  async getUnprocessedPages(): Promise<PageDocument[]> {
+    try {
+      const pages = await this.PageModel.find({ status: 'unprocessed' });
+      this.logger.log(`${pages.length} unprocessed pages fetched`);
+      return pages;
     } catch (error) {
       throw new InternalServerErrorException(
         `Error while fetching pages: ${error.message}`,
@@ -84,35 +136,38 @@ export class PageService {
 
   async createMultiplePages(
     publishedEditionId,
-    pages: [{name : string,folderPath:string, pdfFile : string, pageNo:string}],
+    pages: [
+      { name: string; folderPath: string; pdfFile: string; pageNo: string },
+    ],
     parentType: string,
     editionId: string,
-    editionCode : string, 
-    groupId : string,
-    groupCode : string,
+    editionCode: string,
+    editionName: string,
+    groupId: string,
+    groupCode: string,
     publishedDate: Date,
   ) {
-
     try {
       return Promise.all(
         pages.map(async (page) => {
           const pageDto = {
             parentType: parentType,
-            name : page.name,
+            name: page.name,
             editionId,
             editionCode,
+            editionName,
             groupId,
             groupCode,
             pageNumber: page.pageNo,
             category: 'unknown',
             isJacket: false,
             publishedDate: publishedDate,
-            pdfFile : page.pdfFile,
-            imageFile : null,
-            folderPath : page.folderPath
+            pdfFile: page.pdfFile,
+            imageFile: null,
+            folderPath: page.folderPath,
           };
 
-          const pageId = await this.createPage(publishedEditionId,pageDto);
+          const pageId = await this.createPage(publishedEditionId, pageDto);
           return pageId;
         }),
       );
@@ -130,7 +185,6 @@ export class PageService {
     }
   }
 
-
   async createPage(publishedEditionId, page: createPageDto) {
     const {
       name,
@@ -144,18 +198,18 @@ export class PageService {
       groupId,
       groupCode,
       editionId,
-      editionCode
+      editionCode,
+      editionName
     } = page;
     try {
-      
       const date = new Date(publishedDate);
       const currentImage = {
-        image : null,
-        thumbnail : null,
-        pdf : pdfFile
-      }
+        image: null,
+        thumbnail: null,
+        pdf: pdfFile,
+      };
       const newPage = new this.PageModel({
-        publishedEditionId : publishedEditionId,
+        publishedEditionId: publishedEditionId,
         name,
         parentType,
         pageNumber,
@@ -164,16 +218,21 @@ export class PageService {
         publishedDate: date,
         folderPath,
         currentImage,
-        history : [],
+        history: [],
         status: 'unprocessed',
         editionId,
         editionCode,
+        editionName,
         groupId,
-        groupCode
+        groupCode,
       });
 
       const page = await newPage.save();
       this.logger.log(`Page with id ${page.id} created`);
+
+      //Add page to the queue to process
+      await this.processPage(page);
+
       return page.id;
     } catch (error) {
       if (
@@ -189,10 +248,10 @@ export class PageService {
     }
   }
 
-  async updatePage(page,{pageId, name, pdfFile, publishedDate}){
-    try{
-      archivePage(page.folderPath,page.name+'.pdf')
-
+  async archivePage(page, { pageId, name, pdfFile, publishedDate }) {
+    try {
+      //In file processing utils
+      archivePage(page.folderPath, page.name);
       const newPage = await this.PageModel.findOneAndUpdate(
         { _id: pageId },
         {
@@ -207,68 +266,221 @@ export class PageService {
           },
           $push: { history: page.currentImage },
         },
-        { new: true }
+        { new: true },
       );
-      return newPage
-    }catch(error){
+      return newPage;
+    } catch (error) {
       throw new InternalServerErrorException(
         `Error while updating page: ${error.message}`,
       );
     }
-
   }
 
-
+  async pageProcessed(pageId, image, thumbnail) {
+    try {
+      const page = await this.getPageById(pageId);
+      const newPage = await this.PageModel.findOneAndUpdate(
+        { _id: pageId },
+        {
+          $set: {
+            status: 'processed',
+            currentImage: {
+              image: image,
+              thumbnail: thumbnail,
+              pdf: page.currentImage.pdf,
+            },
+          },
+        },
+        { new: true },
+      );
+      return newPage;
+    } catch (error) {
+      this.logger.log(`error in page serice : ${error}`);
+    }
+  }
 
   updateMultiplePages(
     publishedEditionId,
-    pages: [{name : string,folderPath:string, pdfFile : string, pageNo:string}],
+    pages: [
+      { name: string; folderPath: string; pdfFile: string; pageNo: string },
+    ],
     parentType: string,
     editionId: string,
-    editionCode : string, 
-    groupId : string,
-    groupCode : string,
+    editionCode: string,
+    editionName: string,
+    groupId: string,
+    groupCode: string,
     publishedDate: Date,
-  ){
-
+  ) {
     /**for every page check if it exists, if not create else update */
-    pages.map(async(page)=>{
+    pages.map(async (page) => {
       const pageCheck = await this.PageModel.findOne({
-        pageNumber: page.pageNo, 
-        editionId: editionId,      
+        pageNumber: page.pageNo,
+        editionId: editionId,
       });
-      if(!pageCheck){
+      if (!pageCheck) {
+        console.log(
+          `This page does not exist for published edition ${editionId}`,
+        );
         const pageDto = {
           parentType: parentType,
-          name : page.name,
+          name: page.name,
           editionId,
           editionCode,
+          editionName,
           groupId,
           groupCode,
           pageNumber: page.pageNo,
           category: 'unknown',
           isJacket: false,
           publishedDate: publishedDate,
-          pdfFile : page.pdfFile,
-          imageFile : null,
-          folderPath : page.folderPath
+          pdfFile: page.pdfFile,
+          imageFile: null,
+          folderPath: page.folderPath,
         };
 
         await this.createPage(publishedEditionId, pageDto);
-      }
-      else{
+      } else {
+        console.log(`This page exists for published edition ${editionId}`);
         const updatePageDto = {
-          pageId : pageCheck.id,
-          name : page.name, 
-          pdfFile : page.pdfFile,
-          publishedDate
+          pageId: pageCheck.id,
+          name: page.name,
+          pdfFile: page.pdfFile,
+          publishedDate,
         };
+        await this.archivePage(pageCheck, updatePageDto);
 
-        await this.updatePage(pageCheck,updatePageDto)
+        pageCheck.currentImage.pdf = page.pdfFile;
+        pageCheck.name = page.name;
+        pageCheck.folderPath = page.folderPath;
+        await this.processPage(pageCheck);
       }
-    })
+    });
+  }
+
+  async deletePages(publishedEditionId: string) {
+    try {
+      const pages = await this.PageModel.find({
+        publishedEditionId,
+      });
+
+      for (let page of pages) {
+
+          deleteFile(process.env.SSH_SERVER_IMAGE_PATH+page.currentImage.image.toString());
+          deleteFile(process.env.SSH_SERVER_IMAGE_PATH+page.currentImage.thumbnail.toString());
+      }
+      await this.PageModel.deleteMany({publishedEditionId})
+
+    } catch (error) {
+      this.logger.log(
+        `Error deleting pages for ${publishedEditionId} : ${error}`,
+      );
+    }
+  }
+
+  async processPage(page): Promise<void> {
+    const inputPdfPath =
+      process.env.SSH_SERVER_PDF_PATH + page.currentImage.pdf;
+    const outputImagePath =
+      process.env.SSH_SERVER_IMAGE_PATH + page.folderPath + page.name + '.jpg';
+    const outputImageThumbnailPath =
+      process.env.SSH_SERVER_IMAGE_PATH +
+      page.folderPath +
+      page.name +
+      '_thumbnail.jpg';
+    ensureDirectoryPath(process.env.SSH_SERVER_IMAGE_PATH + page.folderPath);
+    await this.queue.add({
+      inputPdfPath,
+      outputImagePath,
+      outputImageThumbnailPath,
+      page,
+    });
+    this.logger.log(`Added job to the queue for page ID ${page.id}.`); // Log when a job is added
+  }
+
+  isValidYouTubeVideoId(videoId: string): boolean {
+    // Regular expression pattern for a valid YouTube video ID
+    const pattern = /^[a-zA-Z0-9_-]{11}$/;
+    return pattern.test(videoId);
+  }
 
 
+  cropImage(page,x,y,width,height) {
+
+    const inputImagePath = process.env.SSH_SERVER_IMAGE_PATH + page.currentImage.image;
+    const outputClipPath = process.env.SSH_SERVER_CLIP_PATH + page.folderPath;
+    // console.log("inputImagePath: " + inputImagePath)
+    // console.log("outputImagePath: " + outputClipPath)
+    ensureDirectoryPath(outputClipPath)
+
+    const clipName = page.name+generateFileNameWithTimestamp()+'.jpg'
+
+    const command = `convert ${inputImagePath} -crop ${width}x${height}+${x}+${y} ${outputClipPath+clipName}`;
+    exec(command, (error, stdout, stderr) => {
+      if (error) {
+        console.error(`Error: ${error.message}`);
+      }
+      if (stderr) {
+        console.error(`stderr: ${stderr}`);
+      }
+
+      return clipName
+    });
+    return clipName
+  }
+  async createClip(clipDto: createClipDto,userId, images?: string[]){
+    const {
+      pageId,
+      folderPath,
+      type,
+      coordinates,
+      video,
+      link,
+      image
+    } = clipDto
+    try {
+      const page = await this.getPageById(pageId)
+      if(!page) throw new NotFoundException(`Page ${pageId} not found`)
+
+      let clipPath, imageObj;
+
+      //CROP CLIPPING
+      if(type === ClipType.CROPCLIP){
+        clipPath = process.env.NODE_ENV === 'local'? 'test' : folderPath+this.cropImage(page,coordinates.x,coordinates.y,coordinates.width,coordinates.height)
+      }
+      //MARKED CLIPPING
+      else if(type === ClipType.MARKEDCLIP){
+        if(image && images.length ==0) throw new BadRequestException('No images found')
+        else if(image && images.length > 0 ) {
+          imageObj = {
+            path : images,
+            coordinates : image.coordinates,
+            altText : image.altText,
+          }
+        }
+      }
+
+
+      
+
+      const createdClip = new this.ClipModel({
+        pageId,
+        type,
+        path : clipPath,
+        folderPath,
+        coordinates,
+        video,
+        link,
+        images: imageObj,
+        createdBy: userId
+      });
+      return createdClip.save();
+
+    } catch (error) {
+      throw new InternalServerErrorException(
+        `Error while creating new clip  : ${error}`,
+      );
+    }
   }
 
 }
