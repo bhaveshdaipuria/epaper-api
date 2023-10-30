@@ -356,6 +356,15 @@ export class PublishedEditionService {
           dateObj,
         );
 
+        // Audit Trail
+        // await this.AuditTrailService.checkAndUpdateField(
+        //   'Create',
+        //   'PublishedEdition',
+        //   userId,
+        //   undefined,
+        //   newpublishedEditionDto,
+        // );
+
         return {
           data: publishedEdition,
           message: pageCheck
@@ -476,6 +485,15 @@ export class PublishedEditionService {
         { new: true, upsert: true, setDefaultsOnInsert: true },
       );
 
+      // Audit Trail
+      // await this.AuditTrailService.checkAndUpdateField(
+      //   'Update',
+      //   'PublishedEdition',
+      //   userId,
+      //   publishedEdition,
+      //   publishedEditionFields,
+      // );
+
       this.logger.log(`Published Edition with id : ${id} updated`);
       return {
         data: publishedEdition,
@@ -501,6 +519,13 @@ export class PublishedEditionService {
       const existPublishedEdition = await this.getPublishedEditionById(id);
       this.PageService.deletePages(id).then(async (res) => {
         await this.PublishedEditionModel.findByIdAndRemove(id);
+        // Audit Trail
+        // await this.AuditTrailService.checkAndUpdateField(
+        //   'Delete',
+        //   'PublishedEdition',
+        //   userId,
+        //   existPublishedEdition,
+        // );
       });
 
       return 'Published edition deleted successfully';

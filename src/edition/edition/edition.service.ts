@@ -158,9 +158,7 @@ export class EditionService {
 
   async getEditionById(id: string): Promise<EditionDocument> {
     try {
-      const edition = await this.EditionModel.findById(id).select(
-        '-_id -createdAt -updatedAt -__v',
-      );
+      const edition = await this.EditionModel.findById(id);
       if (!edition)
         throw new NotFoundException(`edition with id ${id} does not exist`);
       this.logger.log(`Edition with id ${id} fetched`);
