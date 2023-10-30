@@ -297,7 +297,7 @@ export class PublishedEditionService {
           const id = Edition.parentId.toString();
           parentEdition = await this.EditionService.getEditionById(id);
         }
-
+        console.log("publishedEdition 1 ")
         const zipPath = renameZipFile(
           uuid,
           Edition.code.toString(),
@@ -319,6 +319,8 @@ export class PublishedEditionService {
         });
         const zipFile = await newZipFile.save();
 
+        console.log("publishedEdition 2")
+
         const pdfFilePaths = await extractZipAndSavePdfs(
           zipFile,
           Edition.code.toString(),
@@ -332,6 +334,8 @@ export class PublishedEditionService {
           pageCheck = false;
         }
 
+        console.log("publishedEdition 3 ")
+
         const newPublishedEdition = new this.PublishedEditionModel({
           editionId,
           groupId: Edition.groupId,
@@ -343,6 +347,7 @@ export class PublishedEditionService {
           createdBy: userId,
         });
         const publishedEdition = await newPublishedEdition.save();
+        console.log("publishedEdition 4")
 
         const pageIds = await this.PageService.createMultiplePages(
           publishedEdition.id,
@@ -355,6 +360,7 @@ export class PublishedEditionService {
           Edition.groupCode.toString(),
           dateObj,
         );
+        console.log("publishedEdition 5")
 
         // Audit Trail
         // await this.AuditTrailService.checkAndUpdateField(
