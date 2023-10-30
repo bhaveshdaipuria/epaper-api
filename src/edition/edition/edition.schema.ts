@@ -15,6 +15,9 @@ export class Edition {
   @Prop({ type: String, required: true, unique: true })
   groupCode: String;
 
+  @Prop({ type: String })
+  groupName: String;
+
   @Prop({ required: true })
   name: String;
 

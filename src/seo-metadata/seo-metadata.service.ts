@@ -22,6 +22,9 @@ export class SeoMetadataService {
       editionCode: seoMetadataData.editionCode
         ? seoMetadataData.editionCode
         : null,
+      editionName: seoMetadataData.editionName
+        ? seoMetadataData.editionName
+        : null,
       slug: seoMetadataData.slug ? seoMetadataData.slug : null,
       type: seoMetadataData.type ? seoMetadataData.type : null,
       fullSlug: seoMetadataData.fullSlug ? seoMetadataData.fullSlug : null,
