@@ -11,16 +11,16 @@ import { ZipFileSchema } from 'src/file-processing/zipFile.schema';
 import { AuditTrailModule } from 'src/audit-trail/audit-trail.module';
 
 @Module({
-  imports:[
-     EditionModule,
-     PageModule,
-     AuditTrailModule,
-     MongooseModule.forFeature([
+  imports: [
+    EditionModule,
+    PageModule,
+    AuditTrailModule,
+    MongooseModule.forFeature([
       { name: 'EditionPublished', schema: PublishedEditionSchema },
       { name: 'ZipFile', schema: ZipFileSchema },
     ]),
   ],
   controllers: [PublishedEditionController],
-  providers: [PublishedEditionService]
+  providers: [PublishedEditionService],
 })
 export class PublishedEditionModule {}

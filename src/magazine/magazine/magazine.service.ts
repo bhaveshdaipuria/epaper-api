@@ -10,7 +10,10 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { Magazine, MagazineDocument } from 'src/magazine/magazine/magazine.schema';
+import {
+  Magazine,
+  MagazineDocument,
+} from 'src/magazine/magazine/magazine.schema';
 import {
   MagazinePublished,
   MagazinePublishedDocument,
@@ -43,7 +46,6 @@ export class MagazineService {
     @InjectModel('Magazine') private MagazineModel: Model<Magazine>,
     @InjectModel('MagazinePublished')
     private MagazinePublishedModel: Model<MagazinePublished>,
-
 
     private readonly PageService: PageService,
   ) {}
@@ -137,27 +139,23 @@ export class MagazineService {
     }
   }
 
-  async createMagzine(createMagazineDto: createMagazineDto, userId : string) {
+  async createMagzine(createMagazineDto: createMagazineDto, userId: string) {
     try {
-      const {name, publicationDays, noOfPages, slug } =
-        createMagazineDto;
-
-        
-
+      const { name, publicationDays, noOfPages, slug } = createMagazineDto;
 
       //create a new magazine
       const newMagazine = new this.MagazineModel({
-   
         publicationDays,
         name,
         noOfPages,
         slug,
-        createdBy : userId
+        createdBy: userId,
       });
 
       const Magazine = await newMagazine.save();
 
       this.logger.log(`Magazine with id ${Magazine.id} created`);
+
       return Magazine;
     } catch (error) {
       if (
@@ -173,7 +171,10 @@ export class MagazineService {
     }
   }
 
-  async createPublishedMagazine(magazineDto: createPublishedMagazineDto, userId) {
+  async createPublishedMagazine(
+    magazineDto: createPublishedMagazineDto,
+    userId,
+  ) {
     const { magazineId, name, noOfPages, publishedDate, slug, UUID } =
       magazineDto;
     try {
@@ -196,8 +197,10 @@ export class MagazineService {
         },
       });
 
-      if(publishedMagazine !== null) {
-        console.log(`This magazine has ${publishedMagazine} published for date ${publishedDate}`)
+      if (publishedMagazine !== null) {
+        console.log(
+          `This magazine has ${publishedMagazine} published for date ${publishedDate}`,
+        );
         // return this.updatePublishedMagazine(
         //   editionPublished.id,
         //   {
@@ -208,9 +211,10 @@ export class MagazineService {
         //   },
         //   userId,
         // );
-      }
-      else{
-        console.log(`This magazine has not been published for date ${publishedDate}`)
+      } else {
+        console.log(
+          `This magazine has not been published for date ${publishedDate}`,
+        );
         const uuid = UUID;
         //validate edition Id
 
@@ -221,13 +225,7 @@ export class MagazineService {
         //   new Date(publishedDate),
         //   parentEdition?.name,
         // );
-
-
-
       }
-
-
-      
 
       //     const newPublishedMagazine = new this.MagazinePublishedModel({
       //         magazineId,
@@ -263,10 +261,7 @@ export class MagazineService {
     try {
       let magazine = await this.getMagazineById(id);
 
-
-
       const magazineField = {
-    
         name: name ? name : magazine.name,
         noOfPages: noOfPages ? noOfPages : magazine.noOfPages,
         publicationDays: publicationDays
@@ -346,7 +341,6 @@ export class MagazineService {
 
   async deleteMagazine(id: string) {
     try {
-    
       return await this.MagazineModel.findByIdAndDelete(id);
     } catch (error) {
       if (
