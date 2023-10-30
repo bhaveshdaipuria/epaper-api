@@ -4,14 +4,13 @@ import { type } from 'os';
 
 export type SeoMetadataDocument = HydratedDocument<SeoMetadata>;
 
-
 @Schema({ timestamps: true })
-export class SeoMetadata{
+export class SeoMetadata {
   @Prop({ required: true })
-  name: String
+  name: String;
 
   @Prop()
-  nameHindi: String
+  nameHindi: String;
 
   @Prop()
   editionCode: String;
@@ -29,11 +28,11 @@ export class SeoMetadata{
   status: String;
 
   @Prop({
-    type : {
-        title: String,
-        description: String,
-        keywords: [String]
-    }
+    type: {
+      title: String,
+      description: String,
+      keywords: [String],
+    },
   })
   meta: {
     title: string;
@@ -42,30 +41,30 @@ export class SeoMetadata{
   };
 
   @Prop({
-    type : {
-        title: String,
-        keywords: [String],
-        description: String,
-        image: String,
-        url: String,
-    }
+    type: {
+      title: String,
+      keywords: [String],
+      description: String,
+      image: String,
+      url: String,
+    },
   })
   og: {
-    title: String,
-    keywords: [String],
-    description: String,
-    image: String,
-    url: String,
+    title: String;
+    keywords: [String];
+    description: String;
+    image: String;
+    url: String;
   };
 
   @Prop()
-  redirectTo: String
+  redirectTo: String;
 
   @Prop()
-  redirectCode: String
+  redirectCode: String;
 
   @Prop()
-  canonicalUrl: String
+  canonicalUrl: String;
 
   @Prop({ type: mongooseSchema.Types.ObjectId, ref: 'User' })
   createdBy: mongooseSchema.Types.ObjectId;

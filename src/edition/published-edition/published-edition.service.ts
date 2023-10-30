@@ -327,15 +327,9 @@ export class PublishedEditionService {
           parentEdition?.name,
         );
 
-        console.log('pdfFilePath length: ' + pdfFilePaths.length);
-        console.log('noOfPafes: ' + noOfPages);
-
         if (pdfFilePaths.length != noOfPages) {
-          for (var i = 0; i < pdfFilePaths.length; i++)
-            deleteFile(
-              process.env.SSH_SERVER_PDF_PATH + pdfFilePaths[i].pdfFile,
-            );
-          throw new BadRequestException('Inconsistent Page Count');
+          // throw new BadRequestException("Inconsistent Page Count")
+          pageCheck = false;
         }
 
         const newPublishedEdition = new this.PublishedEditionModel({
@@ -362,20 +356,12 @@ export class PublishedEditionService {
           dateObj,
         );
 
-        // Object for storing the data in Audit Trail according to schema
-
-        const newpublishedEditionDto = {
-          editionId: editionId,
-          groupId: Edition.groupId,
-          editionName: Edition.name,
-          name: `${Edition.name}_${month}_${day}_${year}`,
-          noOfPages: noOfPages,
-          publishedDate: publishedDate,
-          slug: Edition.slug,
-          createdBy: userId,
+        return {
+          data: publishedEdition,
+          message: pageCheck
+            ? 'Edition published successfully'
+            : 'warning : Inconistent page count!',
         };
-
-        return publishedEdition;
       }
     } catch (error) {
       if (
