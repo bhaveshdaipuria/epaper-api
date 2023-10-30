@@ -19,12 +19,14 @@ import {
   updateEditionGroupDto,
 } from './edition-group.dto';
 import { APIFeatures } from 'src/utils/apiFeatures';
+import { AuditTrailService } from 'src/audit-trail/audit-trail.service';
 
 @Injectable()
 export class EditionGroupService {
   private readonly logger = new Logger(EditionGroupService.name);
 
   constructor(
+    private readonly AuditTrailService: AuditTrailService,
     @InjectModel(EditionGroup.name)
     private EditionGroupModel: Model<EditionGroup>,
   ) {}
@@ -45,7 +47,7 @@ export class EditionGroupService {
 
       return { results: doc.length, total, data: doc };
     } catch (error) {
-      this.logger.log(`Error while fetching EditionGroups : ${error}`)
+      this.logger.log(`Error while fetching EditionGroups : ${error}`);
       throw new InternalServerErrorException(
         `Error while fetching EditionGroups : ${error}`,
       );
@@ -87,9 +89,7 @@ export class EditionGroupService {
       );
     }
   }
-  async getEditionGroupByCode(
-    code: string,
-  ): Promise<EditionGroupDocument> {
+  async getEditionGroupByCode(code: string): Promise<EditionGroupDocument> {
     try {
       const group = await this.EditionGroupModel.findOne({
         code: code,
@@ -109,9 +109,10 @@ export class EditionGroupService {
       );
     }
   }
+
   async createEditionGroup(
     CreateEditionGroupDto: CreateEditionGroupDto,
-    userId : string
+    userId: string,
   ): Promise<EditionGroupDocument> {
     const { name, code, slug } = CreateEditionGroupDto;
     try {
@@ -132,14 +133,23 @@ export class EditionGroupService {
       //create a new edition group
       const newGroup = new this.EditionGroupModel({
         name,
-        code : code,
+        code: code,
         slug,
-        createdBy : userId
+        createdBy: userId,
       });
       const editionGroup = await newGroup.save();
 
       this.logger.log(
         `Edition Group successfully created with Id : ${editionGroup.id}`,
+      );
+
+      // Audit Trail
+      await this.AuditTrailService.checkAndUpdateField(
+        'Create',
+        'EditionGroup',
+        userId,
+        undefined,
+        CreateEditionGroupDto,
       );
 
       return editionGroup;
@@ -156,9 +166,11 @@ export class EditionGroupService {
       );
     }
   }
+
   async updateEditionGroup(
     id: string,
     updateEditionGroupDto: updateEditionGroupDto,
+    userId: string,
   ) {
     try {
       const { name, slug, code, editions } = updateEditionGroupDto;
@@ -173,16 +185,25 @@ export class EditionGroupService {
       const editionGroupFields = {
         name: name ? name : editionGroup.name,
         slug: slug ? slug : editionGroup.slug,
-        code: code ? code : editionGroup.code
+        code: code ? code : editionGroup.code,
       };
 
-      editionGroup = await this.EditionGroupModel.findOneAndUpdate(
+      const updatedEditionGroup = await this.EditionGroupModel.findOneAndUpdate(
         { _id: id },
         { $set: editionGroupFields },
         { new: true, upsert: true, setDefaultsOnInsert: true },
       );
 
-      return editionGroup;
+      // Audit Trail
+      await this.AuditTrailService.checkAndUpdateField(
+        'Update',
+        'EditionGroup',
+        userId,
+        editionGroup,
+        editionGroupFields,
+      );
+
+      return updatedEditionGroup;
     } catch (error) {
       if (
         error instanceof ConflictException ||
@@ -196,9 +217,19 @@ export class EditionGroupService {
       );
     }
   }
-  async deleteEditionGroup(id: string) {
+
+  async deleteEditionGroup(id: string, userId: string) {
     try {
       const editionGroup = await this.getEditionGroupById(id);
+
+      // Audit Trail
+      await this.AuditTrailService.checkAndUpdateField(
+        'Delete',
+        'EditionGroup',
+        userId,
+        editionGroup,
+      );
+
       return await this.EditionGroupModel.findByIdAndRemove(id);
     } catch (error) {
       if (
