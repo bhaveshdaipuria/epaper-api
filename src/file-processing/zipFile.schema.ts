@@ -13,9 +13,6 @@ export class ZipFile {
   path: string;
 
   @Prop({ required: true })
-  noOfPages: number;
-
-  @Prop({ required: true })
   createdBy: string;
 
   @Prop({ required: true })
