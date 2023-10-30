@@ -75,7 +75,8 @@ export class PublishedEditionController {
     );
   }
   /************************************UPDATE REQUESTS*************************************************/
-  @Put()
+  @Roles()
+  @Put(':id')
   updatePublishedEdtions(
     @Body() publishedEdition: any,
     @Param('id') id: string,
