@@ -23,7 +23,7 @@ export class PublishedEdition {
   @Prop({ type: Date, required: true })
   publishedDate: Date;
 
-  @Prop({ type: String, required: true })
+  @Prop({ type: String })
   publishingTime: String;
 
   @Prop({ type: String, required: true })
