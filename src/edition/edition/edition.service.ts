@@ -33,6 +33,7 @@ import {
   deleteFile,
 } from 'src/utils/fileProcessing';
 import { AuditTrailService } from 'src/audit-trail/audit-trail.service';
+import { UserService } from 'src/auth/user.service';
 import { AuditTrailDto } from 'src/audit-trail/audit-trail.dto';
 import * as path from 'path';
 import * as fs from 'fs';
@@ -50,6 +51,7 @@ export class EditionService {
     private readonly AuditTrailService: AuditTrailService,
     private readonly EditionGroupService: EditionGroupService,
     private readonly PageService: PageService,
+    private readonly UserService: UserService,
     @InjectModel('Edition') private EditionModel: Model<Edition>,
     @InjectModel('EditionPublished')
     private PublishedEditionModel: Model<PublishedEdition>,
@@ -227,7 +229,10 @@ export class EditionService {
         code,
         slug,
         publishingTime,
-        createdBy: userId,
+        createdBy: {
+          userId,
+          userName: (await this.UserService.getUserbyId(userId)).name,
+        },
       };
 
       //create a new edition/sub edition

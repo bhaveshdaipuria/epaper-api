@@ -20,6 +20,7 @@ import {
 } from './edition-group.dto';
 import { APIFeatures } from 'src/utils/apiFeatures';
 import { AuditTrailService } from 'src/audit-trail/audit-trail.service';
+import { UserService } from 'src/auth/user.service';
 
 @Injectable()
 export class EditionGroupService {
@@ -29,6 +30,7 @@ export class EditionGroupService {
     private readonly AuditTrailService: AuditTrailService,
     @InjectModel(EditionGroup.name)
     private EditionGroupModel: Model<EditionGroup>,
+    private readonly UserService: UserService,
   ) {}
 
   async getEditionGroups(query: any) {
@@ -135,7 +137,10 @@ export class EditionGroupService {
         name,
         code: code,
         slug,
-        createdBy: userId,
+        createdBy: {
+          userId,
+          userName: (await this.UserService.getUserbyId(userId)).name,
+        },
       });
       const editionGroup = await newGroup.save();
 

@@ -49,24 +49,21 @@ export class AuditTrailService {
       // Get all keys of the object
       let existObjKeys = Object.keys(existData['_doc']);
 
+      const ignoredKeys = ['_id'];
+
       // Traverse the object using keys
       existObjKeys.forEach((key) => {
-        // Check the existence of key
-        const hasKey = key in newData;
-
-        if (hasKey) {
-          changes.push({
-            fieldName: key,
-            oldValue: JSON.stringify(existData[key]),
-            newValue: JSON.stringify(newData[key]),
-          });
-        } else if (!hasKey) {
-          changes.push({
-            fieldName: key,
-            oldValue: JSON.stringify(existData[key]),
-            newValue: '',
-          });
+        let changedField = {
+          fieldName: key,
+          oldValue: JSON.stringify(existData[key]),
+          newValue: JSON.stringify(existData[key]),
+        };
+        if (!ignoredKeys.includes(key)) {
+          changedField.newValue = JSON.stringify(newData[key])
+            ? JSON.stringify(newData[key])
+            : JSON.stringify(existData[key]);
         }
+        changes.push(changedField);
       });
     } else if (existData) {
       // Function for creating deletion Array For Audit Trail
