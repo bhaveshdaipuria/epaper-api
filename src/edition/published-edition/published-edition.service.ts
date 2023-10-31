@@ -30,6 +30,7 @@ import * as fs from 'fs';
 import { createPublishedEditionDto } from '../edition/edition.dto';
 import { AuditTrailDto } from 'src/audit-trail/audit-trail.dto';
 import { EditionService } from '../edition/edition.service';
+import { UserService } from 'src/auth/user.service';
 const { pipeline } = require('stream');
 
 @Injectable()
@@ -39,6 +40,7 @@ export class PublishedEditionService {
     private readonly AuditTrailService: AuditTrailService,
     private readonly EditionService: EditionService,
     private readonly PageService: PageService,
+    private readonly UserService: UserService,
     @InjectModel('EditionPublished')
     private PublishedEditionModel: Model<PublishedEdition>,
     @InjectModel('ZipFile') private ZipFileModel: Model<ZipFile>,
@@ -248,6 +250,9 @@ export class PublishedEditionService {
     const { editionId, noOfPages, publishedDate, UUID, publishingTime } =
       publishedEditionDto;
     try {
+      // fetch user
+      const existUser = await this.UserService.getUserbyId(userId);
+
       console.log('published date chosen is ', publishedDate);
 
       //get date object
@@ -312,7 +317,7 @@ export class PublishedEditionService {
         const newZipFile = new this.ZipFileModel({
           name: uuid + '.zip',
           path: zipPath,
-          createdBy: userId,
+          createdBy: { userId, userName: existUser.name },
           status: 'pending',
           editionId: editionId,
           editionGroupId: Edition.groupId.toString(),
@@ -346,7 +351,7 @@ export class PublishedEditionService {
           publishedDate,
           publishingTime,
           slug: Edition.slug,
-          createdBy: userId,
+          createdBy: { userId, userName: existUser.name },
         });
         const publishedEdition = await newPublishedEdition.save();
 
@@ -394,6 +399,9 @@ export class PublishedEditionService {
 
   async updatePublishedEdition(id: string, editionDto: any, userId: string) {
     try {
+      // fetch user
+      const existUser = await this.UserService.getUserbyId(userId);
+
       let {
         noOfPages,
         name,
@@ -436,7 +444,7 @@ export class PublishedEditionService {
       const newZipFile = new this.ZipFileModel({
         name: uuid + '.zip',
         path: zipPath,
-        createdBy: userId,
+        createdBy: { userId, userName: existUser.name },
         status: 'pending',
         editionId: Edition.id,
         editionGroupId: Edition.groupId.toString(),

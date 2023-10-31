@@ -37,6 +37,7 @@ import {
   renameZipFile,
   deleteFile,
 } from 'src/utils/fileProcessing';
+import { UserService } from 'src/auth/user.service';
 
 @Injectable()
 export class MagazineService {
@@ -48,6 +49,7 @@ export class MagazineService {
     private MagazinePublishedModel: Model<MagazinePublished>,
 
     private readonly PageService: PageService,
+    private readonly UserService: UserService,
   ) {}
 
   async getMagazines(query: any): Promise<any> {
@@ -141,6 +143,9 @@ export class MagazineService {
 
   async createMagzine(createMagazineDto: createMagazineDto, userId: string) {
     try {
+      // fetch user
+      const existUser = await this.UserService.getUserbyId(userId);
+
       const { name, publicationDays, noOfPages, slug } = createMagazineDto;
 
       //create a new magazine
@@ -149,7 +154,7 @@ export class MagazineService {
         name,
         noOfPages,
         slug,
-        createdBy: userId,
+        createdBy: { userId, userName: existUser.name },
       });
 
       const Magazine = await newMagazine.save();
