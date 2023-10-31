@@ -308,7 +308,7 @@ export class PublishedEditionService {
         const zipPath = renameZipFile(
           uuid,
           Edition.code.toString(),
-          Edition.groupCode.toString(),
+          Edition.group.code.toString(),
           new Date(publishedDate),
           parentEdition?.name,
         );
@@ -320,18 +320,18 @@ export class PublishedEditionService {
           createdBy: { userId, userName: existUser.name },
           status: 'pending',
           editionId: editionId,
-          editionGroupId: Edition.groupId.toString(),
+          editionGroupId: Edition.group.id.toString(),
           editionCode: Edition.code.toString(),
           editionName: Edition.name.toString(),
-          groupCode: Edition.groupCode.toString(),
-          groupName: Edition.groupName.toString(),
+          groupCode: Edition.group.code.toString(),
+          groupName: Edition.group.name.toString(),
         });
         const zipFile = await newZipFile.save();
 
         const pdfFilePaths = await extractZipAndSavePdfs(
           zipFile,
           Edition.code.toString(),
-          Edition.groupCode.toString(),
+          Edition.group.code.toString(),
           dateObj,
           parentEdition?.name,
         );
@@ -343,7 +343,7 @@ export class PublishedEditionService {
 
         const newPublishedEdition = new this.PublishedEditionModel({
           editionId,
-          groupId: Edition.groupId,
+          groupId: Edition.group.id,
           editionName: Edition.name,
           name: `${Edition.name}_${month}_${day}_${year}`,
           noOfPages,
@@ -361,8 +361,8 @@ export class PublishedEditionService {
           Edition.id,
           Edition.code,
           Edition.name.toString(),
-          Edition.groupId.toString(),
-          Edition.groupCode.toString(),
+          Edition.group.id.toString(),
+          Edition.group.code.toString(),
           dateObj,
         );
 
@@ -434,7 +434,7 @@ export class PublishedEditionService {
       const zipPath = renameZipFile(
         uuid,
         Edition.code.toString(),
-        Edition.groupCode.toString(),
+        Edition.group.code.toString(),
         new Date(publishedDate),
         parentEdition?.name,
       );
@@ -445,11 +445,11 @@ export class PublishedEditionService {
         createdBy: { userId, userName: existUser.name },
         status: 'pending',
         editionId: Edition.id,
-        editionGroupId: Edition.groupId.toString(),
+        editionGroupId: Edition.group.id.toString(),
         editionCode: Edition.code.toString(),
         editionName: Edition.name.toString(),
-        groupCode: Edition.groupCode.toString(),
-        groupName: Edition.groupName.toString(),
+        groupCode: Edition.group.code.toString(),
+        groupName: Edition.group.name.toString(),
       });
       const zipFile = await newZipFile.save();
 
@@ -460,7 +460,7 @@ export class PublishedEditionService {
       const pdfFilePaths = await extractZipAndSavePdfs(
         zipFile,
         Edition.code.toString(),
-        Edition.groupCode.toString(),
+        Edition.group.code.toString(),
         dateObj,
         parentEdition?.name,
       );
@@ -481,8 +481,8 @@ export class PublishedEditionService {
         Edition.id,
         Edition.code,
         Edition.name.toString(),
-        Edition.groupId.toString(),
-        Edition.groupCode.toString(),
+        Edition.group.id.toString(),
+        Edition.group.code.toString(),
         dateObj,
       );
 

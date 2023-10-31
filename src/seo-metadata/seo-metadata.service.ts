@@ -24,12 +24,12 @@ export class SeoMetadataService {
     const newSeoMetaData = {
       name: seoMetadataData.name ? seoMetadataData.name : null,
       nameHindi: seoMetadataData.nameHindi ? seoMetadataData.nameHindi : null,
-      editionObj: {
-        editionCode: seoMetadataData.editionObj.editionCode
-          ? seoMetadataData.editionObj.editionCode
+      edition: {
+        code: seoMetadataData.edition.code
+          ? seoMetadataData.edition.code
           : null,
-        editionName: seoMetadataData.editionObj.editionName
-          ? seoMetadataData.editionObj.editionName
+        name: seoMetadataData.edition.name
+          ? seoMetadataData.edition.name
           : null,
       },
       slug: seoMetadataData.slug ? seoMetadataData.slug : null,

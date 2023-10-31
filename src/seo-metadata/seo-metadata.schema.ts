@@ -14,13 +14,13 @@ export class SeoMetadata {
 
   @Prop({
     type: {
-      editionCode: String,
-      editionName: String,
+      code: String,
+      name: String,
     },
   })
-  editionObj: {
-    editionCode: String;
-    editionName: String;
+  edition: {
+    code: String;
+    name: String;
   };
 
   @Prop()

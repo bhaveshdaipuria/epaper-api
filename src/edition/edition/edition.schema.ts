@@ -5,18 +5,33 @@ export type EditionDocument = HydratedDocument<Edition>;
 
 @Schema({ timestamps: true })
 export class Edition {
+  // @Prop({
+  //   type: mongooseSchema.Types.ObjectId,
+  //   ref: 'EditionGroup',
+  //   required: true,
+  // })
+  // groupId: mongooseSchema.Types.ObjectId;
+
+  // @Prop({ type: String, required: true, unique: true })
+  // groupCode: String;
+
+  // @Prop({ type: String })
+  // groupName: String;
+
   @Prop({
-    type: mongooseSchema.Types.ObjectId,
+    type: {
+      id: mongooseSchema.Types.ObjectId,
+      code: String,
+      name: String,
+    },
     ref: 'EditionGroup',
     required: true,
   })
-  groupId: mongooseSchema.Types.ObjectId;
-
-  @Prop({ type: String, required: true, unique: true })
-  groupCode: String;
-
-  @Prop({ type: String })
-  groupName: String;
+  group: {
+    id: mongooseSchema.Types.ObjectId;
+    code: String;
+    name: String;
+  };
 
   @Prop({ required: true })
   name: String;

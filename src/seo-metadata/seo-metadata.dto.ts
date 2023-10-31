@@ -37,12 +37,12 @@ class OgDto {
   url: string;
 }
 
-class editionObjDto {
+class editionDto {
   @IsString()
-  editionCode: string;
+  code: string;
 
   @IsString()
-  editionName: string;
+  name: string;
 }
 
 export class SeoMetadataDto {
@@ -56,7 +56,7 @@ export class SeoMetadataDto {
 
   @IsOptional()
   @ValidateNested()
-  editionObj: editionObjDto;
+  edition: editionDto;
 
   @IsOptional()
   @IsString()

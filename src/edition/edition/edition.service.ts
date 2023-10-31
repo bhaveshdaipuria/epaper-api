@@ -222,9 +222,11 @@ export class EditionService {
       let parentEdition = parentId ? await this.getEditionById(parentId) : null;
 
       const newEdition = {
-        groupId: groupId,
-        groupCode: editionGroup.code,
-        groupName: editionGroup.name,
+        group: {
+          id: groupId,
+          code: editionGroup.code,
+          name: editionGroup.name,
+        },
         name,
         parentId: parentId ? parentId : null,
         parentName: parentId ? parentEdition.name : null,
@@ -282,13 +284,15 @@ export class EditionService {
       let existingEdition = await this.getEditionById(id);
 
       const updatedFields = {
-        groupId: groupId || existingEdition.groupId,
-        groupCode: groupId
-          ? (await this.EditionGroupService.getEditionGroupById(groupId)).code
-          : existingEdition.groupCode,
-        groupName: groupId
-          ? (await this.EditionGroupService.getEditionGroupById(groupId)).name
-          : existingEdition.groupName,
+        group: {
+          id: groupId || existingEdition.group.id,
+          code: groupId
+            ? (await this.EditionGroupService.getEditionGroupById(groupId)).code
+            : existingEdition.group.code,
+          name: groupId
+            ? (await this.EditionGroupService.getEditionGroupById(groupId)).name
+            : existingEdition.group.name,
+        },
         name: name || existingEdition.name,
         // parentId: parentId || existingEdition.parentId,
         // parentName: parentId
