@@ -1,10 +1,9 @@
-import { Prop, Schema, SchemaFactory ,} from '@nestjs/mongoose';
+import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Schema as mongooseSchema } from 'mongoose';
-
 
 export type ZipFileDocument = HydratedDocument<ZipFile>;
 
-@Schema({timestamps : true})
+@Schema({ timestamps: true })
 export class ZipFile {
   @Prop({ required: true })
   name: string;
@@ -12,8 +11,18 @@ export class ZipFile {
   @Prop({ required: true })
   path: string;
 
-  @Prop({ required: true })
-  createdBy: string;
+  @Prop({
+    type: {
+      userId: mongooseSchema.Types.ObjectId,
+      userName: String,
+    },
+    ref: 'User',
+    required: true,
+  })
+  createdBy: {
+    userId: mongooseSchema.Types.ObjectId;
+    userName: String;
+  };
 
   @Prop({ required: true })
   status: string;
@@ -24,16 +33,22 @@ export class ZipFile {
   @Prop({ required: true, default: Date.now })
   updatedAt: Date;
 
-  @Prop({required: true})
+  @Prop({ required: true })
   editionId: string;
 
-  @Prop({required: true})
+  @Prop({ required: true })
   editionGroupId: string;
 
   @Prop({ required: true })
   editionCode: string;
 
   @Prop({ required: true })
-  editionGroupCode: string;
+  editionName: string;
+
+  @Prop({ required: true })
+  groupCode: string;
+
+  @Prop({ required: true })
+  groupName: string;
 }
 export const ZipFileSchema = SchemaFactory.createForClass(ZipFile);
