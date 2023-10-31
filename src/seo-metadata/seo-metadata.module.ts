@@ -4,6 +4,7 @@ import { SeoMetadataService } from './seo-metadata.service';
 import { MongooseModule } from '@nestjs/mongoose';
 import { SeoMetadataSchema } from 'src/seo-metadata/seo-metadata.schema';
 import { AuditTrailModule } from 'src/audit-trail/audit-trail.module';
+import { UserModule } from 'src/auth/user.module';
 
 @Module({
   imports: [
@@ -11,6 +12,7 @@ import { AuditTrailModule } from 'src/audit-trail/audit-trail.module';
       { name: 'SeoMetadata', schema: SeoMetadataSchema },
     ]),
     AuditTrailModule,
+    UserModule,
   ],
   controllers: [SeoMetadataController],
   providers: [SeoMetadataService],

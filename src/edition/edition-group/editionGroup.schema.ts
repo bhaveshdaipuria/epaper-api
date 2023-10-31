@@ -1,26 +1,33 @@
-import { Prop, Schema, SchemaFactory ,} from '@nestjs/mongoose';
+import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Schema as mongooseSchema } from 'mongoose';
 
 export type EditionGroupDocument = HydratedDocument<EditionGroup>;
 
-@Schema({timestamps: true})
+@Schema({ timestamps: true })
 export class EditionGroup {
+  @Prop({ type: String, required: true })
+  name: String;
 
-  @Prop({type: String, required : true})
-  name : String;
-
-  @Prop({type:String})
-  code : String
-
-  @Prop()
-  publishingTime : String;
+  @Prop({ type: String })
+  code: String;
 
   @Prop()
-  slug : String;
-  
-  @Prop({ type: mongooseSchema.Types.ObjectId, ref: 'User' })
-  createdBy: mongooseSchema.Types.ObjectId;
+  publishingTime: String;
+
+  @Prop()
+  slug: String;
+
+  @Prop({
+    type: {
+      userId: mongooseSchema.Types.ObjectId,
+      userName: String,
+    },
+    ref: 'User',
+  })
+  createdBy: {
+    userId: mongooseSchema.Types.ObjectId;
+    userName: String;
+  };
 }
 
 export const EditionGroupSchema = SchemaFactory.createForClass(EditionGroup);
-
