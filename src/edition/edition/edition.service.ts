@@ -283,6 +283,48 @@ export class EditionService {
       // Fetch the existing edition
       let existingEdition = await this.getEditionById(id);
 
+      // Check if groupId and parentId are being updated
+      // Both groupId and parentId are being updated
+      if (groupId !== undefined && parentId !== undefined) {
+        // Fetch the new parent edition
+        const newParentEdition = await this.EditionModel.findById(parentId);
+        // Ensure the new parent and the new groupId have the same groupId
+        if (newParentEdition.group.id.toString() !== groupId) {
+          throw new BadRequestException(
+            'New parent and new groupId must have the same groupId',
+          );
+        }
+      } else if (groupId !== undefined) {
+        // Only groupId is being updated
+        // Ensure the existing parent has the same groupId
+        if (existingEdition.parentId) {
+          const existingParentEdition = await this.EditionModel.findById(
+            existingEdition.parentId,
+          );
+          if (
+            !existingParentEdition ||
+            existingParentEdition.group.id.toString() !== groupId
+          ) {
+            throw new BadRequestException(
+              'Existing parent must have the same groupId',
+            );
+          }
+        }
+      } else if (parentId !== undefined) {
+        // Only parentId is being updated
+        // Ensure the groupId remains the same
+        const newParentEdition = await this.EditionModel.findById(parentId);
+
+        if (
+          existingEdition.group.id.toString() !==
+          newParentEdition.group.id.toString()
+        ) {
+          throw new BadRequestException(
+            'If parentId is being updated, groupId must remain the same',
+          );
+        }
+      }
+
       const updatedFields = {
         group: {
           id: groupId || existingEdition.group.id,
