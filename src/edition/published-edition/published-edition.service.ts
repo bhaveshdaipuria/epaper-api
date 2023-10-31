@@ -347,6 +347,7 @@ export class PublishedEditionService {
           editionName: Edition.name,
           name: `${Edition.name}_${month}_${day}_${year}`,
           noOfPages,
+          processedPages: pdfFilePaths.length,
           publishedDate,
           publishingTime,
           slug: Edition.slug,
@@ -407,7 +408,7 @@ export class PublishedEditionService {
         publishedDate, //date object
         publishingTime,
         slug,
-        uuid,
+        uuid
       } = editionDto;
 
       let pageCheck = true;
@@ -431,6 +432,7 @@ export class PublishedEditionService {
         : new Date(publishedEdition.publishedDate);
       const { day, month, year } = getDate(dateObj);
 
+      if(uuid){
       const zipPath = renameZipFile(
         uuid,
         Edition.code.toString(),
@@ -469,9 +471,7 @@ export class PublishedEditionService {
       console.log('noOfPafes: ' + noOfPages);
 
       if (pdfFilePaths.length != noOfPages) {
-        for (var i = 0; i < pdfFilePaths.length; i++)
-          deleteFile(process.env.SSH_SERVER_PDF_PATH + pdfFilePaths[i].pdfFile);
-        throw new BadRequestException('Inconsistent Page Count');
+        pageCheck = false;
       }
 
       const pageIds = await this.PageService.updateMultiplePages(
@@ -485,6 +485,7 @@ export class PublishedEditionService {
         Edition.groupCode.toString(),
         dateObj,
       );
+      }
 
       const publishedEditionFields = {
         editionId: publishedEdition.editionId,

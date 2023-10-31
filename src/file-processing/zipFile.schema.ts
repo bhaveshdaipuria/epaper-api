@@ -50,5 +50,6 @@ export class ZipFile {
 
   @Prop({ required: true })
   groupName: string;
+
 }
 export const ZipFileSchema = SchemaFactory.createForClass(ZipFile);
