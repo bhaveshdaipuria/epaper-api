@@ -209,6 +209,9 @@ export class EditionService {
     const { groupId, name, parentId, noOfPages, code, slug, publishingTime } =
       editionDto;
     try {
+      // fetch user
+      const existUser = await this.UserService.getUserbyId(userId);
+
       //fetch edition group
       const editionGroup =
         await this.EditionGroupService.getEditionGroupById(groupId);
@@ -231,7 +234,7 @@ export class EditionService {
         publishingTime,
         createdBy: {
           userId,
-          userName: (await this.UserService.getUserbyId(userId)).name,
+          userName: existUser.name,
         },
       };
 

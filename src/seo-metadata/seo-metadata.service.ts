@@ -18,6 +18,9 @@ export class SeoMetadataService {
   ) {}
 
   async create(seoMetadataData: any, userId: string): Promise<SeoMetadata> {
+    //fetch user
+    const existUser = await this.UserService.getUserbyId(userId);
+
     const newSeoMetaData = {
       name: seoMetadataData.name ? seoMetadataData.name : null,
       nameHindi: seoMetadataData.nameHindi ? seoMetadataData.nameHindi : null,
@@ -62,7 +65,7 @@ export class SeoMetadataService {
         : null,
       createdBy: {
         userId,
-        userName: (await this.UserService.getUserbyId(userId)).name,
+        userName: existUser.name,
       },
     };
 

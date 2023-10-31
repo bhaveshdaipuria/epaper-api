@@ -118,6 +118,9 @@ export class EditionGroupService {
   ): Promise<EditionGroupDocument> {
     const { name, code, slug } = CreateEditionGroupDto;
     try {
+      // Fetch user
+      const existUser = await this.UserService.getUserbyId(userId);
+
       //if the group with the name or code exists
       const groupWithName = await this.getEditionGroupByName(name);
       if (groupWithName) {
@@ -139,7 +142,7 @@ export class EditionGroupService {
         slug,
         createdBy: {
           userId,
-          userName: (await this.UserService.getUserbyId(userId)).name,
+          userName: existUser.name,
         },
       });
       const editionGroup = await newGroup.save();
