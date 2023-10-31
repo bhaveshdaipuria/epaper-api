@@ -12,11 +12,16 @@ export class SeoMetadata {
   @Prop()
   nameHindi: String;
 
-  @Prop()
-  editionCode: String;
-
-  @Prop()
-  editionName: String;
+  @Prop({
+    type: {
+      editionCode: String,
+      editionName: String,
+    },
+  })
+  editionObj: {
+    editionCode: String;
+    editionName: String;
+  };
 
   @Prop()
   type: String;
