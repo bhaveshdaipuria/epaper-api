@@ -7,18 +7,20 @@ import { MagazineSchema } from 'src/magazine/magazine/magazine.schema';
 import { MagazinePublishedSchema } from 'src/magazine/published-magazine/magazinePublished.schema';
 import { EditionModule } from 'src/edition/edition/edition.module';
 import { PageModule } from 'src/page/page.module';
+import { UserModule } from 'src/auth/user.module';
 
 @Module({
-  imports:[
+  imports: [
     MongooseModule.forFeature([
-      {name : 'Magazine', schema : MagazineSchema},
-      {name : 'MagazinePublished', schema : MagazinePublishedSchema},
-      {name : 'Page', schema : PageSchema}
+      { name: 'Magazine', schema: MagazineSchema },
+      { name: 'MagazinePublished', schema: MagazinePublishedSchema },
+      { name: 'Page', schema: PageSchema },
     ]),
     EditionModule,
-    PageModule
+    PageModule,
+    UserModule,
   ],
-  controllers:[MagazineController],
-  providers: [MagazineService]
+  controllers: [MagazineController],
+  providers: [MagazineService],
 })
 export class MagazineModule {}

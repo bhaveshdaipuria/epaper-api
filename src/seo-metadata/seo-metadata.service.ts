@@ -6,6 +6,7 @@ import { SeoMetadataDto } from './seo-metadata.dto';
 
 import { AuditTrailDto } from 'src/audit-trail/audit-trail.dto';
 import { AuditTrailService } from 'src/audit-trail/audit-trail.service';
+import { UserService } from 'src/auth/user.service';
 
 @Injectable()
 export class SeoMetadataService {
@@ -13,9 +14,13 @@ export class SeoMetadataService {
   constructor(
     @InjectModel('SeoMetadata') private seoMetadataModel: Model<SeoMetadata>,
     private readonly AuditTrailService: AuditTrailService,
+    private readonly UserService: UserService,
   ) {}
 
   async create(seoMetadataData: any, userId: string): Promise<SeoMetadata> {
+    //fetch user
+    const existUser = await this.UserService.getUserbyId(userId);
+
     const newSeoMetaData = {
       name: seoMetadataData.name ? seoMetadataData.name : null,
       nameHindi: seoMetadataData.nameHindi ? seoMetadataData.nameHindi : null,
@@ -58,7 +63,10 @@ export class SeoMetadataService {
       canonicalUrl: seoMetadataData.canonicalUrl
         ? seoMetadataData.canonicalUrl
         : null,
-      createdBy: userId,
+      createdBy: {
+        userId,
+        userName: existUser.name,
+      },
     };
 
     const createdSeoMetadata = new this.seoMetadataModel(newSeoMetaData);

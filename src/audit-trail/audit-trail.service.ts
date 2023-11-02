@@ -44,31 +44,33 @@ export class AuditTrailService {
   ) => {
     let changes = [];
 
+    // if existData and newData is available then we perform Update
     if (existData && newData) {
       // Function for creating Update Audit Trail
       // Get all keys of the object
       let existObjKeys = Object.keys(existData['_doc']);
 
+      const ignoredKeys = ['_id'];
+
       // Traverse the object using keys
       existObjKeys.forEach((key) => {
-        // Check the existence of key
-        const hasKey = key in newData;
+        let changedField = {
+          fieldName: key,
+          oldValue: JSON.stringify(existData[key]),
+          newValue: JSON.stringify(existData[key]),
+        };
 
-        if (hasKey) {
-          changes.push({
-            fieldName: key,
-            oldValue: JSON.stringify(existData[key]),
-            newValue: JSON.stringify(newData[key]),
-          });
-        } else if (!hasKey) {
-          changes.push({
-            fieldName: key,
-            oldValue: JSON.stringify(existData[key]),
-            newValue: '',
-          });
+        // If key is not available in the ignoredKeys array
+        if (!ignoredKeys.includes(key)) {
+          changedField.newValue = JSON.stringify(newData[key])
+            ? JSON.stringify(newData[key])
+            : JSON.stringify(existData[key]);
+          changes.push(changedField);
         }
       });
-    } else if (existData) {
+    }
+    // if only existData is available then we perform Delete
+    else if (existData) {
       // Function for creating deletion Array For Audit Trail
       // Get all keys of the object
       let objKeys = Object.keys(existData['_doc']);
@@ -81,7 +83,9 @@ export class AuditTrailService {
           newValue: '',
         });
       });
-    } else if (newData) {
+    }
+    // if only newData is available then we perform Create
+    else if (newData) {
       // For Create the Array for Audit Trail while creation
       // Get all keys of the object
       let objKeys = Object.keys(newData);

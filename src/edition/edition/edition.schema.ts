@@ -45,8 +45,17 @@ export class Edition {
   @Prop({ required: true })
   slug: String;
 
-  @Prop({ type: mongooseSchema.Types.ObjectId, ref: 'User' })
-  createdBy: mongooseSchema.Types.ObjectId;
+  @Prop({
+    type: {
+      userId: mongooseSchema.Types.ObjectId,
+      userName: String,
+    },
+    ref: 'User',
+  })
+  createdBy: {
+    userId: mongooseSchema.Types.ObjectId;
+    userName: String;
+  };
 }
 
 export const EditionSchema = SchemaFactory.createForClass(Edition);
