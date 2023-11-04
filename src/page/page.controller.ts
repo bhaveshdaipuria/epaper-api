@@ -20,7 +20,10 @@ import { createClipDto, createPageDto } from './page.dto';
 import { diskStorage } from 'multer';
 import { Request } from 'express';
 import { GetCurrentUser, Public } from 'src/auth/common/decorators';
-import { ensureDirectoryPath, generateFileNameWithTimestamp } from 'src/utils/fileProcessing';
+import {
+  ensureDirectoryPath,
+  generateFileNameWithTimestamp,
+} from 'src/utils/fileProcessing';
 import * as fs from 'fs';
 import path from 'path';
 import { v4 as uuidv4 } from 'uuid';
@@ -35,6 +38,19 @@ export class PageController {
   @Get()
   getPages(@Query() query: any) {
     return this.PageService.getPages(query);
+  }
+
+  @Public()
+  @Get('clips')
+  getClips(@Query() query: any) {
+    return this.PageService.getClips(query);
+  }
+
+  @Public()
+  @Get('/clips/:pageId')
+  getClipsByPageId(@Param() params: { pageId: string }) {
+    const { pageId } = params;
+    return this.PageService.getClipsByPageId(pageId);
   }
 
   @Public()
@@ -85,48 +101,44 @@ export class PageController {
     return 'success';
   }
 
-  
-
- /**
-  * Make two separate APIs 
-  * 1. POST API create clip , send path of the clip & clip ID to load it on the frontend
-  * 2. PUT API Add augmentation to the clip, multiple augmentation can be selected
-  */
-    @Post('clip')
-    @UseInterceptors(
-      FilesInterceptor('files', 10, {
-        storage: diskStorage({
-          destination: (req, file, cb) => {
-            const folderPath = req.body.folderPath;
-            if (folderPath) {
-              const destination = process.env.SSH_SERVER_CLIP_PATH+folderPath+'gallery';
-              ensureDirectoryPath(destination)
-              cb(null, destination);
-            } else {
-              cb(new Error('No folderPath provided'), null);
-            }
-          },
-          filename: (req, file, cb) => {
-            cb(null, uuidv4()+'.jpg');
-          },
-        }),
+  /**
+   * Make two separate APIs
+   * 1. POST API create clip , send path of the clip & clip ID to load it on the frontend
+   * 2. PUT API Add augmentation to the clip, multiple augmentation can be selected
+   */
+  @Post('clip')
+  @UseInterceptors(
+    FilesInterceptor('files', 10, {
+      storage: diskStorage({
+        destination: (req, file, cb) => {
+          const folderPath = req.body.folderPath;
+          if (folderPath) {
+            const destination =
+              process.env.SSH_SERVER_CLIP_PATH + folderPath + 'gallery';
+            ensureDirectoryPath(destination);
+            cb(null, destination);
+          } else {
+            cb(new Error('No folderPath provided'), null);
+          }
+        },
+        filename: (req, file, cb) => {
+          cb(null, uuidv4() + '.jpg');
+        },
       }),
-    )
-    async uploadClips(
-      @UploadedFiles() files: Express.Multer.File[],
-      @Body() clip: createClipDto,
-      @GetCurrentUser() user : any
-    ) {
-      const userId = user.sub
-      let filePaths;
-      if (clip.type == ClipType.MARKEDCLIP && files && files.length > 0) {
-          const folderPath = clip.folderPath;
-          filePaths = files.map((file) => folderPath+'gallery/'+file.filename);
-          return this.PageService.createClip(clip, userId, filePaths)
-      }
-      return this.PageService.createClip(clip, userId, filePaths)
+    }),
+  )
+  async uploadClips(
+    @UploadedFiles() files: Express.Multer.File[],
+    @Body() clip: createClipDto,
+    @GetCurrentUser() user: any,
+  ) {
+    const userId = user.sub;
+    let filePaths;
+    if (clip.type == ClipType.MARKEDCLIP && files && files.length > 0) {
+      const folderPath = clip.folderPath;
+      filePaths = files.map((file) => folderPath + 'gallery/' + file.filename);
+      return this.PageService.createClip(clip, userId, filePaths);
     }
-  
-
-
+    return this.PageService.createClip(clip, userId, filePaths);
+  }
 }
