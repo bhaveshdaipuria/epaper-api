@@ -47,10 +47,10 @@ export class PageController {
   }
 
   @Public()
-  @Get('clips/:pageId')
-  getClips(@Param() params: { pageId: string }) {
+  @Get('/clips/:pageId')
+  getClipsByPageId(@Param() params: { pageId: string }) {
     const { pageId } = params;
-    return this.PageService.getClips(pageId);
+    return this.PageService.getClipsByPageId(pageId);
   }
 
   @Public()

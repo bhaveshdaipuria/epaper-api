@@ -79,8 +79,9 @@ export class PageService {
   async getClipsByPageId(pageId: string): Promise<any> {
     try {
       const data = await this.ClipModel.find({ pageId });
+      const total = await this.ClipModel.count();
 
-      return { data };
+      return { results: data.length, total, data };
     } catch (error) {
       throw new InternalServerErrorException(
         `Error while fetching clips: ${error.message}`,
