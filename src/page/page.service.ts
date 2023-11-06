@@ -56,6 +56,51 @@ export class PageService {
     }
   }
 
+  async getClips(query: any): Promise<any> {
+    try {
+      const tempQuery = this.ClipModel.find({});
+      const total = await this.ClipModel.count();
+
+      const features = new APIFeatures(tempQuery, query)
+        .search()
+        .sort()
+        .paginate();
+
+      const doc = await features.query;
+
+      return { results: doc.length, total, data: doc };
+    } catch (error) {
+      throw new InternalServerErrorException(
+        `Error while fetching clips: ${error.message}`,
+      );
+    }
+  }
+
+  async getClipsByPageId(pageId: string): Promise<any> {
+    try {
+      const data = await this.ClipModel.find({ pageId, type: 'MarkedClip' });
+      const total = await this.ClipModel.count();
+
+      return { results: data.length, total, data };
+    } catch (error) {
+      throw new InternalServerErrorException(
+        `Error while fetching clips: ${error.message}`,
+      );
+    }
+  }
+
+  async deleteClipById(clipId: string): Promise<any> {
+    try {
+      await this.ClipModel.deleteOne({ _id: clipId });
+
+      return { message: 'delete success!' };
+    } catch (error) {
+      throw new InternalServerErrorException(
+        `Error while deleting clip: ${error.message}`,
+      );
+    }
+  }
+
   async getPagesBySlug(
     date: string,
     slug: string,
@@ -201,11 +246,6 @@ export class PageService {
       publishedDate,
       group,
       edition,
-      // groupId,
-      // groupCode,
-      // editionId,
-      // editionCode,
-      // editionName,
     } = page;
     try {
       const date = new Date(publishedDate);
@@ -447,6 +487,7 @@ export class PageService {
     });
     return clipName;
   }
+
   async createClip(clipDto: createClipDto, userId, images?: string[]) {
     const { pageId, folderPath, type, coordinates, video, link, image } =
       clipDto;
