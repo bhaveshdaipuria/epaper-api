@@ -115,7 +115,7 @@ export class EditionService {
         {
           $lookup: {
             from: 'editiongroups',
-            localField: 'groupId',
+            localField: 'group.id',
             foreignField: '_id',
             as: 'editionGroup',
           },
@@ -128,9 +128,9 @@ export class EditionService {
         {
           $group: {
             _id: {
-              groupId: '$groupId',
+              groupId: '$group.id',
               groupName: '$editionGroup.name',
-              groupCode: '$groupCode',
+              groupCode: '$group.code',
               groupSlug: '$editionGroup.slug',
             },
             editions: {
@@ -227,6 +227,7 @@ export class EditionService {
           code: editionGroup.code,
           name: editionGroup.name,
         },
+        groupCode: editionGroup.code,
         name,
         parentId: parentId ? parentId : null,
         parentName: parentId ? parentEdition.name : null,
@@ -341,6 +342,7 @@ export class EditionService {
           code: groupId ? existGroup.code : existingEdition.group.code,
           name: groupId ? existGroup.name : existingEdition.group.name,
         },
+        groupCode: groupId ? existGroup.code : existingEdition.group.code,
         name: name || existingEdition.name,
         parentId: parentId || existingEdition.parentId,
         parentName: parentId ? existParent.name : existingEdition.parentName,

@@ -112,7 +112,7 @@ export class PageService {
         {
           $lookup: {
             from: 'editions',
-            localField: 'editionId',
+            localField: 'edition.id',
             foreignField: '_id',
             as: 'edition',
           },

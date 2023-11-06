@@ -8,7 +8,7 @@ export class Edition {
   @Prop({
     type: {
       id: mongooseSchema.Types.ObjectId,
-      code: { type: String, unique: true },
+      code: String,
       name: String,
     },
     ref: 'EditionGroup',
@@ -19,6 +19,9 @@ export class Edition {
     code: String;
     name: String;
   };
+
+  @Prop({ required: true, unique: true })
+  groupCode: string;
 
   @Prop({ required: true })
   name: String;

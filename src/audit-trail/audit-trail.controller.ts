@@ -28,11 +28,3 @@ export class AuditTrailController {
     return createdAudit;
   }
 }
-
-// db.editionpublisheds.insertOne(
-//   editionId: '651670fdeccbf62d86f8a153',
-//   groupId: '65154b08ca948d907283d449',
-//   editionName: 'RANCHI-CITY',
-//   name : "RANCHI-CITY",
-//   noOfPages: '12'
-// );
