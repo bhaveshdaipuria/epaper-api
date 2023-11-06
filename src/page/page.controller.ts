@@ -13,6 +13,7 @@ import {
   HttpStatus,
   HttpException,
   Query,
+  Delete,
 } from '@nestjs/common';
 import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import { PageService } from './page.service';
@@ -101,11 +102,20 @@ export class PageController {
     return 'success';
   }
 
+  @Roles()
+  @Delete('clip/:clipId')
+  deleteClipById(@Param() params: { clipId: string }) {
+    const { clipId } = params;
+
+    return this.PageService.deleteClipById(clipId);
+  }
+
   /**
    * Make two separate APIs
    * 1. POST API create clip , send path of the clip & clip ID to load it on the frontend
    * 2. PUT API Add augmentation to the clip, multiple augmentation can be selected
    */
+  @Public()
   @Post('clip')
   @UseInterceptors(
     FilesInterceptor('files', 10, {
