@@ -9,24 +9,28 @@ export class PublishedEdition {
     type: {
       id: mongooseSchema.Types.ObjectId,
       name: String,
+      code: String,
     },
     ref: 'Edition',
   })
   edition: {
     id: mongooseSchema.Types.ObjectId;
     name: String;
+    code: String;
   };
 
   @Prop({
     type: {
       id: mongooseSchema.Types.ObjectId,
       name: String,
+      code: String,
     },
     ref: 'EditionGroup',
   })
   group: {
     id: mongooseSchema.Types.ObjectId;
     name: String;
+    code: String;
   };
 
   @Prop({ type: String, required: true })

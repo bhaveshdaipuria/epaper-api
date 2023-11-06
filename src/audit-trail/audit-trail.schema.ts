@@ -47,13 +47,13 @@ export class AuditTrail {
 
   @Prop({
     type: {
-      isSystem: Boolean,
       userId: mongooseSchema.Types.ObjectId,
+      userName: String,
     },
   })
   createdBy: {
-    isSystem: boolean;
     userId: mongooseSchema.Types.ObjectId;
+    userName: String;
   };
 }
 

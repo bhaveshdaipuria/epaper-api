@@ -349,10 +349,12 @@ export class PublishedEditionService {
           edition: {
             id: editionId,
             name: Edition.name,
+            code: Edition.code,
           },
           group: {
             id: Edition.group.id,
             name: Edition.group.name,
+            code: Edition.group.code,
           },
           name: `${Edition.name}_${month}_${day}_${year}`,
           noOfPages,

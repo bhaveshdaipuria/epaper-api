@@ -9,5 +9,5 @@ export class AuditTrailDto {
   }>;
   // readonly updatedBy?: { isSystem: boolean; userId: string | String };
   readonly updatedBy?: { userId: string | String; userName: string | String };
-  readonly createdBy?: { isSystem: boolean; userId: string | String };
+  readonly createdBy?: { userId: string | String; userName: string | String };
 }

@@ -288,6 +288,11 @@ export class EditionService {
       // Fetch the existing edition
       let existingEdition = await this.getEditionById(id);
 
+      let existGroup = groupId
+        ? await this.EditionGroupService.getEditionGroupById(groupId)
+        : null;
+      let existParent = parentId ? await this.getEditionById(parentId) : null;
+
       // Check if groupId and parentId are being updated
       // Both groupId and parentId are being updated
       if (groupId !== undefined && parentId !== undefined) {
@@ -333,18 +338,12 @@ export class EditionService {
       const updatedFields = {
         group: {
           id: groupId || existingEdition.group.id,
-          code: groupId
-            ? (await this.EditionGroupService.getEditionGroupById(groupId)).code
-            : existingEdition.group.code,
-          name: groupId
-            ? (await this.EditionGroupService.getEditionGroupById(groupId)).name
-            : existingEdition.group.name,
+          code: groupId ? existGroup.code : existingEdition.group.code,
+          name: groupId ? existGroup.name : existingEdition.group.name,
         },
         name: name || existingEdition.name,
         parentId: parentId || existingEdition.parentId,
-        parentName: parentId
-          ? (await this.getEditionById(parentId)).name
-          : existingEdition.parentName,
+        parentName: parentId ? existParent.name : existingEdition.parentName,
         noOfPages: noOfPages || existingEdition.noOfPages,
         slug: slug || existingEdition.slug,
         publishingTime: publishingTime || existingEdition.publishingTime,

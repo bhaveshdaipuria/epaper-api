@@ -186,8 +186,8 @@ export class AuditTrailService {
         objectId: objectId || null,
         changes,
         createdBy: {
-          isSystem: false,
           userId,
+          userName,
         },
         updatedBy: {
           userId,
