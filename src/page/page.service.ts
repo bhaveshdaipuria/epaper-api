@@ -78,13 +78,25 @@ export class PageService {
 
   async getClipsByPageId(pageId: string): Promise<any> {
     try {
-      const data = await this.ClipModel.find({ pageId });
+      const data = await this.ClipModel.find({ pageId, type: 'MarkedClip' });
       const total = await this.ClipModel.count();
 
       return { results: data.length, total, data };
     } catch (error) {
       throw new InternalServerErrorException(
         `Error while fetching clips: ${error.message}`,
+      );
+    }
+  }
+
+  async deleteClipById(clipId: string): Promise<any> {
+    try {
+      await this.ClipModel.deleteOne({ _id: clipId });
+
+      return { message: 'delete success!' };
+    } catch (error) {
+      throw new InternalServerErrorException(
+        `Error while deleting clip: ${error.message}`,
       );
     }
   }
