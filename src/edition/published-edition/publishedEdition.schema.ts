@@ -35,6 +35,9 @@ export class PublishedEdition {
   @Prop({ type: String, required: true })
   noOfPages: Number;
 
+  @Prop({ type: Number, required: true })
+  processedPages: Number;
+
   @Prop({ type: Date, required: true })
   publishedDate: Date;
 
@@ -52,6 +55,18 @@ export class PublishedEdition {
     ref: 'User',
   })
   createdBy: {
+    userId: mongooseSchema.Types.ObjectId;
+    userName: String;
+  };
+
+  @Prop({
+    type: {
+      userId: mongooseSchema.Types.ObjectId,
+      userName: String,
+    },
+    ref: 'User',
+  })
+  updatedBy: {
     userId: mongooseSchema.Types.ObjectId;
     userName: String;
   };

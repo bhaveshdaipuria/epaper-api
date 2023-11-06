@@ -6,6 +6,7 @@ import {
   Param,
   Put,
   Delete,
+  Query,
 } from '@nestjs/common';
 import { SeoMetadataService } from './seo-metadata.service';
 import { SeoMetadataDto } from './seo-metadata.dto';
@@ -27,8 +28,8 @@ export class SeoMetadataController {
 
   @Public()
   @Get()
-  async findAll() {
-    return this.seoMetadataService.findAll();
+  async findAll(@Query() query: string) {
+    return this.seoMetadataService.findAll(query);
   }
 
   @Public()

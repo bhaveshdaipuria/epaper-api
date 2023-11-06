@@ -3,6 +3,7 @@ import { Model } from 'mongoose';
 import { InjectModel } from '@nestjs/mongoose';
 import { AuditTrailDto } from './audit-trail.dto'; // Import your AuditTrail DTO if needed
 import { AuditTrail } from 'src/audit-trail/audit-trail.schema';
+import { APIFeatures } from 'src/utils/apiFeatures';
 
 @Injectable()
 export class AuditTrailService {
@@ -23,6 +24,31 @@ export class AuditTrailService {
       );
     }
   }
+
+  async getAuditTrailEntriesById(query: any, id: string) {
+    try {
+      const tempQuery = this.AuditTrailModel.find({
+        objectId: id,
+      });
+      const total = await this.AuditTrailModel.find({
+        objectId: id,
+      }).count();
+
+      const features = new APIFeatures(tempQuery, query)
+        .search()
+        .sort()
+        .paginate();
+
+      const doc = await features.query;
+
+      return { results: doc.length, total, data: doc };
+    } catch (error) {
+      throw new Error(
+        `Failed to retrieve AuditTrail documents: ${error.message}`,
+      );
+    }
+  }
+
   //old object, new object, createdBy
   async createAuditTrail(auditTrailDto: AuditTrailDto): Promise<AuditTrail> {
     try {
@@ -37,35 +63,66 @@ export class AuditTrailService {
 
   checkAndUpdateField = async (
     action: string,
-    objectType: string,
+    collectionName: string,
     userId: string,
+    userName: string,
     existData?: any,
     newData?: any,
   ) => {
     let changes = [];
+    let objectId;
 
     // if existData and newData is available then we perform Update
     if (existData && newData) {
       // Function for creating Update Audit Trail
       // Get all keys of the object
-      let existObjKeys = Object.keys(existData['_doc']);
+      let updateObjKeys = Object.keys(newData);
 
-      const ignoredKeys = ['_id'];
+      objectId = existData['_doc']['_id'];
 
       // Traverse the object using keys
-      existObjKeys.forEach((key) => {
-        let changedField = {
-          fieldName: key,
-          oldValue: JSON.stringify(existData[key]),
-          newValue: JSON.stringify(existData[key]),
-        };
+      updateObjKeys.forEach((key) => {
+        const objProperty = existData[key];
+        if (typeof objProperty === 'object' && existData[key] !== null) {
+          let nestedObjKeys = Object.keys(objProperty['_doc']);
 
-        // If key is not available in the ignoredKeys array
-        if (!ignoredKeys.includes(key)) {
-          changedField.newValue = JSON.stringify(newData[key])
-            ? JSON.stringify(newData[key])
-            : JSON.stringify(existData[key]);
-          changes.push(changedField);
+          nestedObjKeys.map((nestedKey) => {
+            if (
+              newData[key][nestedKey] !== undefined &&
+              JSON.stringify(newData[key][nestedKey]) !==
+                JSON.stringify(objProperty['_doc'][nestedKey])
+            ) {
+              changes.push({
+                fieldName: key,
+                oldValue: JSON.stringify({
+                  [nestedKey]: objProperty['_doc'][nestedKey],
+                }),
+                newValue: JSON.stringify({
+                  [nestedKey]: newData[key][nestedKey],
+                }),
+              });
+            }
+          });
+        } else if (typeof newData[key] === 'object') {
+          let nestedObjKeys = Object.keys(newData[key]);
+
+          nestedObjKeys.map((nestedKey) => {
+            changes.push({
+              fieldName: key,
+              oldValue: null,
+              newValue: JSON.stringify({
+                [nestedKey]: newData[key][nestedKey],
+              }),
+            });
+          });
+        } else if (
+          JSON.stringify(newData[key]) !== JSON.stringify(existData[key])
+        ) {
+          changes.push({
+            fieldName: key,
+            oldValue: JSON.stringify(existData[key]),
+            newValue: JSON.stringify(newData[key]),
+          });
         }
       });
     }
@@ -74,6 +131,8 @@ export class AuditTrailService {
       // Function for creating deletion Array For Audit Trail
       // Get all keys of the object
       let objKeys = Object.keys(existData['_doc']);
+
+      objectId = existData['_doc']['_id'];
 
       // Traverse the object using keys
       objKeys.forEach((key) => {
@@ -100,25 +159,39 @@ export class AuditTrailService {
       });
     }
 
-    await this.auditTrailHelper(action, objectType, changes, userId);
+    await this.auditTrailHelper(
+      action,
+      collectionName,
+      changes,
+      userId,
+      userName,
+      objectId,
+    );
   };
 
   // Audit Trail Helper
 
   async auditTrailHelper(
     action: string,
-    objectType: string,
+    collectionName: string,
     changes: any[],
     userId: string,
+    userName: string,
+    objectId?: string,
   ) {
     try {
       const auditTrailDto: AuditTrailDto = {
         action,
-        objectType,
+        collectionName,
+        objectId: objectId || null,
         changes,
         createdBy: {
           isSystem: false,
           userId,
+        },
+        updatedBy: {
+          userId,
+          userName,
         },
       };
 

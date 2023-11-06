@@ -155,6 +155,7 @@ export class MagazineService {
         noOfPages,
         slug,
         createdBy: { userId, userName: existUser.name },
+        updatedBy: null,
       });
 
       const Magazine = await newMagazine.save();
@@ -261,9 +262,16 @@ export class MagazineService {
     }
   }
 
-  async updateMagazine(id: string, magazineDto: updateMagazineDto) {
+  async updateMagazine(
+    id: string,
+    magazineDto: updateMagazineDto,
+    userId: string,
+  ) {
     const { name, noOfPages, publicationDays, slug } = magazineDto;
     try {
+      // fetch user
+      const existUser = await this.UserService.getUserbyId(userId);
+
       let magazine = await this.getMagazineById(id);
 
       const magazineField = {
@@ -273,6 +281,7 @@ export class MagazineService {
           ? publicationDays
           : magazine.publicationDays,
         slug: slug ? slug : magazine.slug,
+        updatedBy: { userId, userName: existUser.name },
       };
 
       magazine = await this.MagazineModel.findOneAndUpdate(

@@ -1,67 +1,90 @@
-import { IsArray, IsBoolean, IsDate, IsDefined, IsEnum, IsNotEmpty, IsNumber, IsObject, IsOptional, IsString, ValidateNested } from 'class-validator'
+import {
+  IsArray,
+  IsBoolean,
+  IsDate,
+  IsDefined,
+  IsEnum,
+  IsNotEmpty,
+  IsNumber,
+  IsObject,
+  IsOptional,
+  IsString,
+  ValidateNested,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 import { ClipType } from 'src/page/clip.schema';
 
+class editionDto {
+  @IsString()
+  id: string;
 
-export class createPageDto{
+  @IsString()
+  code: string;
 
-    @IsNotEmpty()
-    @IsString()
-    name : string;
-
-    @IsNotEmpty()
-    @IsString()
-    parentType: string;
-
-    @IsNotEmpty()
-    pageNumber: number | string;
-
-    @IsNotEmpty()
-    @IsString()
-    category: string;
-
-    @IsNotEmpty()
-    isJacket : boolean | string;
-
-    @IsNotEmpty()
-    @IsString()
-    publishedDate: Date;
-
-    @IsOptional()
-    @IsString()
-    folderPath : string;
-
-
-    @IsOptional()
-    @IsString()
-    pdfFile : string
-
-    @IsOptional()
-    @IsString()
-    imageFile  : string
-
-    @IsOptional()
-    editionId? : string;
-
-    @IsOptional()
-    editionCode? : string;
-    @IsOptional()
-    editionName? : string;
-
-    @IsOptional()
-    magazineId? : String;
-
-    @IsOptional()
-    magazineCode? : string;
-
-    @IsString()
-    groupId : string;
-
-    @IsString()
-    groupCode : string
-
+  @IsString()
+  name: string;
 }
 
+class groupDto {
+  @IsString()
+  id: string;
+
+  @IsString()
+  code: string;
+
+  // @IsString()
+  // name: string;
+}
+
+export class createPageDto {
+  @IsNotEmpty()
+  @IsString()
+  name: string;
+
+  @IsNotEmpty()
+  @IsString()
+  parentType: string;
+
+  @IsNotEmpty()
+  pageNumber: number | string;
+
+  @IsNotEmpty()
+  @IsString()
+  category: string;
+
+  @IsNotEmpty()
+  isJacket: boolean | string;
+
+  @IsNotEmpty()
+  @IsString()
+  publishedDate: Date;
+
+  @IsOptional()
+  @IsString()
+  folderPath: string;
+
+  @IsOptional()
+  @IsString()
+  pdfFile: string;
+
+  @IsOptional()
+  @IsString()
+  imageFile: string;
+
+  @IsOptional()
+  @ValidateNested()
+  edition: editionDto;
+
+  @IsOptional()
+  magazineId?: String;
+
+  @IsOptional()
+  magazineCode?: string;
+
+  @IsOptional()
+  @ValidateNested()
+  group: groupDto;
+}
 
 class Coordinates {
   @IsDefined()
@@ -110,7 +133,6 @@ class Link {
 }
 
 class Image {
-
   @IsString()
   altText: string;
 
@@ -122,14 +144,13 @@ class Image {
 }
 
 export class createClipDto {
-
   @IsNotEmpty()
   @IsString()
   pageId: string;
 
   @IsNotEmpty()
   @IsString()
-  folderPath
+  folderPath;
 
   @IsNotEmpty()
   @IsEnum(ClipType)

@@ -238,6 +238,7 @@ export class EditionService {
           userId,
           userName: existUser.name,
         },
+        updatedBy: null,
       };
 
       //create a new edition/sub edition
@@ -251,6 +252,7 @@ export class EditionService {
         'Create',
         'Edition',
         userId,
+        existUser.name,
         undefined,
         newEdition,
       );
@@ -280,6 +282,9 @@ export class EditionService {
     const { groupId, name, parentId, noOfPages, slug, publishingTime } =
       editionDto;
     try {
+      // fetch user
+      const existUser = await this.UserService.getUserbyId(userId);
+
       // Fetch the existing edition
       let existingEdition = await this.getEditionById(id);
 
@@ -336,13 +341,14 @@ export class EditionService {
             : existingEdition.group.name,
         },
         name: name || existingEdition.name,
-        // parentId: parentId || existingEdition.parentId,
-        // parentName: parentId
-        //   ? (await this.getEditionById(parentId)).name
-        //   : existingEdition.parentName,
+        parentId: parentId || existingEdition.parentId,
+        parentName: parentId
+          ? (await this.getEditionById(parentId)).name
+          : existingEdition.parentName,
         noOfPages: noOfPages || existingEdition.noOfPages,
         slug: slug || existingEdition.slug,
         publishingTime: publishingTime || existingEdition.publishingTime,
+        updatedBy: { userId, userName: existUser.name },
       };
 
       const updatedEdition = await this.EditionModel.findOneAndUpdate(
@@ -359,6 +365,7 @@ export class EditionService {
         'Update',
         'Edition',
         userId,
+        existUser.name,
         existingEdition,
         updatedFields,
       );
@@ -380,6 +387,9 @@ export class EditionService {
 
   async deleteEdition(id: string, userId: string) {
     try {
+      // fetch user
+      const existUser = await this.UserService.getUserbyId(userId);
+
       const existEdition = await this.getEditionById(id);
 
       // Audit Trail
@@ -387,6 +397,7 @@ export class EditionService {
         'Delete',
         'Edition',
         userId,
+        existUser.name,
         existEdition,
       );
 

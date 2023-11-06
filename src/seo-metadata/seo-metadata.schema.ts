@@ -85,6 +85,18 @@ export class SeoMetadata {
     userId: mongooseSchema.Types.ObjectId;
     userName: String;
   };
+
+  @Prop({
+    type: {
+      userId: mongooseSchema.Types.ObjectId,
+      userName: String,
+    },
+    ref: 'User',
+  })
+  updatedBy: {
+    userId: mongooseSchema.Types.ObjectId;
+    userName: String;
+  };
 }
 
 export const SeoMetadataSchema = SchemaFactory.createForClass(SeoMetadata);

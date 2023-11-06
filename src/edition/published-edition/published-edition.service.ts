@@ -356,10 +356,12 @@ export class PublishedEditionService {
           },
           name: `${Edition.name}_${month}_${day}_${year}`,
           noOfPages,
+          processedPages: pdfFilePaths.length,
           publishedDate,
           publishingTime,
           slug: Edition.slug,
           createdBy: { userId, userName: existUser.name },
+          updatedBy: null,
         });
         const publishedEdition = await newPublishedEdition.save();
 
@@ -380,6 +382,7 @@ export class PublishedEditionService {
           'Create',
           'PublishedEdition',
           userId,
+          existUser.name,
           undefined,
           newPublishedEdition,
         );
@@ -422,6 +425,7 @@ export class PublishedEditionService {
       let pageCheck = true;
 
       let publishedEdition = await this.getPublishedEditionById(id);
+      // let existPublishedEdition = publishedEdition;
       //validate edition Id
       const Edition = await this.EditionService.getEditionById(
         publishedEdition.edition.id.toString(),
@@ -511,6 +515,7 @@ export class PublishedEditionService {
           ? publishingTime
           : publishedEdition.publishingTime,
         slug: slug ? slug : publishedEdition.slug,
+        updatedBy: { userId, userName: existUser.name },
       };
 
       publishedEdition = await this.PublishedEditionModel.findOneAndUpdate(
@@ -524,7 +529,8 @@ export class PublishedEditionService {
       //   'Update',
       //   'PublishedEdition',
       //   userId,
-      //   publishedEdition,
+      //   existUser.name,
+      //   existPublishedEdition,
       //   publishedEditionFields,
       // );
 
@@ -551,6 +557,10 @@ export class PublishedEditionService {
   async deletePublishedEdition(id: string, userId: string) {
     try {
       const existPublishedEdition = await this.getPublishedEditionById(id);
+
+      // fetch user
+      const existUser = await this.UserService.getUserbyId(userId);
+
       this.PageService.deletePages(id).then(async (res) => {
         await this.PublishedEditionModel.findByIdAndRemove(id);
         // Audit Trail
@@ -558,6 +568,7 @@ export class PublishedEditionService {
           'Delete',
           'PublishedEdition',
           userId,
+          existUser.name,
           existPublishedEdition,
         );
       });

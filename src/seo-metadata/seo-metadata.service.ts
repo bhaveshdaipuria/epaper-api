@@ -7,6 +7,7 @@ import { SeoMetadataDto } from './seo-metadata.dto';
 import { AuditTrailDto } from 'src/audit-trail/audit-trail.dto';
 import { AuditTrailService } from 'src/audit-trail/audit-trail.service';
 import { UserService } from 'src/auth/user.service';
+import { APIFeatures } from 'src/utils/apiFeatures';
 
 @Injectable()
 export class SeoMetadataService {
@@ -22,53 +23,42 @@ export class SeoMetadataService {
     const existUser = await this.UserService.getUserbyId(userId);
 
     const newSeoMetaData = {
-      name: seoMetadataData.name ? seoMetadataData.name : null,
-      nameHindi: seoMetadataData.nameHindi ? seoMetadataData.nameHindi : null,
-      edition: {
-        code: seoMetadataData.edition.code
-          ? seoMetadataData.edition.code
-          : null,
-        name: seoMetadataData.edition.name
-          ? seoMetadataData.edition.name
-          : null,
-      },
-      slug: seoMetadataData.slug ? seoMetadataData.slug : null,
-      type: seoMetadataData.type ? seoMetadataData.type : null,
-      fullSlug: seoMetadataData.fullSlug ? seoMetadataData.fullSlug : null,
-      status: seoMetadataData.status ? seoMetadataData.status : null,
-      meta: {
-        title: seoMetadataData.meta.title ? seoMetadataData.meta.title : null,
-        description: seoMetadataData.meta.description
-          ? seoMetadataData.meta.description
-          : null,
-        keywords: seoMetadataData.meta.keywords
-          ? seoMetadataData.meta.keywords
-          : [],
-      },
-      og: {
-        title: seoMetadataData.og.title ? seoMetadataData.og.title : null,
-        keywords: seoMetadataData.og.keywords
-          ? seoMetadataData.og.keywords
-          : [],
-        description: seoMetadataData.og.description
-          ? seoMetadataData.og.description
-          : null,
-        image: seoMetadataData.og.image ? seoMetadataData.og.image : null,
-        url: seoMetadataData.og.url ? seoMetadataData.og.url : null,
-      },
-      redirectTo: seoMetadataData.redirectTo
-        ? seoMetadataData.redirectTo
+      name: seoMetadataData.name || null,
+      nameHindi: seoMetadataData.nameHindi || null,
+      edition: seoMetadataData.edition
+        ? {
+            code: seoMetadataData.edition.code || null,
+            name: seoMetadataData.edition.name || null,
+          }
         : null,
-      redirectCode: seoMetadataData.redirectCode
-        ? seoMetadataData.redirectCode
+      slug: seoMetadataData.slug || null,
+      type: seoMetadataData.type || null,
+      fullSlug: seoMetadataData.fullSlug || null,
+      status: seoMetadataData.status || null,
+      meta: seoMetadataData.meta
+        ? {
+            title: seoMetadataData.meta.title || null,
+            description: seoMetadataData.meta.description || null,
+            keywords: seoMetadataData.meta.keywords || [],
+          }
         : null,
-      canonicalUrl: seoMetadataData.canonicalUrl
-        ? seoMetadataData.canonicalUrl
+      og: seoMetadataData.og
+        ? {
+            title: seoMetadataData.og.title || null,
+            keywords: seoMetadataData.og.keywords || [],
+            description: seoMetadataData.og.description || null,
+            image: seoMetadataData.og.image || null,
+            url: seoMetadataData.og.url || null,
+          }
         : null,
+      redirectTo: seoMetadataData.redirectTo || null,
+      redirectCode: seoMetadataData.redirectCode || null,
+      canonicalUrl: seoMetadataData.canonicalUrl || null,
       createdBy: {
         userId,
         userName: existUser.name,
       },
+      updatedBy: null,
     };
 
     const createdSeoMetadata = new this.seoMetadataModel(newSeoMetaData);
@@ -78,6 +68,7 @@ export class SeoMetadataService {
       'Create',
       'SeoMetaData',
       userId,
+      existUser.name,
       undefined,
       newSeoMetaData,
     );
@@ -85,8 +76,18 @@ export class SeoMetadataService {
     return createdSeoMetadata.save();
   }
 
-  async findAll(): Promise<SeoMetadata[]> {
-    return this.seoMetadataModel.find().exec();
+  async findAll(query: any): Promise<any> {
+    const tempQuery = this.seoMetadataModel.find();
+    const total = await this.seoMetadataModel.count();
+
+    const features = new APIFeatures(tempQuery, query)
+      .search()
+      .sort()
+      .paginate();
+
+    const doc = await features.query;
+
+    return { results: doc.length, total, data: doc };
   }
 
   async findOne(id: string): Promise<SeoMetadata> {
@@ -95,10 +96,18 @@ export class SeoMetadataService {
 
   async update(
     id: string,
-    seoMetadataData: SeoMetadataDto,
+    seoMetadataData: any,
     userId: string,
   ): Promise<SeoMetadata> {
+    // fetch user
+    const existUser = await this.UserService.getUserbyId(userId);
+
     const existSeoMetaData = await this.seoMetadataModel.findById(id);
+
+    seoMetadataData.updatedBy = {
+      userId: userId,
+      userName: existUser.name,
+    };
 
     const updatedSeoMetaData = await this.seoMetadataModel.findByIdAndUpdate(
       id,
@@ -115,6 +124,7 @@ export class SeoMetadataService {
       'Update',
       'SeoMetaData',
       userId,
+      existUser.name,
       existSeoMetaData,
       seoMetadataData,
     );
@@ -130,11 +140,15 @@ export class SeoMetadataService {
       throw new NotFoundException(`SeoMetadata with id ${id} not found`);
     }
 
+    //fetch user
+    const existUser = await this.UserService.getUserbyId(userId);
+
     // Audit Trail
     await this.AuditTrailService.checkAndUpdateField(
       'Delete',
       'SeoMetaData',
       userId,
+      existUser.name,
       deletedSeoMetadata,
     );
 
