@@ -12,7 +12,7 @@ import { SeoMetadataDto } from './seo-metadata.dto';
 import { Roles } from 'src/auth/common/decorators/roles.decorator';
 import { GetCurrentUser, Public } from 'src/auth/common/decorators';
 
-@Controller('SeoMetadata')
+@Controller('seoMetadata')
 export class SeoMetadataController {
   constructor(private readonly seoMetadataService: SeoMetadataService) {}
 

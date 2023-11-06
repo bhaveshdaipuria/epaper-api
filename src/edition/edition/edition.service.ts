@@ -280,6 +280,7 @@ export class EditionService {
     try {
       // Fetch the existing edition
       let existingEdition = await this.getEditionById(id);
+      let parentEdition = await this.getEditionById(parentId);
 
       const updatedFields = {
         groupId: groupId || existingEdition.groupId,
@@ -290,10 +291,10 @@ export class EditionService {
           ? (await this.EditionGroupService.getEditionGroupById(groupId)).name
           : existingEdition.groupName,
         name: name || existingEdition.name,
-        // parentId: parentId || existingEdition.parentId,
-        // parentName: parentId
-        //   ? (await this.getEditionById(parentId)).name
-        //   : existingEdition.parentName,
+        parentId: parentId || existingEdition.parentId,
+        parentName: parentId
+          ? parentEdition.name
+          : existingEdition.parentName,
         noOfPages: noOfPages || existingEdition.noOfPages,
         slug: slug || existingEdition.slug,
         publishingTime: publishingTime || existingEdition.publishingTime,
