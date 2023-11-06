@@ -161,8 +161,6 @@ export class EditionService {
   async getEditionById(id: string): Promise<EditionDocument> {
     try {
       const edition = await this.EditionModel.findById(id);
-      if (!edition)
-        throw new NotFoundException(`edition with id ${id} does not exist`);
       this.logger.log(`Edition with id ${id} fetched`);
       return edition;
     } catch (error) {
@@ -277,10 +275,15 @@ export class EditionService {
   ) {
     const { groupId, name, parentId, noOfPages, slug, publishingTime } =
       editionDto;
+      
     try {
       // Fetch the existing edition
       let existingEdition = await this.getEditionById(id);
       let parentEdition = await this.getEditionById(parentId);
+
+      if(!existingEdition) throw new NotFoundException(`Edition ${id} does not exist`)
+      if(parentId && !parentEdition) throw new NotFoundException(`Edition ${id} does not exist for parent`)
+
 
       const updatedFields = {
         groupId: groupId || existingEdition.groupId,
