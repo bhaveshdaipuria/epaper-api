@@ -27,8 +27,11 @@ export class Edition {
   @Prop({ type: String, ref: 'Edition' })
   parentId: String;
 
-  @Prop()
+  @Prop({ type: String})
   parentName: String;
+
+  @Prop({type : String})
+  parentCode: String;
 
   @Prop()
   noOfPages: Number;

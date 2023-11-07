@@ -9,10 +9,13 @@ export class PublishedEdition {
   editionId: mongooseSchema.Types.ObjectId;
 
   @Prop({ type: String })
-  editionName: String;
+  editionCode: String;
 
   @Prop({ type: String })
-  editionCode: String;
+  groupCode: String;
+
+  @Prop({ type: String })
+  editionName: String;
 
   @Prop({ type: mongooseSchema.Types.ObjectId, ref: 'EditionGroup' })
   groupId: mongooseSchema.Types.ObjectId;
@@ -20,8 +23,11 @@ export class PublishedEdition {
   @Prop({ type: String })
   groupName: String;
 
+  @Prop({ type: mongooseSchema.Types.ObjectId, ref: 'Edition' })
+  parentId: mongooseSchema.Types.ObjectId;
+
   @Prop({ type: String })
-  groupCode: String;
+  parentName: String;
 
   @Prop({ type: String, required: true })
   name: String;

@@ -484,7 +484,7 @@ export class PageService {
     return clipName;
   }
 
-  async createClip(clipDto: createClipDto, userId, images?: string[]) {
+  async createClip(clipDto: createClipDto, images?: string[], userId?) {
     const { pageId, folderPath, type, coordinates, video, link, image } =
       clipDto;
     try {

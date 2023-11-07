@@ -43,9 +43,9 @@ export class ZipFile {
   editionCode: String;
 
   @Prop({ type: mongooseSchema.Types.ObjectId, ref: 'EditionGroup' })
-  groupId: mongooseSchema.Types.ObjectId;
+  editionGroupId: mongooseSchema.Types.ObjectId;
 
-  @Prop({ type: String })
+  @Prop({ type: String, required: true })
   groupName: String;
 
   @Prop({ type: String })

@@ -325,7 +325,7 @@ export class PublishedEditionService {
           editionId: editionId,
           editionCode: Edition.code.toString(),
           editionName: Edition.name.toString(),
-          groupId: Edition.groupId.toString(),
+          editionGroupId: Edition.groupId.toString(),
           groupCode: Edition.groupCode.toString(),
           groupName: Edition.groupName.toString(),
         });
@@ -457,9 +457,9 @@ export class PublishedEditionService {
           createdBy: { userId, userName: existUser.name },
           status: 'pending',
           editionId: Edition.id,
+          editionGroupId: Edition.groupId.toString(),
           editionCode: Edition.code.toString(),
           editionName: Edition.name.toString(),
-          groupId: Edition.groupId.toString(),
           groupCode: Edition.groupCode.toString(),
           groupName: Edition.groupName.toString(),
         });
