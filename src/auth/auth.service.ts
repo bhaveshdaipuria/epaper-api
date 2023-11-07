@@ -37,7 +37,6 @@ export class AuthService {
   async loginUser(loginDTO: loginDTO): Promise<any> {
     const { email, password } = loginDTO;
     try {
-      console.log(loginDTO);
       //find the user by email
       const user = await this.userService.getUserbyEmail(email);
       if (!user) {
