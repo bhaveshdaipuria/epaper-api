@@ -236,6 +236,7 @@ export class EditionService {
           userId,
           userName: existUser.name,
         },
+        updatedBy: null,
       };
 
       //create a new edition/sub edition
@@ -249,6 +250,7 @@ export class EditionService {
         'Create',
         'Edition',
         userId,
+        existUser.name,
         undefined,
         newEdition,
       );
@@ -278,25 +280,70 @@ export class EditionService {
     const { groupId, name, parentId, noOfPages, slug, publishingTime } =
       editionDto;
     try {
+      // fetch user
+      const existUser = await this.UserService.getUserbyId(userId);
+
       // Fetch the existing edition
       let existingEdition = await this.getEditionById(id);
 
+      let existGroup = groupId
+        ? await this.EditionGroupService.getEditionGroupById(groupId)
+        : null;
+      let existParent = parentId ? await this.getEditionById(parentId) : null;
+
+      // Check if groupId and parentId are being updated
+      // Both groupId and parentId are being updated
+      if (groupId !== undefined && parentId !== undefined) {
+        // Fetch the new parent edition
+        const newParentEdition = await this.EditionModel.findById(parentId);
+        // Ensure the new parent and the new groupId have the same groupId
+        if (newParentEdition.groupId.toString() !== groupId) {
+          throw new BadRequestException(
+            'New parent and new groupId must have the same groupId',
+          );
+        }
+      } else if (groupId !== undefined) {
+        // Only groupId is being updated
+        // Ensure the existing parent has the same groupId
+        if (existingEdition.parentId) {
+          const existingParentEdition = await this.EditionModel.findById(
+            existingEdition.parentId,
+          );
+          if (
+            !existingParentEdition ||
+            existingParentEdition.groupId.toString() !== groupId
+          ) {
+            throw new BadRequestException(
+              'Existing parent must have the same groupId',
+            );
+          }
+        }
+      } else if (parentId !== undefined) {
+        // Only parentId is being updated
+        // Ensure the groupId remains the same
+        const newParentEdition = await this.EditionModel.findById(parentId);
+
+        if (
+          existingEdition.groupId.toString() !==
+          newParentEdition.groupId.toString()
+        ) {
+          throw new BadRequestException(
+            'If parentId is being updated, groupId must remain the same',
+          );
+        }
+      }
+
       const updatedFields = {
         groupId: groupId || existingEdition.groupId,
-        groupCode: groupId
-          ? (await this.EditionGroupService.getEditionGroupById(groupId)).code
-          : existingEdition.groupCode,
-        groupName: groupId
-          ? (await this.EditionGroupService.getEditionGroupById(groupId)).name
-          : existingEdition.groupName,
+        groupCode: groupId ? existGroup.code : existingEdition.groupCode,
+        groupName: groupId ? existGroup.name : existingEdition.groupName,
         name: name || existingEdition.name,
-        // parentId: parentId || existingEdition.parentId,
-        // parentName: parentId
-        //   ? (await this.getEditionById(parentId)).name
-        //   : existingEdition.parentName,
+        parentId: parentId || existingEdition.parentId,
+        parentName: parentId ? existParent.name : existingEdition.parentName,
         noOfPages: noOfPages || existingEdition.noOfPages,
         slug: slug || existingEdition.slug,
         publishingTime: publishingTime || existingEdition.publishingTime,
+        updatedBy: { userId, userName: existUser.name },
       };
 
       const updatedEdition = await this.EditionModel.findOneAndUpdate(
@@ -313,6 +360,7 @@ export class EditionService {
         'Update',
         'Edition',
         userId,
+        existUser.name,
         existingEdition,
         updatedFields,
       );
@@ -334,6 +382,9 @@ export class EditionService {
 
   async deleteEdition(id: string, userId: string) {
     try {
+      // fetch user
+      const existUser = await this.UserService.getUserbyId(userId);
+
       const existEdition = await this.getEditionById(id);
 
       // Audit Trail
@@ -341,6 +392,7 @@ export class EditionService {
         'Delete',
         'Edition',
         userId,
+        existUser.name,
         existEdition,
       );
 

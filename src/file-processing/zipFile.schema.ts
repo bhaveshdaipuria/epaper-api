@@ -33,22 +33,22 @@ export class ZipFile {
   @Prop({ required: true, default: Date.now })
   updatedAt: Date;
 
-  @Prop({ required: true })
-  editionId: string;
+  @Prop({ type: mongooseSchema.Types.ObjectId, ref: 'Edition' })
+  editionId: mongooseSchema.Types.ObjectId;
 
-  @Prop({ required: true })
-  editionGroupId: string;
+  @Prop({ type: String })
+  editionName: String;
 
-  @Prop({ required: true })
-  editionCode: string;
+  @Prop({ type: String })
+  editionCode: String;
 
-  @Prop({ required: true })
-  editionName: string;
+  @Prop({ type: mongooseSchema.Types.ObjectId, ref: 'EditionGroup' })
+  groupId: mongooseSchema.Types.ObjectId;
 
-  @Prop({ required: true })
-  groupCode: string;
+  @Prop({ type: String })
+  groupName: String;
 
-  @Prop({ required: true })
-  groupName: string;
+  @Prop({ type: String })
+  groupCode: String;
 }
 export const ZipFileSchema = SchemaFactory.createForClass(ZipFile);

@@ -1,7 +1,7 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document, Schema as mongooseSchema, Types } from 'mongoose';
 
-enum ObjectTypeEnum {
+enum CollectionEnum {
   Edition = 'Edition',
   EditionGroup = 'EditionGroup',
   PublishedEdition = 'PublishedEdition',
@@ -25,32 +25,35 @@ export class AuditTrail {
   @Prop({ enum: Actions })
   action: Actions;
 
-  @Prop({ enum: ObjectTypeEnum })
-  objectType: ObjectTypeEnum;
+  @Prop({ enum: CollectionEnum })
+  collectionName: CollectionEnum;
+
+  @Prop({ type: String })
+  objectId: string;
 
   @Prop([{ fieldName: String, oldValue: String, newValue: String }])
   changes: { fieldName: string; oldValue: string; newValue: string }[];
 
   @Prop({
     type: {
-      isSystem: Boolean,
       userId: mongooseSchema.Types.ObjectId,
+      userName: String,
     },
   })
   updatedBy: {
-    isSystem: boolean;
     userId: mongooseSchema.Types.ObjectId;
+    userName: String;
   };
 
   @Prop({
     type: {
-      isSystem: Boolean,
       userId: mongooseSchema.Types.ObjectId,
+      userName: String,
     },
   })
   createdBy: {
-    isSystem: boolean;
     userId: mongooseSchema.Types.ObjectId;
+    userName: String;
   };
 }
 

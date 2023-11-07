@@ -264,13 +264,16 @@ export class PublishedEditionService {
       const endOfDay = new Date(startOfDay); // Create a copy of the start date
       endOfDay.setUTCDate(startOfDay.getUTCDate() + 1); // Set the time to the end of the day (just before midnight on the next day in UTC)
 
+      console.log(editionId, startOfDay, endOfDay);
       const editionPublished = await this.PublishedEditionModel.findOne({
         editionId: editionId,
+
         publishedDate: {
           $gte: startOfDay,
           $lt: endOfDay,
         },
-      });
+      }).exec();
+      console.log(editionPublished);
 
       if (editionPublished !== null) {
         console.log(
@@ -320,9 +323,9 @@ export class PublishedEditionService {
           createdBy: { userId, userName: existUser.name },
           status: 'pending',
           editionId: editionId,
-          editionGroupId: Edition.groupId.toString(),
           editionCode: Edition.code.toString(),
           editionName: Edition.name.toString(),
+          groupId: Edition.groupId.toString(),
           groupCode: Edition.groupCode.toString(),
           groupName: Edition.groupName.toString(),
         });
@@ -342,15 +345,20 @@ export class PublishedEditionService {
         }
 
         const newPublishedEdition = new this.PublishedEditionModel({
-          editionId,
-          groupId: Edition.groupId,
+          editionId: editionId,
           editionName: Edition.name,
+          editionCode: Edition.code,
+          groupId: Edition.groupId,
+          groupName: Edition.groupName,
+          groupCode: Edition.groupCode,
           name: `${Edition.name}_${month}_${day}_${year}`,
           noOfPages,
+          processedPages: pdfFilePaths.length,
           publishedDate,
           publishingTime,
           slug: Edition.slug,
           createdBy: { userId, userName: existUser.name },
+          updatedBy: null,
         });
         const publishedEdition = await newPublishedEdition.save();
 
@@ -363,17 +371,19 @@ export class PublishedEditionService {
           Edition.name.toString(),
           Edition.groupId.toString(),
           Edition.groupCode.toString(),
+          Edition.groupName.toString(),
           dateObj,
         );
 
         // Audit Trail
-        // await this.AuditTrailService.checkAndUpdateField(
-        //   'Create',
-        //   'PublishedEdition',
-        //   userId,
-        //   undefined,
-        //   newpublishedEditionDto,
-        // );
+        await this.AuditTrailService.checkAndUpdateField(
+          'Create',
+          'PublishedEdition',
+          userId,
+          existUser.name,
+          undefined,
+          newPublishedEdition,
+        );
 
         return {
           data: publishedEdition,
@@ -413,6 +423,7 @@ export class PublishedEditionService {
       let pageCheck = true;
 
       let publishedEdition = await this.getPublishedEditionById(id);
+      // let existPublishedEdition = publishedEdition;
       //validate edition Id
       const Edition = await this.EditionService.getEditionById(
         publishedEdition.editionId.toString(),
@@ -431,60 +442,61 @@ export class PublishedEditionService {
         : new Date(publishedEdition.publishedDate);
       const { day, month, year } = getDate(dateObj);
 
-      const zipPath = renameZipFile(
-        uuid,
-        Edition.code.toString(),
-        Edition.groupCode.toString(),
-        new Date(publishedDate),
-        parentEdition?.name,
-      );
-      //save zip file in database
-      const newZipFile = new this.ZipFileModel({
-        name: uuid + '.zip',
-        path: zipPath,
-        createdBy: { userId, userName: existUser.name },
-        status: 'pending',
-        editionId: Edition.id,
-        editionGroupId: Edition.groupId.toString(),
-        editionCode: Edition.code.toString(),
-        editionName: Edition.name.toString(),
-        groupCode: Edition.groupCode.toString(),
-        groupName: Edition.groupName.toString(),
-      });
-      const zipFile = await newZipFile.save();
+      if (uuid) {
+        const zipPath = renameZipFile(
+          uuid,
+          Edition.code.toString(),
+          Edition.groupCode.toString(),
+          new Date(publishedDate),
+          parentEdition?.name,
+        );
+        //save zip file in database
+        const newZipFile = new this.ZipFileModel({
+          name: uuid + '.zip',
+          path: zipPath,
+          createdBy: { userId, userName: existUser.name },
+          status: 'pending',
+          editionId: Edition.id,
+          editionCode: Edition.code.toString(),
+          editionName: Edition.name.toString(),
+          groupId: Edition.groupId.toString(),
+          groupCode: Edition.groupCode.toString(),
+          groupName: Edition.groupName.toString(),
+        });
+        const zipFile = await newZipFile.save();
 
-      /**
-       * this will get me {name, pdfPath, pageNumber}
-       * I can update the page numers or create if they don't exist
-       */
-      const pdfFilePaths = await extractZipAndSavePdfs(
-        zipFile,
-        Edition.code.toString(),
-        Edition.groupCode.toString(),
-        dateObj,
-        parentEdition?.name,
-      );
+        /**
+         * this will get me {name, pdfPath, pageNumber}
+         * I can update the page numers or create if they don't exist
+         */
+        const pdfFilePaths = await extractZipAndSavePdfs(
+          zipFile,
+          Edition.code.toString(),
+          Edition.groupCode.toString(),
+          dateObj,
+          parentEdition?.name,
+        );
 
-      console.log('pdfFilePath length: ' + pdfFilePaths.length);
-      console.log('noOfPafes: ' + noOfPages);
+        console.log('pdfFilePath length: ' + pdfFilePaths.length);
+        console.log('noOfPafes: ' + noOfPages);
 
-      if (pdfFilePaths.length != noOfPages) {
-        for (var i = 0; i < pdfFilePaths.length; i++)
-          deleteFile(process.env.SSH_SERVER_PDF_PATH + pdfFilePaths[i].pdfFile);
-        throw new BadRequestException('Inconsistent Page Count');
+        if (pdfFilePaths.length != noOfPages) {
+          pageCheck = false;
+        }
+
+        const pageIds = await this.PageService.updateMultiplePages(
+          id,
+          pdfFilePaths,
+          'Edition',
+          Edition.id,
+          Edition.code,
+          Edition.name.toString(),
+          Edition.groupId.toString(),
+          Edition.groupCode.toString(),
+          Edition.groupName.toString(),
+          dateObj,
+        );
       }
-
-      const pageIds = await this.PageService.updateMultiplePages(
-        id,
-        pdfFilePaths,
-        'Edition',
-        Edition.id,
-        Edition.code,
-        Edition.name.toString(),
-        Edition.groupId.toString(),
-        Edition.groupCode.toString(),
-        dateObj,
-      );
 
       const publishedEditionFields = {
         editionId: publishedEdition.editionId,
@@ -496,6 +508,7 @@ export class PublishedEditionService {
           ? publishingTime
           : publishedEdition.publishingTime,
         slug: slug ? slug : publishedEdition.slug,
+        updatedBy: { userId, userName: existUser.name },
       };
 
       publishedEdition = await this.PublishedEditionModel.findOneAndUpdate(
@@ -509,7 +522,8 @@ export class PublishedEditionService {
       //   'Update',
       //   'PublishedEdition',
       //   userId,
-      //   publishedEdition,
+      //   existUser.name,
+      //   existPublishedEdition,
       //   publishedEditionFields,
       // );
 
@@ -536,15 +550,20 @@ export class PublishedEditionService {
   async deletePublishedEdition(id: string, userId: string) {
     try {
       const existPublishedEdition = await this.getPublishedEditionById(id);
+
+      // fetch user
+      const existUser = await this.UserService.getUserbyId(userId);
+
       this.PageService.deletePages(id).then(async (res) => {
         await this.PublishedEditionModel.findByIdAndRemove(id);
         // Audit Trail
-        // await this.AuditTrailService.checkAndUpdateField(
-        //   'Delete',
-        //   'PublishedEdition',
-        //   userId,
-        //   existPublishedEdition,
-        // );
+        await this.AuditTrailService.checkAndUpdateField(
+          'Delete',
+          'PublishedEdition',
+          userId,
+          existUser.name,
+          existPublishedEdition,
+        );
       });
 
       return 'Published edition deleted successfully';

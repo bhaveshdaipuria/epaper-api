@@ -15,7 +15,8 @@ import { APIFeatures } from 'src/utils/apiFeatures';
 import {
   ensureDirectoryPath,
   archivePage,
-  deleteFile, generateFileNameWithTimestamp,
+  deleteFile,
+  generateFileNameWithTimestamp,
 } from 'src/utils/fileProcessing';
 import { InjectQueue } from '@nestjs/bull';
 import { Queue } from 'bull';
@@ -30,8 +31,7 @@ export class PageService {
   constructor(
     @InjectModel('Page') private PageModel: Model<Page>,
     @InjectModel('Clip') private ClipModel: Model<Clip>,
-    @InjectQueue('pdf-to-image') private queue : Queue
-    
+    @InjectQueue('pdf-to-image') private queue: Queue,
   ) {}
 
   async getPages(query: any): Promise<any> {
@@ -52,6 +52,51 @@ export class PageService {
     } catch (error) {
       throw new InternalServerErrorException(
         `Error while fetching pages: ${error.message}`,
+      );
+    }
+  }
+
+  async getClips(query: any): Promise<any> {
+    try {
+      const tempQuery = this.ClipModel.find({});
+      const total = await this.ClipModel.count();
+
+      const features = new APIFeatures(tempQuery, query)
+        .search()
+        .sort()
+        .paginate();
+
+      const doc = await features.query;
+
+      return { results: doc.length, total, data: doc };
+    } catch (error) {
+      throw new InternalServerErrorException(
+        `Error while fetching clips: ${error.message}`,
+      );
+    }
+  }
+
+  async getClipsByPageId(pageId: string): Promise<any> {
+    try {
+      const data = await this.ClipModel.find({ pageId, type: 'MarkedClip' });
+      const total = await this.ClipModel.count();
+
+      return { results: data.length, total, data };
+    } catch (error) {
+      throw new InternalServerErrorException(
+        `Error while fetching clips: ${error.message}`,
+      );
+    }
+  }
+
+  async deleteClipById(clipId: string): Promise<any> {
+    try {
+      await this.ClipModel.deleteOne({ _id: clipId });
+
+      return { message: 'delete success!' };
+    } catch (error) {
+      throw new InternalServerErrorException(
+        `Error while deleting clip: ${error.message}`,
       );
     }
   }
@@ -145,6 +190,7 @@ export class PageService {
     editionName: string,
     groupId: string,
     groupCode: string,
+    groupName: string,
     publishedDate: Date,
   ) {
     try {
@@ -153,11 +199,12 @@ export class PageService {
           const pageDto = {
             parentType: parentType,
             name: page.name,
-            editionId,
-            editionCode,
-            editionName,
-            groupId,
-            groupCode,
+            editionId: editionId,
+            editionCode: editionCode,
+            editionName: editionName,
+            groupId: groupId,
+            groupCode: groupCode,
+            groupName: groupName,
             pageNumber: page.pageNo,
             category: 'unknown',
             isJacket: false,
@@ -197,9 +244,10 @@ export class PageService {
       publishedDate,
       groupId,
       groupCode,
+      groupName,
       editionId,
       editionCode,
-      editionName
+      editionName,
     } = page;
     try {
       const date = new Date(publishedDate);
@@ -220,11 +268,11 @@ export class PageService {
         currentImage,
         history: [],
         status: 'unprocessed',
-        editionId,
-        editionCode,
-        editionName,
-        groupId,
-        groupCode,
+        editionId: editionId,
+        editionCode: editionCode,
+        editionName: editionName,
+        groupId: groupId,
+        groupCode: groupCode,
       });
 
       const page = await newPage.save();
@@ -310,6 +358,7 @@ export class PageService {
     editionName: string,
     groupId: string,
     groupCode: string,
+    groupName: string,
     publishedDate: Date,
   ) {
     /**for every page check if it exists, if not create else update */
@@ -325,11 +374,12 @@ export class PageService {
         const pageDto = {
           parentType: parentType,
           name: page.name,
-          editionId,
-          editionCode,
-          editionName,
-          groupId,
-          groupCode,
+          editionId: editionId,
+          editionCode: editionCode,
+          editionName: editionName,
+          groupId: groupId,
+          groupCode: groupCode,
+          groupName: groupName,
           pageNumber: page.pageNo,
           category: 'unknown',
           isJacket: false,
@@ -365,12 +415,16 @@ export class PageService {
       });
 
       for (let page of pages) {
-
-          deleteFile(process.env.SSH_SERVER_IMAGE_PATH+page.currentImage.image.toString());
-          deleteFile(process.env.SSH_SERVER_IMAGE_PATH+page.currentImage.thumbnail.toString());
+        deleteFile(
+          process.env.SSH_SERVER_IMAGE_PATH +
+            page.currentImage.image.toString(),
+        );
+        deleteFile(
+          process.env.SSH_SERVER_IMAGE_PATH +
+            page.currentImage.thumbnail.toString(),
+        );
       }
-      await this.PageModel.deleteMany({publishedEditionId})
-
+      await this.PageModel.deleteMany({ publishedEditionId });
     } catch (error) {
       this.logger.log(
         `Error deleting pages for ${publishedEditionId} : ${error}`,
@@ -404,18 +458,19 @@ export class PageService {
     return pattern.test(videoId);
   }
 
-
-  cropImage(page,x,y,width,height) {
-
-    const inputImagePath = process.env.SSH_SERVER_IMAGE_PATH + page.currentImage.image;
+  cropImage(page, x, y, width, height) {
+    const inputImagePath =
+      process.env.SSH_SERVER_IMAGE_PATH + page.currentImage.image;
     const outputClipPath = process.env.SSH_SERVER_CLIP_PATH + page.folderPath;
     // console.log("inputImagePath: " + inputImagePath)
     // console.log("outputImagePath: " + outputClipPath)
-    ensureDirectoryPath(outputClipPath)
+    ensureDirectoryPath(outputClipPath);
 
-    const clipName = page.name+generateFileNameWithTimestamp()+'.jpg'
+    const clipName = page.name + generateFileNameWithTimestamp() + '.jpg';
 
-    const command = `convert ${inputImagePath} -crop ${width}x${height}+${x}+${y} ${outputClipPath+clipName}`;
+    const command = `convert ${inputImagePath} -crop ${width}x${height}+${x}+${y} ${
+      outputClipPath + clipName
+    }`;
     exec(command, (error, stdout, stderr) => {
       if (error) {
         console.error(`Error: ${error.message}`);
@@ -424,63 +479,63 @@ export class PageService {
         console.error(`stderr: ${stderr}`);
       }
 
-      return clipName
+      return clipName;
     });
-    return clipName
+    return clipName;
   }
-  async createClip(clipDto: createClipDto,userId, images?: string[]){
-    const {
-      pageId,
-      folderPath,
-      type,
-      coordinates,
-      video,
-      link,
-      image
-    } = clipDto
+
+  async createClip(clipDto: createClipDto, userId, images?: string[]) {
+    const { pageId, folderPath, type, coordinates, video, link, image } =
+      clipDto;
     try {
-      const page = await this.getPageById(pageId)
-      if(!page) throw new NotFoundException(`Page ${pageId} not found`)
+      const page = await this.getPageById(pageId);
+      if (!page) throw new NotFoundException(`Page ${pageId} not found`);
 
       let clipPath, imageObj;
 
       //CROP CLIPPING
-      if(type === ClipType.CROPCLIP){
-        clipPath = process.env.NODE_ENV === 'local'? 'test' : folderPath+this.cropImage(page,coordinates.x,coordinates.y,coordinates.width,coordinates.height)
+      if (type === ClipType.CROPCLIP) {
+        clipPath =
+          process.env.NODE_ENV === 'local'
+            ? 'test'
+            : folderPath +
+              this.cropImage(
+                page,
+                coordinates.x,
+                coordinates.y,
+                coordinates.width,
+                coordinates.height,
+              );
       }
       //MARKED CLIPPING
-      else if(type === ClipType.MARKEDCLIP){
-        if(image && images.length ==0) throw new BadRequestException('No images found')
-        else if(image && images.length > 0 ) {
+      else if (type === ClipType.MARKEDCLIP) {
+        if (image && images.length == 0)
+          throw new BadRequestException('No images found');
+        else if (image && images.length > 0) {
           imageObj = {
-            path : images,
-            coordinates : image.coordinates,
-            altText : image.altText,
-          }
+            path: images,
+            coordinates: image.coordinates,
+            altText: image.altText,
+          };
         }
       }
-
-
-      
 
       const createdClip = new this.ClipModel({
         pageId,
         type,
-        path : clipPath,
+        path: clipPath,
         folderPath,
         coordinates,
         video,
         link,
         images: imageObj,
-        createdBy: userId
+        createdBy: userId,
       });
       return createdClip.save();
-
     } catch (error) {
       throw new InternalServerErrorException(
         `Error while creating new clip  : ${error}`,
       );
     }
   }
-
 }

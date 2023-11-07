@@ -144,6 +144,7 @@ export class EditionGroupService {
           userId,
           userName: existUser.name,
         },
+        updatedBy: null,
       });
       const editionGroup = await newGroup.save();
 
@@ -156,6 +157,7 @@ export class EditionGroupService {
         'Create',
         'EditionGroup',
         userId,
+        existUser.name,
         undefined,
         CreateEditionGroupDto,
       );
@@ -181,6 +183,9 @@ export class EditionGroupService {
     userId: string,
   ) {
     try {
+      // Fetch user
+      const existUser = await this.UserService.getUserbyId(userId);
+
       const { name, slug, code, editions } = updateEditionGroupDto;
       //fetch group to update and throw error if not found
       let editionGroup = await this.getEditionGroupById(id);
@@ -194,6 +199,7 @@ export class EditionGroupService {
         name: name ? name : editionGroup.name,
         slug: slug ? slug : editionGroup.slug,
         code: code ? code : editionGroup.code,
+        updatedBy: { userId, userName: existUser.name },
       };
 
       const updatedEditionGroup = await this.EditionGroupModel.findOneAndUpdate(
@@ -207,6 +213,7 @@ export class EditionGroupService {
         'Update',
         'EditionGroup',
         userId,
+        existUser.name,
         editionGroup,
         editionGroupFields,
       );
@@ -229,12 +236,15 @@ export class EditionGroupService {
   async deleteEditionGroup(id: string, userId: string) {
     try {
       const editionGroup = await this.getEditionGroupById(id);
+      // Fetch user
+      const existUser = await this.UserService.getUserbyId(userId);
 
       // Audit Trail
       await this.AuditTrailService.checkAndUpdateField(
         'Delete',
         'EditionGroup',
         userId,
+        existUser.name,
         editionGroup,
       );
 

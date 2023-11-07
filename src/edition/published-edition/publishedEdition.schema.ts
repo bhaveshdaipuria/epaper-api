@@ -8,20 +8,29 @@ export class PublishedEdition {
   @Prop({ type: mongooseSchema.Types.ObjectId, ref: 'Edition' })
   editionId: mongooseSchema.Types.ObjectId;
 
-  @Prop({ type: mongooseSchema.Types.ObjectId, ref: 'EditionGroup' })
-  groupId: mongooseSchema.Types.ObjectId;
-
   @Prop({ type: String })
   editionName: String;
 
   @Prop({ type: String })
+  editionCode: String;
+
+  @Prop({ type: mongooseSchema.Types.ObjectId, ref: 'EditionGroup' })
+  groupId: mongooseSchema.Types.ObjectId;
+
+  @Prop({ type: String })
   groupName: String;
+
+  @Prop({ type: String })
+  groupCode: String;
 
   @Prop({ type: String, required: true })
   name: String;
 
   @Prop({ type: String, required: true })
   noOfPages: Number;
+
+  @Prop({ type: Number, required: true })
+  processedPages: Number;
 
   @Prop({ type: Date, required: true })
   publishedDate: Date;
@@ -40,6 +49,18 @@ export class PublishedEdition {
     ref: 'User',
   })
   createdBy: {
+    userId: mongooseSchema.Types.ObjectId;
+    userName: String;
+  };
+
+  @Prop({
+    type: {
+      userId: mongooseSchema.Types.ObjectId,
+      userName: String,
+    },
+    ref: 'User',
+  })
+  updatedBy: {
     userId: mongooseSchema.Types.ObjectId;
     userName: String;
   };

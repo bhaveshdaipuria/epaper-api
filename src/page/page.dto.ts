@@ -1,67 +1,84 @@
-import { IsArray, IsBoolean, IsDate, IsDefined, IsEnum, IsNotEmpty, IsNumber, IsObject, IsOptional, IsString, ValidateNested } from 'class-validator'
+import {
+  IsArray,
+  IsBoolean,
+  IsDate,
+  IsDefined,
+  IsEnum,
+  IsNotEmpty,
+  IsNumber,
+  IsObject,
+  IsOptional,
+  IsString,
+  ValidateNested,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 import { ClipType } from 'src/page/clip.schema';
 
+export class createPageDto {
+  @IsNotEmpty()
+  @IsString()
+  name: string;
 
-export class createPageDto{
+  @IsNotEmpty()
+  @IsString()
+  parentType: string;
 
-    @IsNotEmpty()
-    @IsString()
-    name : string;
+  @IsNotEmpty()
+  pageNumber: number | string;
 
-    @IsNotEmpty()
-    @IsString()
-    parentType: string;
+  @IsNotEmpty()
+  @IsString()
+  category: string;
 
-    @IsNotEmpty()
-    pageNumber: number | string;
+  @IsNotEmpty()
+  isJacket: boolean | string;
 
-    @IsNotEmpty()
-    @IsString()
-    category: string;
+  @IsNotEmpty()
+  @IsString()
+  publishedDate: Date;
 
-    @IsNotEmpty()
-    isJacket : boolean | string;
+  @IsOptional()
+  @IsString()
+  folderPath: string;
 
-    @IsNotEmpty()
-    @IsString()
-    publishedDate: Date;
+  @IsOptional()
+  @IsString()
+  pdfFile: string;
 
-    @IsOptional()
-    @IsString()
-    folderPath : string;
+  @IsOptional()
+  @IsString()
+  imageFile: string;
 
+  @IsOptional()
+  @IsString()
+  editionId: string;
 
-    @IsOptional()
-    @IsString()
-    pdfFile : string
+  @IsOptional()
+  @IsString()
+  editionName: string;
 
-    @IsOptional()
-    @IsString()
-    imageFile  : string
+  @IsOptional()
+  @IsString()
+  editionCode: string;
 
-    @IsOptional()
-    editionId? : string;
+  @IsOptional()
+  @IsString()
+  groupId: string;
 
-    @IsOptional()
-    editionCode? : string;
-    @IsOptional()
-    editionName? : string;
+  @IsOptional()
+  @IsString()
+  groupName: string;
 
-    @IsOptional()
-    magazineId? : String;
+  @IsOptional()
+  @IsString()
+  groupCode: string;
 
-    @IsOptional()
-    magazineCode? : string;
+  @IsOptional()
+  magazineId?: String;
 
-    @IsString()
-    groupId : string;
-
-    @IsString()
-    groupCode : string
-
+  @IsOptional()
+  magazineCode?: string;
 }
-
 
 class Coordinates {
   @IsDefined()
@@ -110,7 +127,6 @@ class Link {
 }
 
 class Image {
-
   @IsString()
   altText: string;
 
@@ -122,14 +138,13 @@ class Image {
 }
 
 export class createClipDto {
-
   @IsNotEmpty()
   @IsString()
   pageId: string;
 
   @IsNotEmpty()
   @IsString()
-  folderPath
+  folderPath;
 
   @IsNotEmpty()
   @IsEnum(ClipType)
