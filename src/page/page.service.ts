@@ -9,7 +9,7 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Page, PageDocument } from 'src/page/page.schema';
-import { createClipDto, createPageDto } from './page.dto';
+import { createClipDto, createPageDto, cropClipDto } from './page.dto';
 
 import { APIFeatures } from 'src/utils/apiFeatures';
 import {
@@ -479,7 +479,7 @@ export class PageService {
     return clipName;
   }
 
-  async createClip(clipDto: createClipDto,images?: string[], userId?) {
+  async createClip(clipDto: createClipDto, userId, images?: string[]) {
     const { pageId, folderPath, type, coordinates, video, link, image } =
       clipDto;
     try {
@@ -527,6 +527,34 @@ export class PageService {
         createdBy: userId,
       });
       return createdClip.save();
+    } catch (error) {
+      throw new InternalServerErrorException(
+        `Error while creating new clip  : ${error}`,
+      );
+    }
+  }
+
+  async cropClip(clipDto : cropClipDto){
+    const { pageId, folderPath, type, coordinates } =
+      clipDto;
+    try {
+      const page = await this.getPageById(pageId);
+      const clipPath =process.env.NODE_ENV === 'local'? 'test': folderPath +
+              this.cropImage(
+                page,
+                coordinates.x,
+                coordinates.y,
+                coordinates.width,
+                coordinates.height,
+              );
+      const createdClip = new this.ClipModel({
+        pageId,
+        type,
+        path: clipPath,
+        folderPath,
+        coordinates,
+      });
+      return await createdClip.save();
     } catch (error) {
       throw new InternalServerErrorException(
         `Error while creating new clip  : ${error}`,
