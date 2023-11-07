@@ -115,6 +115,9 @@ export class PageController {
    * 1. POST API create clip , send path of the clip & clip ID to load it on the frontend
    * 2. PUT API Add augmentation to the clip, multiple augmentation can be selected
    */
+
+
+
   @Public()
   @Post('clip')
   @UseInterceptors(
@@ -142,13 +145,19 @@ export class PageController {
     @Body() clip: createClipDto,
     @GetCurrentUser() user: any,
   ) {
-    const userId = user.sub;
     let filePaths;
-    if (clip.type == ClipType.MARKEDCLIP && files && files.length > 0) {
-      const folderPath = clip.folderPath;
-      filePaths = files.map((file) => folderPath + 'gallery/' + file.filename);
-      return this.PageService.createClip(clip, userId, filePaths);
+    if (clip.type == ClipType.MARKEDCLIP ) {
+
+      if(files && files.length > 0){
+        const folderPath = clip.folderPath;
+        filePaths = files.map((file) => folderPath + 'gallery/' + file.filename);
+        return this.PageService.createClip(clip, filePaths, user.sub);
+      }
+
+      return this.PageService.createClip(clip, filePaths,user.sub);
     }
-    return this.PageService.createClip(clip, userId, filePaths);
+    else 
+      return this.PageService.createClip(clip, filePaths);
+    
   }
 }

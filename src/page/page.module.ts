@@ -16,7 +16,7 @@ import { ClipSchema } from 'src/page/clip.schema';
     ]),
     BullModule.forRoot({
       redis: {
-        host: process.env.SSH_SERVER,
+        host: process.env.NODE_ENV === 'local' ? 'local' : process.env.SSH_SERVER,
         port: 6379
       }
     }),

@@ -8,14 +8,20 @@ export class PublishedEdition {
   @Prop({ type: mongooseSchema.Types.ObjectId, ref: 'Edition' })
   editionId: mongooseSchema.Types.ObjectId;
 
+  @Prop({ type: String })
+  editionName: String;
+
   @Prop({ type: mongooseSchema.Types.ObjectId, ref: 'EditionGroup' })
   groupId: mongooseSchema.Types.ObjectId;
 
   @Prop({ type: String })
-  editionName: String;
-
-  @Prop({ type: String })
   groupName: String;
+
+  @Prop({type : mongooseSchema.Types.ObjectId, ref: 'Edition'})
+  parentId : mongooseSchema.Types.ObjectId;
+
+  @Prop({type: String})
+  parentName: String;
 
   @Prop({ type: String, required: true })
   name: String;
