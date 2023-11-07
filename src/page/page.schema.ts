@@ -11,6 +11,9 @@ export class Page {
   })
   parentType : String;
 
+  @Prop({type: Boolean})
+  isParentPage : Boolean;
+
   @Prop({type:String})
   name : String
 
