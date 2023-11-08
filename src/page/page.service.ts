@@ -261,12 +261,14 @@ export class PageService {
           pdfFile: page.pdfFile,
           publishedDate,
         };
-        await this.updatePage(pageCheck, updatePageDto);
+        const pageId = await this.updatePage(pageCheck, updatePageDto);
 
         pageCheck.currentImage.pdf = page.pdfFile;
         pageCheck.name = page.name;
         pageCheck.folderPath = page.folderPath;
         await this.processPage(pageCheck);
+
+        return pageId
       }
       else{
         const date = new Date(publishedDate);
@@ -335,7 +337,7 @@ export class PageService {
         },
         { new: true },
       );
-      return newPage;
+      return newPage.id;
     } catch (error) {
       throw new InternalServerErrorException(
         `Error while updating page: ${error.message}`,
