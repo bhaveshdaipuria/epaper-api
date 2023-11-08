@@ -74,7 +74,7 @@ export class PublishedEditionService {
           {
             $lookup: {
               from: 'editiongroups',
-              localField: 'groupId',
+              localField: 'group.id',
               foreignField: '_id',
               as: 'editiongroup',
             },
@@ -100,15 +100,15 @@ export class PublishedEditionService {
           {
             $group: {
               _id: {
-                groupId: '$groupId',
+                groupId: '$group.id',
                 groupName: '$editiongroup.name',
                 groupCode: '$editiongroup.code',
                 groupSlug: '$editiongroup.slug',
               },
               publishedEdition: {
                 $push: {
-                  editionId: '$editionId',
-                  editionName: '$editionName',
+                  editionId: '$edition.id',
+                  editionName: '$edition.name',
                   name: '$name',
                   publishedDate: '$publishedDate',
                   slug: '$slug',
@@ -156,7 +156,7 @@ export class PublishedEditionService {
           {
             $lookup: {
               from: 'editiongroups',
-              localField: 'groupId',
+              localField: 'group.id',
               foreignField: '_id',
               as: 'editionGroup',
             },
@@ -432,7 +432,7 @@ export class PublishedEditionService {
       // let existPublishedEdition = publishedEdition;
       //validate edition Id
       const Edition = await this.EditionService.getEditionById(
-        publishedEdition.editionId.toString(),
+        publishedEdition.edition.id.toString(),
       );
       //fetch parent edition
       let parentEdition;
@@ -506,8 +506,10 @@ export class PublishedEditionService {
       }
 
       const publishedEditionFields = {
-        editionId: publishedEdition.editionId,
-        editionName: publishedEdition.editionName,
+        edition: {
+          id: publishedEdition.edition.id,
+          name: publishedEdition.edition.name,
+        },
         name: name ? name : publishedEdition.name,
         noOfPages: noOfPages ? noOfPages : publishedEdition.noOfPages,
         publishedDate: dateObj,
@@ -526,6 +528,7 @@ export class PublishedEditionService {
         );
 
       // Audit Trail
+
       await this.AuditTrailService.checkAndUpdateField(
         'Update',
         'PublishedEdition',

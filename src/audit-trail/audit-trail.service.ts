@@ -71,6 +71,7 @@ export class AuditTrailService {
   ) => {
     let changes = [];
     let objectId;
+
     const ignoredKeys = [
       '__v',
       'createdBy',
@@ -90,6 +91,7 @@ export class AuditTrailService {
       // Traverse the object using keys
       updateObjKeys.forEach((key) => {
         const objProperty = existData[key];
+
         if (!ignoredKeys.includes(key)) {
           if (
             typeof objProperty === 'object' &&

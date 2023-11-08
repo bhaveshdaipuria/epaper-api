@@ -5,8 +5,19 @@ export type PublishedEditionDocument = HydratedDocument<PublishedEdition>;
 
 @Schema({ timestamps: true })
 export class PublishedEdition {
-  @Prop({ type: mongooseSchema.Types.ObjectId, ref: 'Edition' })
-  editionId: mongooseSchema.Types.ObjectId;
+  @Prop({
+    type: {
+      id: mongooseSchema.Types.ObjectId,
+      name: String,
+      code: String,
+    },
+    ref: 'Edition',
+  })
+  edition: {
+    id: mongooseSchema.Types.ObjectId;
+    name: String;
+    code: String;
+  };
 
   @Prop({ type: String })
   editionCode: String;

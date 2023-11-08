@@ -115,7 +115,7 @@ export class EditionService {
         {
           $lookup: {
             from: 'editiongroups',
-            localField: 'groupId',
+            localField: 'group.id',
             foreignField: '_id',
             as: 'editionGroup',
           },
@@ -128,9 +128,9 @@ export class EditionService {
         {
           $group: {
             _id: {
-              groupId: '$groupId',
+              groupId: '$group.id',
               groupName: '$editionGroup.name',
-              groupCode: '$groupCode',
+              groupCode: '$group.code',
               groupSlug: '$editionGroup.slug',
             },
             editions: {
@@ -220,9 +220,12 @@ export class EditionService {
       let parentEdition = parentId ? await this.getEditionById(parentId) : null;
 
       const newEdition = {
-        groupId: groupId,
+        group: {
+          id: groupId,
+          code: editionGroup.code,
+          name: editionGroup.name,
+        },
         groupCode: editionGroup.code,
-        groupName: editionGroup.name,
         name,
         parentId: parentId ? parentId : null,
         parentName: parentId ? parentEdition.name : null,
@@ -344,6 +347,7 @@ export class EditionService {
         name: name || existingEdition.name,
         parentId: parentId || existingEdition.parentId,
         parentName: parentId ? parentEdition.name : existingEdition.parentName,
+
         noOfPages: noOfPages || existingEdition.noOfPages,
         slug: slug || existingEdition.slug,
         publishingTime: publishingTime || existingEdition.publishingTime,
