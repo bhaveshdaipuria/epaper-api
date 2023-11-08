@@ -247,38 +247,62 @@ export class PageService {
       editionName,
     } = page;
     try {
-      const date = new Date(publishedDate);
-      const currentImage = {
-        image: null,
-        thumbnail: null,
-        pdf: pdfFile,
-      };
-      const newPage = new this.PageModel({
-        publishedEditionId: publishedEditionId,
-        name,
-        parentType,
+
+      //Check if the page already exists for the published edition, if yes just update the image and pdf path
+      const pageCheck = await this.PageModel.findOne({
         pageNumber,
-        category,
-        isJacket,
-        publishedDate: date,
-        folderPath,
-        currentImage,
-        history: [],
-        status: 'unprocessed',
-        editionId,
-        editionCode,
-        editionName,
-        groupId,
-        groupCode,
+        publishedEditionId,
       });
 
-      const page = await newPage.save();
-      this.logger.log(`Page with id ${page.id} created`);
+      if(pageCheck){
+        const updatePageDto = {
+          pageId: pageCheck.id,
+          name: page.name,
+          pdfFile: page.pdfFile,
+          publishedDate,
+        };
+        const pageId = await this.updatePage(pageCheck, updatePageDto);
 
-      //Add page to the queue to process
-      await this.processPage(page);
+        pageCheck.currentImage.pdf = page.pdfFile;
+        pageCheck.name = page.name;
+        pageCheck.folderPath = page.folderPath;
+        await this.processPage(pageCheck);
 
-      return page.id;
+        return pageId
+      }
+      else{
+        const date = new Date(publishedDate);
+        const currentImage = {
+          image: null,
+          thumbnail: null,
+          pdf: pdfFile,
+        };
+        const newPage = new this.PageModel({
+          publishedEditionId: publishedEditionId,
+          name,
+          parentType,
+          pageNumber,
+          category,
+          isJacket,
+          publishedDate: date,
+          folderPath,
+          currentImage,
+          history: [],
+          status: 'unprocessed',
+          editionId,
+          editionCode,
+          editionName,
+          groupId,
+          groupCode,
+        });
+
+        const page = await newPage.save();
+        this.logger.log(`Page with id ${page.id} created`);
+        //Add page to the queue to process
+        await this.processPage(page);
+        return page.id;
+      }
+
     } catch (error) {
       if (
         error instanceof ConflictException ||
@@ -293,7 +317,7 @@ export class PageService {
     }
   }
 
-  async archivePage(page, { pageId, name, pdfFile, publishedDate }) {
+  async updatePage(page, { pageId, name, pdfFile, publishedDate }) {
     try {
       //In file processing utils
       archivePage(page.folderPath, page.name);
@@ -313,7 +337,7 @@ export class PageService {
         },
         { new: true },
       );
-      return newPage;
+      return newPage.id;
     } catch (error) {
       throw new InternalServerErrorException(
         `Error while updating page: ${error.message}`,
@@ -361,8 +385,9 @@ export class PageService {
     pages.map(async (page) => {
       const pageCheck = await this.PageModel.findOne({
         pageNumber: page.pageNo,
-        editionId: editionId,
+        publishedEditionId: publishedEditionId,
       });
+
       if (!pageCheck) {
         console.log(
           `This page does not exist for published edition ${editionId}`,
@@ -393,7 +418,7 @@ export class PageService {
           pdfFile: page.pdfFile,
           publishedDate,
         };
-        await this.archivePage(pageCheck, updatePageDto);
+        await this.updatePage(pageCheck, updatePageDto);
 
         pageCheck.currentImage.pdf = page.pdfFile;
         pageCheck.name = page.name;
