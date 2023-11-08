@@ -173,3 +173,22 @@ export class createClipDto {
   @Type(() => Image)
   image: Image;
 }
+export class cropClipDto{
+  @IsNotEmpty()
+  @IsString()
+  pageId: string;
+
+  @IsNotEmpty()
+  @IsString()
+  folderPath
+
+  @IsNotEmpty()
+  @IsEnum(ClipType)
+  type: string;
+  
+  @IsObject()
+  @IsNotEmpty()
+  @ValidateNested()
+  @Type(() => Coordinates)
+  coordinates: Coordinates;
+}

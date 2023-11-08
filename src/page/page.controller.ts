@@ -17,7 +17,7 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import { PageService } from './page.service';
-import { createClipDto, createPageDto } from './page.dto';
+import { createClipDto, createPageDto, cropClipDto } from './page.dto';
 import { diskStorage } from 'multer';
 import { Request } from 'express';
 import { GetCurrentUser, Public } from 'src/auth/common/decorators';
@@ -117,6 +117,11 @@ export class PageController {
    */
 
   @Public()
+  @Post('crop')
+  cropClip(@Body() clip: cropClipDto) {
+    return this.PageService.cropClip(clip);
+  }
+
   @Post('clip')
   @UseInterceptors(
     FilesInterceptor('files', 10, {
@@ -144,16 +149,11 @@ export class PageController {
     @GetCurrentUser() user: any,
   ) {
     let filePaths;
-    if (clip.type == ClipType.MARKEDCLIP) {
-      if (files && files.length > 0) {
-        const folderPath = clip.folderPath;
-        filePaths = files.map(
-          (file) => folderPath + 'gallery/' + file.filename,
-        );
-        return this.PageService.createClip(clip, filePaths, user.sub);
-      }
-
-      return this.PageService.createClip(clip, filePaths, user.sub);
-    } else return this.PageService.createClip(clip, filePaths);
+    if (clip.type == ClipType.MARKEDCLIP && files && files.length > 0) {
+      const folderPath = clip.folderPath;
+      filePaths = files.map((file) => folderPath + 'gallery/' + file.filename);
+      return this.PageService.createClip(clip, user.sub, filePaths);
+    }
+    return this.PageService.createClip(clip, user.sub, filePaths);
   }
 }
