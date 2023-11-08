@@ -81,9 +81,9 @@ export class MagazineController {
   }
 
   @Delete('/:id')
-  deleteMagazine(@Param('id') id: string) {
+  deleteMagazine(@Param('id') id: string, @GetCurrentUser() user: any) {
     console.log('deleting magazine', id);
-    return this.MagazineServive.deleteMagazine(id);
+    return this.MagazineServive.deleteMagazine(id, user.sub);
   }
 
   @Delete('/published/:id')

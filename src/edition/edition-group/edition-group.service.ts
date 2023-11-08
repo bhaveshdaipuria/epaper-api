@@ -136,7 +136,7 @@ export class EditionGroupService {
       }
 
       //create a new edition group
-      const newGroup = new this.EditionGroupModel({
+      const newGroup = {
         name,
         code: code,
         slug,
@@ -145,8 +145,11 @@ export class EditionGroupService {
           userName: existUser.name,
         },
         updatedBy: null,
-      });
-      const editionGroup = await newGroup.save();
+      };
+
+      const editionGroup = new this.EditionGroupModel(newGroup);
+
+      await editionGroup.save();
 
       this.logger.log(
         `Edition Group successfully created with Id : ${editionGroup.id}`,
@@ -159,7 +162,7 @@ export class EditionGroupService {
         userId,
         existUser.name,
         undefined,
-        CreateEditionGroupDto,
+        newGroup,
       );
 
       return editionGroup;

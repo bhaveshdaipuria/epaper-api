@@ -344,7 +344,7 @@ export class PublishedEditionService {
           pageCheck = false;
         }
 
-        const newPublishedEdition = new this.PublishedEditionModel({
+        const newPublishedEdition = {
           editionId: editionId,
           editionName: Edition.name,
           editionCode: Edition.code,
@@ -359,8 +359,13 @@ export class PublishedEditionService {
           slug: Edition.slug,
           createdBy: { userId, userName: existUser.name },
           updatedBy: null,
-        });
-        const publishedEdition = await newPublishedEdition.save();
+        };
+
+        const publishedEdition = new this.PublishedEditionModel(
+          newPublishedEdition,
+        );
+
+        await publishedEdition.save();
 
         const pageIds = await this.PageService.createMultiplePages(
           publishedEdition.id,
@@ -373,6 +378,7 @@ export class PublishedEditionService {
           Edition.groupCode.toString(),
           Edition.groupName.toString(),
           dateObj,
+          userId,
         );
 
         // Audit Trail
@@ -495,6 +501,7 @@ export class PublishedEditionService {
           Edition.groupCode.toString(),
           Edition.groupName.toString(),
           dateObj,
+          userId,
         );
       }
 
@@ -511,25 +518,26 @@ export class PublishedEditionService {
         updatedBy: { userId, userName: existUser.name },
       };
 
-      publishedEdition = await this.PublishedEditionModel.findOneAndUpdate(
-        { _id: id },
-        { $set: publishedEditionFields },
-        { new: true, upsert: true, setDefaultsOnInsert: true },
-      );
+      const updatedPublishedEdition =
+        await this.PublishedEditionModel.findOneAndUpdate(
+          { _id: id },
+          { $set: publishedEditionFields },
+          { new: true, upsert: true, setDefaultsOnInsert: true },
+        );
 
       // Audit Trail
-      // await this.AuditTrailService.checkAndUpdateField(
-      //   'Update',
-      //   'PublishedEdition',
-      //   userId,
-      //   existUser.name,
-      //   existPublishedEdition,
-      //   publishedEditionFields,
-      // );
+      await this.AuditTrailService.checkAndUpdateField(
+        'Update',
+        'PublishedEdition',
+        userId,
+        existUser.name,
+        publishedEdition,
+        publishedEditionFields,
+      );
 
       this.logger.log(`Published Edition with id : ${id} updated`);
       return {
-        data: publishedEdition,
+        data: updatedPublishedEdition,
         message: pageCheck
           ? 'Edition published successfully'
           : 'warning : Inconistent page count!',

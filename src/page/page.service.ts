@@ -23,6 +23,8 @@ import { Queue } from 'bull';
 import { exec } from 'child_process';
 import { Clip, ClipType } from 'src/page/clip.schema';
 import { endOfDay, startOfDay } from 'date-fns';
+import { AuditTrailService } from 'src/audit-trail/audit-trail.service';
+import { UserService } from 'src/auth/user.service';
 
 @Injectable()
 export class PageService {
@@ -32,6 +34,8 @@ export class PageService {
     @InjectModel('Page') private PageModel: Model<Page>,
     @InjectModel('Clip') private ClipModel: Model<Clip>,
     @InjectQueue('pdf-to-image') private queue: Queue,
+    private readonly AuditTrailService: AuditTrailService,
+    private readonly UserService: UserService,
   ) {}
 
   async getPages(query: any): Promise<any> {
@@ -192,6 +196,7 @@ export class PageService {
     groupCode: string,
     groupName: string,
     publishedDate: Date,
+    userId: string,
   ) {
     try {
       return Promise.all(
@@ -214,7 +219,11 @@ export class PageService {
             folderPath: page.folderPath,
           };
 
-          const pageId = await this.createPage(publishedEditionId, pageDto);
+          const pageId = await this.createPage(
+            publishedEditionId,
+            pageDto,
+            userId,
+          );
           return pageId;
         }),
       );
@@ -232,7 +241,7 @@ export class PageService {
     }
   }
 
-  async createPage(publishedEditionId, page: createPageDto) {
+  async createPage(publishedEditionId, page: createPageDto, userId: string) {
     const {
       name,
       folderPath,
@@ -250,13 +259,16 @@ export class PageService {
       editionName,
     } = page;
     try {
+      // fetch user
+      const existUser = await this.UserService.getUserbyId(userId);
+
       const date = new Date(publishedDate);
       const currentImage = {
         image: null,
         thumbnail: null,
         pdf: pdfFile,
       };
-      const newPage = new this.PageModel({
+      const newPage = {
         publishedEditionId: publishedEditionId,
         name,
         parentType,
@@ -273,13 +285,26 @@ export class PageService {
         editionName: editionName,
         groupId: groupId,
         groupCode: groupCode,
-      });
+      };
 
-      const page = await newPage.save();
+      const page = new this.PageModel(newPage);
+
+      await page.save();
+
       this.logger.log(`Page with id ${page.id} created`);
 
       //Add page to the queue to process
       await this.processPage(page);
+
+      // Audit Trail
+      await this.AuditTrailService.checkAndUpdateField(
+        'Create',
+        'Page',
+        userId,
+        existUser.name,
+        undefined,
+        newPage,
+      );
 
       return page.id;
     } catch (error) {
@@ -347,7 +372,7 @@ export class PageService {
     }
   }
 
-  updateMultiplePages(
+  async updateMultiplePages(
     publishedEditionId,
     pages: [
       { name: string; folderPath: string; pdfFile: string; pageNo: string },
@@ -360,7 +385,11 @@ export class PageService {
     groupCode: string,
     groupName: string,
     publishedDate: Date,
+    userId: string,
   ) {
+    // fetch user
+    const existUser = await this.UserService.getUserbyId(userId);
+
     /**for every page check if it exists, if not create else update */
     pages.map(async (page) => {
       const pageCheck = await this.PageModel.findOne({
@@ -389,7 +418,7 @@ export class PageService {
           folderPath: page.folderPath,
         };
 
-        await this.createPage(publishedEditionId, pageDto);
+        await this.createPage(publishedEditionId, pageDto, userId);
       } else {
         console.log(`This page exists for published edition ${editionId}`);
         const updatePageDto = {
@@ -398,6 +427,17 @@ export class PageService {
           pdfFile: page.pdfFile,
           publishedDate,
         };
+
+        //AUDIT TRAIL
+
+        await this.AuditTrailService.checkAndUpdateField(
+          'Update',
+          'Page',
+          userId,
+          existUser.name,
+          pageCheck,
+          updatePageDto,
+        );
         await this.archivePage(pageCheck, updatePageDto);
 
         pageCheck.currentImage.pdf = page.pdfFile;

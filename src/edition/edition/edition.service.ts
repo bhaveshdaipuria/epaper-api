@@ -294,7 +294,6 @@ export class EditionService {
       let existGroup = groupId
         ? await this.EditionGroupService.getEditionGroupById(groupId)
         : null;
-      let existParent = parentId ? await this.getEditionById(parentId) : null;
 
       // Check if groupId and parentId are being updated
       // Both groupId and parentId are being updated

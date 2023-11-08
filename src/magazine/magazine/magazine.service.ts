@@ -38,6 +38,7 @@ import {
   deleteFile,
 } from 'src/utils/fileProcessing';
 import { UserService } from 'src/auth/user.service';
+import { AuditTrailService } from 'src/audit-trail/audit-trail.service';
 
 @Injectable()
 export class MagazineService {
@@ -48,6 +49,7 @@ export class MagazineService {
     @InjectModel('MagazinePublished')
     private MagazinePublishedModel: Model<MagazinePublished>,
 
+    private readonly AuditTrailService: AuditTrailService,
     private readonly PageService: PageService,
     private readonly UserService: UserService,
   ) {}
@@ -149,18 +151,29 @@ export class MagazineService {
       const { name, publicationDays, noOfPages, slug } = createMagazineDto;
 
       //create a new magazine
-      const newMagazine = new this.MagazineModel({
+      const newMagazine = {
         publicationDays,
         name,
         noOfPages,
         slug,
         createdBy: { userId, userName: existUser.name },
         updatedBy: null,
-      });
+      };
 
-      const Magazine = await newMagazine.save();
+      const Magazine = new this.MagazineModel(newMagazine);
+      await Magazine.save();
 
       this.logger.log(`Magazine with id ${Magazine.id} created`);
+
+      // Audit Trail
+      await this.AuditTrailService.checkAndUpdateField(
+        'Create',
+        'Magazine',
+        userId,
+        existUser.name,
+        undefined,
+        newMagazine,
+      );
 
       return Magazine;
     } catch (error) {
@@ -284,7 +297,7 @@ export class MagazineService {
         updatedBy: { userId, userName: existUser.name },
       };
 
-      magazine = await this.MagazineModel.findOneAndUpdate(
+      const updatedMagazine = await this.MagazineModel.findOneAndUpdate(
         { _id: id },
         { $set: magazineField },
         { new: true, upsert: true, setDefaultsOnInsert: true },
@@ -292,9 +305,18 @@ export class MagazineService {
 
       this.logger.log(`Magazine with id : ${id} updated`);
 
-      return magazine;
+      //AUDIT TRAIL
 
-      return 'success';
+      await this.AuditTrailService.checkAndUpdateField(
+        'Update',
+        'Magazine',
+        userId,
+        existUser.name,
+        magazine,
+        magazineField,
+      );
+
+      return updatedMagazine;
     } catch (error) {
       if (
         error instanceof ConflictException ||
@@ -353,8 +375,21 @@ export class MagazineService {
     }
   }
 
-  async deleteMagazine(id: string) {
+  async deleteMagazine(id: string, userId: string) {
     try {
+      // fetch user
+      const existUser = await this.UserService.getUserbyId(userId);
+
+      let magazine = await this.getMagazineById(id);
+
+      // Audit Trail
+      await this.AuditTrailService.checkAndUpdateField(
+        'Delete',
+        'Magazine',
+        userId,
+        existUser.name,
+        magazine,
+      );
       return await this.MagazineModel.findByIdAndDelete(id);
     } catch (error) {
       if (

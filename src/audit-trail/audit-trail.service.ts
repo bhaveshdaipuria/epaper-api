@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Model } from 'mongoose';
+import mongoose, { Model } from 'mongoose';
 import { InjectModel } from '@nestjs/mongoose';
 import { AuditTrailDto } from './audit-trail.dto'; // Import your AuditTrail DTO if needed
 import { AuditTrail } from 'src/audit-trail/audit-trail.schema';
@@ -71,6 +71,13 @@ export class AuditTrailService {
   ) => {
     let changes = [];
     let objectId;
+    const ignoredKeys = [
+      '__v',
+      'createdBy',
+      'createdAt',
+      'updatedAt',
+      'updatedBy',
+    ];
 
     // if existData and newData is available then we perform Update
     if (existData && newData) {
@@ -83,46 +90,58 @@ export class AuditTrailService {
       // Traverse the object using keys
       updateObjKeys.forEach((key) => {
         const objProperty = existData[key];
-        if (typeof objProperty === 'object' && existData[key] !== null) {
-          let nestedObjKeys = Object.keys(objProperty['_doc']);
+        if (!ignoredKeys.includes(key)) {
+          if (
+            typeof objProperty === 'object' &&
+            objProperty !== null &&
+            !mongoose.Types.ObjectId.isValid(objProperty) &&
+            !(objProperty instanceof Date) &&
+            !Array.isArray(objProperty)
+          ) {
+            let nestedObjKeys = Object.keys(objProperty['_doc']);
+            nestedObjKeys.map((nestedKey) => {
+              if (
+                newData[key][nestedKey] !== undefined &&
+                JSON.stringify(newData[key][nestedKey]) !==
+                  JSON.stringify(objProperty['_doc'][nestedKey])
+              ) {
+                changes.push({
+                  fieldName: key,
+                  oldValue: JSON.stringify({
+                    [nestedKey]: objProperty['_doc'][nestedKey],
+                  }),
+                  newValue: JSON.stringify({
+                    [nestedKey]: newData[key][nestedKey],
+                  }),
+                });
+              }
+            });
+          } else if (
+            typeof newData[key] === 'object' &&
+            !mongoose.Types.ObjectId.isValid(objProperty) &&
+            !(objProperty instanceof Date) &&
+            !Array.isArray(objProperty)
+          ) {
+            let nestedObjKeys = Object.keys(newData[key]);
 
-          nestedObjKeys.map((nestedKey) => {
-            if (
-              newData[key][nestedKey] !== undefined &&
-              JSON.stringify(newData[key][nestedKey]) !==
-                JSON.stringify(objProperty['_doc'][nestedKey])
-            ) {
+            nestedObjKeys.map((nestedKey) => {
               changes.push({
                 fieldName: key,
-                oldValue: JSON.stringify({
-                  [nestedKey]: objProperty['_doc'][nestedKey],
-                }),
+                oldValue: null,
                 newValue: JSON.stringify({
                   [nestedKey]: newData[key][nestedKey],
                 }),
               });
-            }
-          });
-        } else if (typeof newData[key] === 'object') {
-          let nestedObjKeys = Object.keys(newData[key]);
-
-          nestedObjKeys.map((nestedKey) => {
+            });
+          } else if (
+            JSON.stringify(newData[key]) !== JSON.stringify(existData[key])
+          ) {
             changes.push({
               fieldName: key,
-              oldValue: null,
-              newValue: JSON.stringify({
-                [nestedKey]: newData[key][nestedKey],
-              }),
+              oldValue: JSON.stringify(existData[key]),
+              newValue: JSON.stringify(newData[key]),
             });
-          });
-        } else if (
-          JSON.stringify(newData[key]) !== JSON.stringify(existData[key])
-        ) {
-          changes.push({
-            fieldName: key,
-            oldValue: JSON.stringify(existData[key]),
-            newValue: JSON.stringify(newData[key]),
-          });
+          }
         }
       });
     }
