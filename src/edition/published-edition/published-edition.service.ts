@@ -474,7 +474,7 @@ export class PublishedEditionService {
         pageCheck = false;
       }
 
-      const pageIds = await this.PageService.updateMultiplePages(
+      const pageIds = await this.PageService.createMultiplePages(
         id,
         pdfFilePaths,
         'Edition',
