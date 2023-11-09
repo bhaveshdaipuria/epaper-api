@@ -220,12 +220,9 @@ export class EditionService {
       let parentEdition = parentId ? await this.getEditionById(parentId) : null;
 
       const newEdition = {
-        group: {
-          id: groupId,
-          code: editionGroup.code,
-          name: editionGroup.name,
-        },
+        groupId: groupId,
         groupCode: editionGroup.code,
+        groupName: editionGroup.name,
         name,
         parentId: parentId ? parentId : null,
         parentName: parentId ? parentEdition.name : null,

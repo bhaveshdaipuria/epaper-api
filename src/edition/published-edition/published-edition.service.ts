@@ -446,6 +446,7 @@ export class PublishedEditionService {
         : new Date(publishedEdition.publishedDate);
       const { day, month, year } = getDate(dateObj);
 
+      let pageIds;
       if (uuid) {
         const zipPath = renameZipFile(
           uuid,
@@ -488,7 +489,7 @@ export class PublishedEditionService {
           pageCheck = false;
         }
 
-        const pageIds = await this.PageService.updateMultiplePages(
+        pageIds = await this.PageService.createMultiplePages(
           id,
           pdfFilePaths,
           'Edition',
@@ -504,10 +505,11 @@ export class PublishedEditionService {
       }
 
       const publishedEditionFields = {
-          editionId: publishedEdition.editionId,
-          editionName: publishedEdition.editionName,
+        editionId: publishedEdition.editionId,
+        editionName: publishedEdition.editionName,
         name: name ? name : publishedEdition.name,
         noOfPages: noOfPages ? noOfPages : publishedEdition.noOfPages,
+        processedPages: pageIds.length,
         publishedDate: dateObj,
         publishingTime: publishingTime
           ? publishingTime

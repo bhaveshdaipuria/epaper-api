@@ -261,52 +261,72 @@ export class PageService {
     try {
       // fetch user
       const existUser = await this.UserService.getUserbyId(userId);
-
-      const date = new Date(publishedDate);
-      const currentImage = {
-        image: null,
-        thumbnail: null,
-        pdf: pdfFile,
-      };
-      const newPage = {
-        publishedEditionId: publishedEditionId,
-        name,
-        parentType,
+      //Check if the page already exists for the published edition, if yes just update the image and pdf path
+      const pageCheck = await this.PageModel.findOne({
         pageNumber,
-        category,
-        isJacket,
-        publishedDate: date,
-        folderPath,
-        currentImage,
-        history: [],
-        status: 'unprocessed',
-        editionId: editionId,
-        editionCode: editionCode,
-        editionName: editionName,
-        groupId: groupId,
-        groupCode: groupCode,
-      };
+        publishedEditionId,
+      });
 
-      const page = new this.PageModel(newPage);
+      if (pageCheck) {
+        const updatePageDto = {
+          pageId: pageCheck.id,
+          name: page.name,
+          pdfFile: page.pdfFile,
+          publishedDate,
+        };
+        const pageId = await this.updatePage(pageCheck, updatePageDto);
 
-      await page.save();
+        pageCheck.currentImage.pdf = page.pdfFile;
+        pageCheck.name = page.name;
+        pageCheck.folderPath = page.folderPath;
+        await this.processPage(pageCheck);
 
-      this.logger.log(`Page with id ${page.id} created`);
+        return pageId;
+      } else {
+        const date = new Date(publishedDate);
+        const currentImage = {
+          image: null,
+          thumbnail: null,
+          pdf: pdfFile,
+        };
+        const newPage = {
+          publishedEditionId: publishedEditionId,
+          name,
+          parentType,
+          pageNumber,
+          category,
+          isJacket,
+          publishedDate: date,
+          folderPath,
+          currentImage,
+          history: [],
+          status: 'unprocessed',
+          editionId,
+          editionCode,
+          editionName,
+          groupId,
+          groupCode,
+        };
 
-      //Add page to the queue to process
-      await this.processPage(page);
+        const page = new this.PageModel(newPage);
+        await page.save();
 
-      // Audit Trail
-      await this.AuditTrailService.checkAndUpdateField(
-        'Create',
-        'Page',
-        userId,
-        existUser.name,
-        undefined,
-        newPage,
-      );
+        this.logger.log(`Page with id ${page.id} created`);
 
-      return page.id;
+        // Audit Trail
+        await this.AuditTrailService.checkAndUpdateField(
+          'Create',
+          'Page',
+          userId,
+          existUser.name,
+          undefined,
+          newPage,
+        );
+
+        //Add page to the queue to process
+        await this.processPage(page);
+        return page.id;
+      }
     } catch (error) {
       if (
         error instanceof ConflictException ||
@@ -321,7 +341,7 @@ export class PageService {
     }
   }
 
-  async archivePage(page, { pageId, name, pdfFile, publishedDate }) {
+  async updatePage(page, { pageId, name, pdfFile, publishedDate }) {
     try {
       //In file processing utils
       archivePage(page.folderPath, page.name);
@@ -341,7 +361,7 @@ export class PageService {
         },
         { new: true },
       );
-      return newPage;
+      return newPage.id;
     } catch (error) {
       throw new InternalServerErrorException(
         `Error while updating page: ${error.message}`,
@@ -394,8 +414,9 @@ export class PageService {
     pages.map(async (page) => {
       const pageCheck = await this.PageModel.findOne({
         pageNumber: page.pageNo,
-        editionId: editionId,
+        publishedEditionId: publishedEditionId,
       });
+
       if (!pageCheck) {
         console.log(
           `This page does not exist for published edition ${editionId}`,
@@ -427,7 +448,6 @@ export class PageService {
           pdfFile: page.pdfFile,
           publishedDate,
         };
-
         //AUDIT TRAIL
 
         await this.AuditTrailService.checkAndUpdateField(
@@ -438,7 +458,8 @@ export class PageService {
           pageCheck,
           updatePageDto,
         );
-        await this.archivePage(pageCheck, updatePageDto);
+
+        await this.updatePage(pageCheck, updatePageDto);
 
         pageCheck.currentImage.pdf = page.pdfFile;
         pageCheck.name = page.name;
