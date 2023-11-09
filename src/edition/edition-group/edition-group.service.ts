@@ -112,6 +112,10 @@ export class EditionGroupService {
     }
   }
 
+  async getLastEditionGroup(): Promise<any> {
+    return this.EditionGroupModel.findOne({}, {}, { sort: { _id: -1 } }).exec();
+  }
+
   async createEditionGroup(
     CreateEditionGroupDto: CreateEditionGroupDto,
     userId: string,
@@ -134,12 +138,14 @@ export class EditionGroupService {
           'Edition Group with the same code already exists',
         );
       }
+      const lastEditionGroup = await this.getLastEditionGroup();
 
       //create a new edition group
       const newGroup = {
         name,
         code: code,
         slug,
+        rank: lastEditionGroup.rank ? lastEditionGroup.rank + 1 : 100,
         createdBy: {
           userId,
           userName: existUser.name,

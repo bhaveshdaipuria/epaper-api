@@ -264,7 +264,6 @@ export class PublishedEditionService {
       const endOfDay = new Date(startOfDay); // Create a copy of the start date
       endOfDay.setUTCDate(startOfDay.getUTCDate() + 1); // Set the time to the end of the day (just before midnight on the next day in UTC)
 
-      console.log(editionId, startOfDay, endOfDay);
       const editionPublished = await this.PublishedEditionModel.findOne({
         editionId: editionId,
 
@@ -273,7 +272,6 @@ export class PublishedEditionService {
           $lt: endOfDay,
         },
       }).exec();
-      console.log(editionPublished);
 
       if (editionPublished !== null) {
         console.log(
@@ -432,7 +430,7 @@ export class PublishedEditionService {
       // let existPublishedEdition = publishedEdition;
       //validate edition Id
       const Edition = await this.EditionService.getEditionById(
-        publishedEdition.edition.id.toString(),
+        publishedEdition.editionId.toString(),
       );
       //fetch parent edition
       let parentEdition;
@@ -506,10 +504,8 @@ export class PublishedEditionService {
       }
 
       const publishedEditionFields = {
-        edition: {
-          id: publishedEdition.edition.id,
-          name: publishedEdition.edition.name,
-        },
+        editionId: publishedEdition.editionId,
+        editionName: publishedEdition.editionName,
         name: name ? name : publishedEdition.name,
         noOfPages: noOfPages ? noOfPages : publishedEdition.noOfPages,
         publishedDate: dateObj,
