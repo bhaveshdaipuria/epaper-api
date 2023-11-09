@@ -46,6 +46,55 @@ export class PublishedEditionService {
     @InjectModel('ZipFile') private ZipFileModel: Model<ZipFile>,
   ) {}
 
+  async getPublishedEditionByDateWithPages(
+    date: string,
+    slug: string,
+  ): Promise<any> {
+    try {
+      const data = await this.PublishedEditionModel.aggregate([
+        {
+          $match: {
+            publishedDate: {
+              $gte: startOfDay(new Date(date)),
+              $lte: endOfDay(new Date(date)),
+            },
+            slug,
+          },
+        },
+        {
+          $lookup: {
+            from: 'pages',
+            localField: '_id',
+            foreignField: 'publishedEditionId',
+            as: 'pages',
+          },
+        },
+        {
+          $project: {
+            name: 1,
+            publishedDate: 1,
+            slug: 1,
+            'pages._id': 1,
+            'pages.name': 1,
+            'pages.pageNumber': 1,
+            'pages.currentImage': 1,
+            'pages.folderPath': 1,
+          },
+        },
+      ]);
+      let resData = null;
+      if (data.length > 0) {
+        resData = data[0];
+      }
+
+      return { data: resData };
+    } catch (error) {
+      throw new InternalServerErrorException(
+        `Error while fetching published editions : ${error.message}`,
+      );
+    }
+  }
+
   async getPublishedEditionsByGroupWithPages(date: string): Promise<any> {
     const tempDate = date || new Date().toISOString();
     try {

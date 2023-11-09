@@ -33,7 +33,7 @@ function convertToTwoDigits(number) {
 export function generateFileNameWithTimestamp(prefix?) {
   const timestamp = new Date().toISOString().replace(/[-T:.Z]/g, '').slice(0, 14).toLowerCase();
   if(prefix)
-  return `${prefix}${timestamp}`;
+  return `${prefix}_${timestamp}`;
   return timestamp
 }
 const getFolderStructure = (date: Date, parent: string, editionCode: string, groupCode : string) => {
@@ -42,13 +42,9 @@ const getFolderStructure = (date: Date, parent: string, editionCode: string, gro
   let year = date.getUTCFullYear();
   let folder, fileName;
 
-  if (parent) {
-    folder = `${year}/${month}/${day}/${groupCode}/${parent}/${editionCode}`;
-    fileName = `${parent}_${groupCode}_${editionCode}`;
-  } else {
-    folder = `${year}/${month}/${day}/${groupCode}/${editionCode}`;
-    fileName = `${groupCode}_${editionCode}`;
-  }
+  folder = `${year}/${month}/${day}/${groupCode}/${editionCode}`;
+  fileName = `${groupCode}_${editionCode}`;
+
   fileName = generateFileNameWithTimestamp(fileName)
 
   folder = folder.replace(/ /g, '_').toLowerCase();
