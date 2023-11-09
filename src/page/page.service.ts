@@ -575,11 +575,11 @@ export class PageService {
         coordinates.width,
         coordinates.height,
       )
-      .then(async(path)=>{
+      .then(async(clipName)=>{
         const createdClip = new this.ClipModel({
           pageId,
           type,
-          path,
+          path : folderPath+clipName,
           folderPath,
           coordinates,
         });
