@@ -479,10 +479,11 @@ export class PageService {
   }
 
   async cropImage(page, x, y, width, height) {
-    const inputImagePath = process.env.SSH_SERVER_IMAGE_PATH + page.currentImage.image;
-    const outputClipPath = process.env.SSH_SERVER_CLIP_PATH + page.folderPath;
+    const inputImagePath =
+    process.env.SSH_SERVER_IMAGE_PATH + page.currentImage.image;
+  const outputClipPath = process.env.SSH_SERVER_CLIP_PATH + page.folderPath;
 
-    ensureDirectoryPath(outputClipPath);
+  ensureDirectoryPath(outputClipPath);
 
   const clipName = page.name + generateFileNameWithTimestamp() + '.jpg';
 
@@ -494,14 +495,14 @@ export class PageService {
     const { stdout, stderr } = await exec(command);
 
     if (stderr) {
-      console.error(`stderr: ${stderr}`);
-      throw new Error(`Error in command execution: ${stderr}`);
+      console.error(`stderr: ${JSON.stringify(stderr)}`);
+      throw new Error(`Error in command execution: ${JSON.stringify(stderr)}`);
     }
 
-    return clipName;
+    return Promise.resolve(clipName);
   } catch (error) {
     console.error(`Error: ${error.message}`);
-    throw error;
+    return Promise.reject(error);
   }
   }
 
