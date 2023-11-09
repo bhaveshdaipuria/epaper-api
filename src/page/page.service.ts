@@ -484,8 +484,6 @@ export class PageService {
     const inputImagePath =
       process.env.SSH_SERVER_IMAGE_PATH + page.currentImage.image;
     const outputClipPath = process.env.SSH_SERVER_CLIP_PATH + page.folderPath;
-    // console.log("inputImagePath: " + inputImagePath)
-    // console.log("outputImagePath: " + outputClipPath)
     ensureDirectoryPath(outputClipPath);
 
     const clipName = page.name + generateFileNameWithTimestamp() + '.jpg';
@@ -493,17 +491,6 @@ export class PageService {
     const command = `convert ${inputImagePath} -crop ${width}x${height}+${x}+${y} ${
       outputClipPath + clipName
     }`;
-    // exec(command, (error, stdout, stderr) => {
-    //   if (error) {
-    //     console.error(`Error: ${error.message}`);
-    //   }
-    //   if (stderr) {
-    //     console.error(`stderr: ${stderr}`);
-    //   }
-
-    //   return clipName;
-    // });
-
     const {stdout, stderr} = await exec(command);
     return {stdout,clipName};
   }
@@ -588,26 +575,6 @@ export class PageService {
       })
       .catch((error)=>error)
 
-
-
-
-
-      // const clipPath =process.env.NODE_ENV === 'local'? 'test': folderPath +
-      //         this.cropImage(
-      //           page,
-      //           coordinates.x,
-      //           coordinates.y,
-      //           coordinates.width,
-      //           coordinates.height,
-      //         );
-      // const createdClip = new this.ClipModel({
-      //   pageId,
-      //   type,
-      //   path: clipPath,
-      //   folderPath,
-      //   coordinates,
-      // });
-      // return await createdClip.save();
     } catch (error) {
       throw new InternalServerErrorException(
         `Error while creating new clip  : ${error}`,
