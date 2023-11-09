@@ -171,6 +171,7 @@ export class MagazineService {
         'Magazine',
         userId,
         existUser.name,
+        Magazine._id,
         undefined,
         newMagazine,
       );
@@ -312,6 +313,7 @@ export class MagazineService {
         'Magazine',
         userId,
         existUser.name,
+        magazine._id,
         magazine,
         magazineField,
       );
@@ -388,6 +390,7 @@ export class MagazineService {
         'Magazine',
         userId,
         existUser.name,
+        magazine._id,
         magazine,
       );
       return await this.MagazineModel.findByIdAndDelete(id);

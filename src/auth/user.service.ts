@@ -12,13 +12,16 @@ import { Model } from 'mongoose';
 import { UsertDto, updateUserDto } from './user.dto';
 import * as bcrypt from 'bcrypt';
 import { APIFeatures } from 'src/utils/apiFeatures';
+import { AuditTrailService } from 'src/audit-trail/audit-trail.service';
 
 @Injectable()
 export class UserService {
   private readonly logger = new Logger(UserService.name);
 
   constructor(
-    @InjectModel(User.name) private UserModel: Model<User>) {}
+    @InjectModel(User.name) private UserModel: Model<User>,
+    private readonly AuditTrailService: AuditTrailService,
+  ) {}
 
   async getUsers(query: any): Promise<any> {
     try {
@@ -83,25 +86,45 @@ export class UserService {
   }
 
   //creates a new user
-  async createUser(createUserDto: any): Promise<UserDocument> {
-    const { name, email, password, role,permissions, createdBy } = createUserDto;
+  async createUser(createUserDto: any, userId: string): Promise<UserDocument> {
+    const { name, email, password, role, permissions, createdBy } =
+      createUserDto;
     try {
       const existingUser = await this.getUserbyEmail(email);
       if (existingUser) {
         throw new ConflictException('User with the same email already exists');
       }
 
-      const newUser = new this.UserModel({
+      // fetch user who perform this operation
+      const existUser = await this.getUserbyId(userId);
+
+      const newUser = {
         name: name,
         email: email,
         password,
         role: role,
-        createdBy : createdBy,
-        permissions
-      });
-      const user = await newUser.save();
+        createdBy: {
+          userId,
+          userName: existUser.name,
+        },
+        updatedBy: null,
+        permissions,
+      };
+      const user = new this.UserModel(newUser);
+      await user.save();
 
       this.logger.log(`User created successfully with Id : ${user.id}`);
+
+      // Audit Trail
+      await this.AuditTrailService.checkAndUpdateField(
+        'Create',
+        'User',
+        userId,
+        existUser.name,
+        user._id,
+        undefined,
+        newUser,
+      );
 
       return user;
     } catch (error) {
@@ -122,21 +145,27 @@ export class UserService {
     userDto: updateUserDto,
     userId: string,
   ): Promise<UserDocument> {
-    const { name, role,permissions, email, status, password } =
-      userDto;
+    const { name, role, permissions, email, status, password } = userDto;
     try {
+      // fetch user who perform this operation
+      const existUser = await this.getUserbyId(userId);
+
       let user = await this.getUserbyId(userId);
 
       const userFields = {
         name: name ? name : user.name,
         password: password ? password : user.password,
         role: role ? role : user.role,
-        permissions : permissions ? permissions : user.permissions,
+        permissions: permissions ? permissions : user.permissions,
         email: email ? email : user.email,
         status: status ? status : user.status,
+        updatedBy: {
+          userId,
+          userName: existUser.name,
+        },
       };
 
-      user = await this.UserModel.findOneAndUpdate(
+      const updatedUser = await this.UserModel.findOneAndUpdate(
         { _id: userId },
         { $set: userFields },
         { new: true, upsert: true, setDefaultsOnInsert: true },
@@ -144,7 +173,19 @@ export class UserService {
 
       this.logger.log(`User with id ${userId} updated`);
 
-      return user;
+      //AUDIT TRAIL
+
+      await this.AuditTrailService.checkAndUpdateField(
+        'Update',
+        'Edition',
+        userId,
+        existUser.name,
+        user._id,
+        user,
+        userFields,
+      );
+
+      return updatedUser;
     } catch (error) {
       if (
         error instanceof ConflictException ||
@@ -161,7 +202,21 @@ export class UserService {
 
   async deleteUser(userId: string) {
     try {
-      const user = this.getUserbyId(userId);
+      // fetch user who perform this operation
+      const existUser = await this.getUserbyId(userId);
+
+      const user = await this.getUserbyId(userId);
+
+      // Audit Trail
+      await this.AuditTrailService.checkAndUpdateField(
+        'Delete',
+        'User',
+        userId,
+        existUser.name,
+        user._id,
+        user,
+      );
+
       return await this.UserModel.findByIdAndRemove(userId);
     } catch (error) {
       if (

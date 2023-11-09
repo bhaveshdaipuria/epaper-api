@@ -244,11 +244,13 @@ export class EditionService {
 
       this.logger.log(`Edition with id ${Edition.id} created`);
 
+      // Audit Trail
       await this.AuditTrailService.checkAndUpdateField(
         'Create',
         'Edition',
         userId,
         existUser.name,
+        Edition._id,
         undefined,
         newEdition,
       );
@@ -366,6 +368,7 @@ export class EditionService {
         'Edition',
         userId,
         existUser.name,
+        existingEdition._id,
         existingEdition,
         updatedFields,
       );
@@ -390,7 +393,7 @@ export class EditionService {
       // fetch user
       const existUser = await this.UserService.getUserbyId(userId);
 
-      const existEdition = await this.getEditionById(id);
+      const existingEdition = await this.getEditionById(id);
 
       // Audit Trail
       await this.AuditTrailService.checkAndUpdateField(
@@ -398,7 +401,8 @@ export class EditionService {
         'Edition',
         userId,
         existUser.name,
-        existEdition,
+        existingEdition._id,
+        existingEdition,
       );
 
       return await this.EditionModel.findByIdAndRemove(id);

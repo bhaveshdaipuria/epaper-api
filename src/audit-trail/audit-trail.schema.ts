@@ -39,6 +39,7 @@ export class AuditTrail {
       userId: mongooseSchema.Types.ObjectId,
       userName: String,
     },
+    ref: 'User',
   })
   updatedBy: {
     userId: mongooseSchema.Types.ObjectId;
@@ -50,6 +51,7 @@ export class AuditTrail {
       userId: mongooseSchema.Types.ObjectId,
       userName: String,
     },
+    ref: 'User',
   })
   createdBy: {
     userId: mongooseSchema.Types.ObjectId;

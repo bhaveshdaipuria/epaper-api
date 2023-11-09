@@ -25,8 +25,8 @@ export class SeoMetadataService {
     const newSeoMetaData = {
       name: seoMetadataData.name || null,
       nameHindi: seoMetadataData.nameHindi || null,
-      editionCode: seoMetadataData.edition.code || null,
-      editionName: seoMetadataData.edition.name || null,
+      editionCode: seoMetadataData.editionCode || null,
+      editionName: seoMetadataData.editionName || null,
       slug: seoMetadataData.slug || null,
       type: seoMetadataData.type || null,
       fullSlug: seoMetadataData.fullSlug || null,
@@ -59,17 +59,19 @@ export class SeoMetadataService {
 
     const createdSeoMetadata = new this.seoMetadataModel(newSeoMetaData);
 
+    await createdSeoMetadata.save();
+
     // Audit Trail
     await this.AuditTrailService.checkAndUpdateField(
       'Create',
       'SeoMetaData',
       userId,
       existUser.name,
+      createdSeoMetadata._id,
       undefined,
       newSeoMetaData,
     );
-
-    return createdSeoMetadata.save();
+    return createdSeoMetadata;
   }
 
   async findAll(query: any): Promise<any> {
@@ -98,7 +100,10 @@ export class SeoMetadataService {
     // fetch user
     const existUser = await this.UserService.getUserbyId(userId);
 
-    const existSeoMetaData = await this.seoMetadataModel.findById(id);
+    const existSeoMetaData = await this.seoMetadataModel.findById(id, {
+      'meta._id': 0,
+      'og._id': 0,
+    });
 
     seoMetadataData.updatedBy = {
       userId: userId,
@@ -121,6 +126,7 @@ export class SeoMetadataService {
       'SeoMetaData',
       userId,
       existUser.name,
+      existSeoMetaData._id,
       existSeoMetaData,
       seoMetadataData,
     );
@@ -145,6 +151,7 @@ export class SeoMetadataService {
       'SeoMetaData',
       userId,
       existUser.name,
+      deletedSeoMetadata._id,
       deletedSeoMetadata,
     );
 

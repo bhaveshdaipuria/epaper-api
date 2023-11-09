@@ -319,6 +319,7 @@ export class PageService {
           'Page',
           userId,
           existUser.name,
+          page._id,
           undefined,
           newPage,
         );
@@ -455,6 +456,7 @@ export class PageService {
           'Page',
           userId,
           existUser.name,
+          pageCheck._id,
           pageCheck,
           updatePageDto,
         );

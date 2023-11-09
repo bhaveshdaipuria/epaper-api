@@ -385,6 +385,7 @@ export class PublishedEditionService {
           'PublishedEdition',
           userId,
           existUser.name,
+          publishedEdition._id,
           undefined,
           newPublishedEdition,
         );
@@ -532,6 +533,7 @@ export class PublishedEditionService {
         'PublishedEdition',
         userId,
         existUser.name,
+        updatedPublishedEdition._id,
         publishedEdition,
         publishedEditionFields,
       );
@@ -564,13 +566,15 @@ export class PublishedEditionService {
       const existUser = await this.UserService.getUserbyId(userId);
 
       this.PageService.deletePages(id).then(async (res) => {
-        await this.PublishedEditionModel.findByIdAndRemove(id);
+        const deletePublishedEdition =
+          await this.PublishedEditionModel.findByIdAndRemove(id);
         // Audit Trail
         await this.AuditTrailService.checkAndUpdateField(
           'Delete',
           'PublishedEdition',
           userId,
           existUser.name,
+          deletePublishedEdition._id,
           existPublishedEdition,
         );
       });
