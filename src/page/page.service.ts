@@ -565,19 +565,19 @@ export class PageService {
       clipDto;
     try {
       const page = await this.getPageById(pageId);
-      const clipPath =process.env.NODE_ENV === 'local'? 'test': folderPath +
+      // const clipPath =process.env.NODE_ENV === 'local'? 'test': folderPath +
               this.cropImage(
                 page,
                 coordinates.x,
                 coordinates.y,
                 coordinates.width,
                 coordinates.height,
-              ).then(async(path)=>{
+              ).then(async(clipPath)=>{
 
                 const createdClip = new this.ClipModel({
                   pageId,
                   type,
-                  path,
+                  path : folderPath+clipPath ,
                   folderPath,
                   coordinates,
                 });
