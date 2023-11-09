@@ -10,7 +10,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Page, PageDocument } from 'src/page/page.schema';
 import { createClipDto, createPageDto, cropClipDto } from './page.dto';
-
+import * as  util from 'util'
 import { APIFeatures } from 'src/utils/apiFeatures';
 import {
   ensureDirectoryPath,
@@ -20,9 +20,11 @@ import {
 } from 'src/utils/fileProcessing';
 import { InjectQueue } from '@nestjs/bull';
 import { Queue } from 'bull';
-import { exec } from 'child_process';
+// import { exec } from 'child_process';
 import { Clip, ClipType } from 'src/page/clip.schema';
 import { endOfDay, startOfDay } from 'date-fns';
+const exec = util.promisify(require('child_process').exec);
+
 
 @Injectable()
 export class PageService {
@@ -478,8 +480,9 @@ export class PageService {
     return pattern.test(videoId);
   }
 
-  cropImage(page, x, y, width, height) {
-    const inputImagePath =process.env.SSH_SERVER_IMAGE_PATH + page.currentImage.image;
+  async cropImage(page, x, y, width, height) {
+    const inputImagePath =
+      process.env.SSH_SERVER_IMAGE_PATH + page.currentImage.image;
     const outputClipPath = process.env.SSH_SERVER_CLIP_PATH + page.folderPath;
     ensureDirectoryPath(outputClipPath);
 
@@ -488,17 +491,8 @@ export class PageService {
     const command = `convert ${inputImagePath} -crop ${width}x${height}+${x}+${y} ${
       outputClipPath + clipName
     }`;
-    exec(command, (error, stdout, stderr) => {
-      if (error) {
-        console.error(`Error: ${error.message}`);
-      }
-      if (stderr) {
-        console.error(`stderr: ${stderr}`);
-      }
-
-      return clipName;
-    });
-    return clipName;
+    const {stdout, stderr} = await exec(command);
+    return {stdout,clipName};
   }
 
   async createClip(clipDto: createClipDto, userId, images?: string[]) {
@@ -561,22 +555,26 @@ export class PageService {
       clipDto;
     try {
       const page = await this.getPageById(pageId);
-      const clipPath =process.env.NODE_ENV === 'local'? 'test': folderPath +
-              this.cropImage(
-                page,
-                coordinates.x,
-                coordinates.y,
-                coordinates.width,
-                coordinates.height,
-              );
-      const createdClip = new this.ClipModel({
-        pageId,
-        type,
-        path: clipPath,
-        folderPath,
-        coordinates,
-      });
-      return await createdClip.save();
+      return this.cropImage(
+        page,
+        coordinates.x,
+        coordinates.y,
+        coordinates.width,
+        coordinates.height,
+      )
+      .then(async({stdout,clipName})=>{
+        console.log(stdout,clipName)
+        const createdClip = new this.ClipModel({
+          pageId,
+          type,
+          path : folderPath+clipName,
+          folderPath,
+          coordinates,
+        });
+        return await createdClip.save();
+      })
+      .catch((error)=>error)
+
     } catch (error) {
       throw new InternalServerErrorException(
         `Error while creating new clip  : ${error}`,
