@@ -46,6 +46,55 @@ export class PublishedEditionService {
     @InjectModel('ZipFile') private ZipFileModel: Model<ZipFile>,
   ) {}
 
+  async getPublishedEditionByDateWithPages(
+    date: string,
+    slug: string,
+  ): Promise<any> {
+    try {
+      const data = await this.PublishedEditionModel.aggregate([
+        {
+          $match: {
+            publishedDate: {
+              $gte: startOfDay(new Date(date)),
+              $lte: endOfDay(new Date(date)),
+            },
+            slug,
+          },
+        },
+        {
+          $lookup: {
+            from: 'pages',
+            localField: '_id',
+            foreignField: 'publishedEditionId',
+            as: 'pages',
+          },
+        },
+        {
+          $project: {
+            name: 1,
+            publishedDate: 1,
+            slug: 1,
+            'pages._id': 1,
+            'pages.name': 1,
+            'pages.pageNumber': 1,
+            'pages.currentImage': 1,
+            'pages.folderPath': 1,
+          },
+        },
+      ]);
+      let resData = null;
+      if (data.length > 0) {
+        resData = data[0];
+      }
+
+      return { data: resData };
+    } catch (error) {
+      throw new InternalServerErrorException(
+        `Error while fetching published editions : ${error.message}`,
+      );
+    }
+  }
+
   async getPublishedEditionsByGroupWithPages(date: string): Promise<any> {
     const tempDate = date || new Date().toISOString();
     try {
@@ -408,7 +457,7 @@ export class PublishedEditionService {
         publishedDate, //date object
         publishingTime,
         slug,
-        uuid
+        uuid,
       } = editionDto;
 
       let pageCheck = true;
@@ -433,59 +482,59 @@ export class PublishedEditionService {
       const { day, month, year } = getDate(dateObj);
 
       let pageIds;
-      if(uuid){
-      const zipPath = renameZipFile(
-        uuid,
-        Edition.code.toString(),
-        Edition.groupCode.toString(),
-        new Date(publishedDate),
-        parentEdition?.name,
-      );
-      //save zip file in database
-      const newZipFile = new this.ZipFileModel({
-        name: uuid + '.zip',
-        path: zipPath,
-        createdBy: { userId, userName: existUser.name },
-        status: 'pending',
-        editionId: Edition.id,
-        editionGroupId: Edition.groupId.toString(),
-        editionCode: Edition.code.toString(),
-        editionName: Edition.name.toString(),
-        groupCode: Edition.groupCode.toString(),
-        groupName: Edition.groupName.toString(),
-      });
-      const zipFile = await newZipFile.save();
+      if (uuid) {
+        const zipPath = renameZipFile(
+          uuid,
+          Edition.code.toString(),
+          Edition.groupCode.toString(),
+          new Date(publishedDate),
+          parentEdition?.name,
+        );
+        //save zip file in database
+        const newZipFile = new this.ZipFileModel({
+          name: uuid + '.zip',
+          path: zipPath,
+          createdBy: { userId, userName: existUser.name },
+          status: 'pending',
+          editionId: Edition.id,
+          editionGroupId: Edition.groupId.toString(),
+          editionCode: Edition.code.toString(),
+          editionName: Edition.name.toString(),
+          groupCode: Edition.groupCode.toString(),
+          groupName: Edition.groupName.toString(),
+        });
+        const zipFile = await newZipFile.save();
 
-      /**
-       * this will get me {name, pdfPath, pageNumber}
-       * I can update the page numers or create if they don't exist
-       */
-      const pdfFilePaths = await extractZipAndSavePdfs(
-        zipFile,
-        Edition.code.toString(),
-        Edition.groupCode.toString(),
-        dateObj,
-        parentEdition?.name,
-      );
+        /**
+         * this will get me {name, pdfPath, pageNumber}
+         * I can update the page numers or create if they don't exist
+         */
+        const pdfFilePaths = await extractZipAndSavePdfs(
+          zipFile,
+          Edition.code.toString(),
+          Edition.groupCode.toString(),
+          dateObj,
+          parentEdition?.name,
+        );
 
-      console.log('pdfFilePath length: ' + pdfFilePaths.length);
-      console.log('noOfPafes: ' + noOfPages);
+        console.log('pdfFilePath length: ' + pdfFilePaths.length);
+        console.log('noOfPafes: ' + noOfPages);
 
-      if (pdfFilePaths.length != noOfPages) {
-        pageCheck = false;
-      }
+        if (pdfFilePaths.length != noOfPages) {
+          pageCheck = false;
+        }
 
-      pageIds = await this.PageService.createMultiplePages(
-        id,
-        pdfFilePaths,
-        'Edition',
-        Edition.id,
-        Edition.code,
-        Edition.name.toString(),
-        Edition.groupId.toString(),
-        Edition.groupCode.toString(),
-        dateObj,
-      );
+        pageIds = await this.PageService.createMultiplePages(
+          id,
+          pdfFilePaths,
+          'Edition',
+          Edition.id,
+          Edition.code,
+          Edition.name.toString(),
+          Edition.groupId.toString(),
+          Edition.groupCode.toString(),
+          dateObj,
+        );
       }
 
       const publishedEditionFields = {
