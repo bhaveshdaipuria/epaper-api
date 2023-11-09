@@ -568,7 +568,7 @@ export class PageService {
       clipDto;
     try {
       const page = await this.getPageById(pageId);
-      this.cropImage(
+      return this.cropImage(
         page,
         coordinates.x,
         coordinates.y,
