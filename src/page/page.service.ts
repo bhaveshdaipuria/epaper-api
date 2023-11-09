@@ -505,7 +505,7 @@ export class PageService {
     // });
 
     const {stdout, stderr} = await exec(command);
-    return clipName;
+    return {stdout,clipName};
   }
 
   async createClip(clipDto: createClipDto, userId, images?: string[]) {
@@ -575,7 +575,8 @@ export class PageService {
         coordinates.width,
         coordinates.height,
       )
-      .then(async(clipName)=>{
+      .then(async({stdout,clipName})=>{
+        console.log(stdout,clipName)
         const createdClip = new this.ClipModel({
           pageId,
           type,
