@@ -478,27 +478,31 @@ export class PageService {
     return pattern.test(videoId);
   }
 
-  cropImage(page, x, y, width, height) {
-    const inputImagePath =process.env.SSH_SERVER_IMAGE_PATH + page.currentImage.image;
+  async cropImage(page, x, y, width, height) {
+    const inputImagePath = process.env.SSH_SERVER_IMAGE_PATH + page.currentImage.image;
     const outputClipPath = process.env.SSH_SERVER_CLIP_PATH + page.folderPath;
+
     ensureDirectoryPath(outputClipPath);
 
-    const clipName = page.name + generateFileNameWithTimestamp() + '.jpg';
+  const clipName = page.name + generateFileNameWithTimestamp() + '.jpg';
 
-    const command = `convert ${inputImagePath} -crop ${width}x${height}+${x}+${y} ${
-      outputClipPath + clipName
-    }`;
-    exec(command, (error, stdout, stderr) => {
-      if (error) {
-        console.error(`Error: ${error.message}`);
-      }
-      if (stderr) {
-        console.error(`stderr: ${stderr}`);
-      }
+  const command = `convert ${inputImagePath} -crop ${width}x${height}+${x}+${y} ${
+    outputClipPath + clipName
+  }`;
 
-      return clipName;
-    });
+  try {
+    const { stdout, stderr } = await exec(command);
+
+    if (stderr) {
+      console.error(`stderr: ${stderr}`);
+      throw new Error(`Error in command execution: ${stderr}`);
+    }
+
     return clipName;
+  } catch (error) {
+    console.error(`Error: ${error.message}`);
+    throw error;
+  }
   }
 
   async createClip(clipDto: createClipDto, userId, images?: string[]) {
@@ -568,15 +572,20 @@ export class PageService {
                 coordinates.y,
                 coordinates.width,
                 coordinates.height,
-              );
-      const createdClip = new this.ClipModel({
-        pageId,
-        type,
-        path: clipPath,
-        folderPath,
-        coordinates,
-      });
-      return await createdClip.save();
+              ).then(async(path)=>{
+
+                const createdClip = new this.ClipModel({
+                  pageId,
+                  type,
+                  path,
+                  folderPath,
+                  coordinates,
+                });
+                return await createdClip.save();
+
+              })
+              .catch(error=>new Error(error))
+      
     } catch (error) {
       throw new InternalServerErrorException(
         `Error while creating new clip  : ${error}`,
