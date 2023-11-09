@@ -479,11 +479,8 @@ export class PageService {
   }
 
   cropImage(page, x, y, width, height) {
-    const inputImagePath =
-      process.env.SSH_SERVER_IMAGE_PATH + page.currentImage.image;
+    const inputImagePath =process.env.SSH_SERVER_IMAGE_PATH + page.currentImage.image;
     const outputClipPath = process.env.SSH_SERVER_CLIP_PATH + page.folderPath;
-    // console.log("inputImagePath: " + inputImagePath)
-    // console.log("outputImagePath: " + outputClipPath)
     ensureDirectoryPath(outputClipPath);
 
     const clipName = page.name + generateFileNameWithTimestamp() + '.jpg';
