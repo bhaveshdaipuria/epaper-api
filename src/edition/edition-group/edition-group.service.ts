@@ -47,6 +47,9 @@ export class EditionGroupService {
 
       const doc = await features.query;
 
+      // Sort in descending
+      doc.sort((prev, next) => next.rank - prev.rank);
+
       return { results: doc.length, total, data: doc };
     } catch (error) {
       this.logger.log(`Error while fetching EditionGroups : ${error}`);
@@ -112,8 +115,13 @@ export class EditionGroupService {
     }
   }
 
-  async getLastEditionGroup(): Promise<any> {
-    return this.EditionGroupModel.findOne({}, {}, { sort: { _id: -1 } }).exec();
+  async getMaxRankEditionGroup(): Promise<any> {
+    const data = await this.EditionGroupModel.find();
+
+    return data.reduce(
+      (max, current) => (current.rank > max.rank ? current : max),
+      data[0],
+    );
   }
 
   async createEditionGroup(
@@ -138,14 +146,14 @@ export class EditionGroupService {
           'Edition Group with the same code already exists',
         );
       }
-      const lastEditionGroup = await this.getLastEditionGroup();
+      const maxRankEditionGroup = await this.getMaxRankEditionGroup();
 
       //create a new edition group
       const newGroup = {
         name,
         code: code,
         slug,
-        rank: lastEditionGroup.rank ? lastEditionGroup.rank + 1 : 100,
+        rank: maxRankEditionGroup.rank ? maxRankEditionGroup.rank + 1 : 100,
         createdBy: {
           userId,
           userName: existUser.name,
@@ -204,10 +212,13 @@ export class EditionGroupService {
         );
       }
 
+      const maxRankEditionGroup = await this.getMaxRankEditionGroup();
+
       const editionGroupFields = {
         name: name ? name : editionGroup.name,
         slug: slug ? slug : editionGroup.slug,
         code: code ? code : editionGroup.code,
+        rank: maxRankEditionGroup.rank + 1,
         updatedBy: { userId, userName: existUser.name },
       };
 
