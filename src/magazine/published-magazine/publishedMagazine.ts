@@ -4,10 +4,10 @@ import { Edition } from '../../edition/edition/edition.schema';
 import { Page } from '../../page/page.schema';
 import { Magazine } from '../magazine/magazine.schema';
 
-export type MagazinePublishedDocument = HydratedDocument<MagazinePublished>;
+export type PublishedMagazineDocument = HydratedDocument<PublishedMagazine>;
 
 @Schema({timestamps: true})
-export class MagazinePublished {
+export class PublishedMagazine {
 
   @Prop({ type: mongooseSchema.Types.ObjectId, ref: 'Edition' })
   magazineId : Magazine;
@@ -37,4 +37,4 @@ export class MagazinePublished {
   createdBy: mongooseSchema.Types.ObjectId;
 }
 
-export const MagazinePublishedSchema = SchemaFactory.createForClass(MagazinePublished);
+export const PublishedMagazineSchema = SchemaFactory.createForClass(PublishedMagazine);

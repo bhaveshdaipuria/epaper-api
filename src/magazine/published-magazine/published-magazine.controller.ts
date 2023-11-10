@@ -1,4 +1,70 @@
-import { Controller } from '@nestjs/common';
+import {
+    Controller,
+    Get,
+    Post,
+    Put,
+    Delete,
+    Param,
+    Body,
+    Query,
+    HttpCode,
+    HttpStatus,
+    Req,
+  } from '@nestjs/common';
+import { PublishedMagazineService } from './published-magazine.service';
+import { GetCurrentUser, Public } from 'src/auth/common/decorators';
+import { createPublishedMagazineDto, updatePublishedMagazineDto } from '../magazine/magazine.dto';
+import { Roles } from 'src/auth/common/decorators/roles.decorator';
+import { PublishedEditionService } from 'src/edition/published-edition/published-edition.service';
 
 @Controller('published-magazine')
-export class PublishedMagazineController {}
+export class PublishedMagazineController {
+    constructor(
+      private readonly PublishedMagazineService: PublishedMagazineService,
+      private readonly PublishedEditionService: PublishedEditionService,
+    ) {}
+
+    @Public()
+    @Get()
+    getPublishedMagazine(@Query() query: any) {
+      return this.PublishedMagazineService.getPublishedMagazine(query);
+    }
+
+    @Roles()
+    @HttpCode(HttpStatus.OK)
+    @Post('uploadChunks')
+    async uploadChunks(@Req() req: Request, @Query() query: any) {
+      console.log('uploadChunks');
+  
+      return await this.PublishedEditionService.uploadChunks(query, req);
+    }
+  
+    @Roles()
+    @HttpCode(HttpStatus.OK)
+    @Post('/uploadComplete')
+    UploadComplete(@Query() query: any) {
+      const { totalChunks, uuid } = query;
+      return this.PublishedEditionService.uploadComplete(totalChunks, uuid);
+    }
+  
+    @Post()
+    createPublishedMagazine(
+      @Body() magazineDto: createPublishedMagazineDto,
+      @GetCurrentUser() user : any
+    ) {
+      return this.PublishedMagazineService.createPublishedMagazine(magazineDto, user.sub);
+    }
+  
+    @Put(':id')
+    updatePublishedMagazine(
+      @Param('id') id: string,
+      @Body() magazineDto: updatePublishedMagazineDto,
+    ) {
+      return this.PublishedMagazineService.updatePublishedMagazine(id, magazineDto);
+    }
+  
+    @Delete(':id')
+    deletePublishedMagazine(@Param('id') id: string) {
+      return this.PublishedMagazineService.deletePublishedMagazine(id);
+    }
+}
