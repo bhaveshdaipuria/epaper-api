@@ -53,13 +53,13 @@ export class PublishedMagazineController {
       return this.PublishedMagazineService.createPublishedMagazine(magazineDto, user);
     }
   
-    @Put(':id')
-    updatePublishedMagazine(
-      @Param('id') id: string,
-      @Body() magazineDto: updatePublishedMagazineDto,
-    ) {
-      return this.PublishedMagazineService.updatePublishedMagazine(id, magazineDto);
-    }
+    // @Put(':id')
+    // updatePublishedMagazine(
+    //   @Param('id') id: string,
+    //   @Body() magazineDto: updatePublishedMagazineDto,
+    // ) {
+    //   return this.PublishedMagazineService.updatePublishedMagazine(id, magazineDto);
+    // }
   
     @Delete(':id')
     deletePublishedMagazine(@Param('id') id: string) {

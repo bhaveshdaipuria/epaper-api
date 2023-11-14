@@ -404,15 +404,15 @@ export class PublishedEditionService {
         const publishedEdition = await newPublishedEdition.save();
 
         const pageIds = await this.PageService.createMultiplePages(
-          publishedEdition.id,
-          pdfFilePaths,
+          dateObj,
           'Edition',
+          pdfFilePaths,
+          publishedEdition.id,
           Edition.id,
           Edition.code,
           Edition.name.toString(),
           Edition.groupId.toString(),
           Edition.groupCode.toString(),
-          dateObj,
         );
 
         // Audit Trail
@@ -522,15 +522,15 @@ export class PublishedEditionService {
         }
 
         pageIds = await this.PageService.createMultiplePages(
-          id,
-          pdfFilePaths,
+          dateObj,
           'Edition',
+          pdfFilePaths,
+          id,
           Edition.id,
           Edition.code,
           Edition.name.toString(),
           Edition.groupId.toString(),
           Edition.groupCode.toString(),
-          dateObj,
         );
       }
 

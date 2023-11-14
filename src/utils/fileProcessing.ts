@@ -136,6 +136,7 @@ export const extractAdmLocal = (
           //so extract the zip folder name from the entry name
           let extractedEntryName = entry.entryName.split(`/`)[1] ? entry.entryName.split(`/`)[1] : entry.entryName
           pageNo = extractPageNumber(extractedEntryName)
+          console.log("extracted page No", pageNo)
           let fileName = generateFileNameWithTimestamp(extractedEntryName.split('.pdf')[0]).toLowerCase();
         
           zip.extractEntryTo(

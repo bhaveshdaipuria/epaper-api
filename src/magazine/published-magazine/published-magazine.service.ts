@@ -125,7 +125,7 @@ export class PublishedMagazineService {
               //     publishedDate,
               //     uuid: UUID,
               //   },
-              //   userId,
+              //   user
               // );
             } else {
               console.log(
@@ -176,13 +176,20 @@ export class PublishedMagazineService {
               })
               const publishedMagazine = await newPublishedMagazine.save()
       
-              const pageIds = await this.PageService.createMultipleMagazinePages(
-                publishedMagazine.id,
-                pdfFilePaths,
+              const pageIds = await this.PageService.createMultiplePages(
+                dateObj,
                 'Magazine',
+                pdfFilePaths,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                publishedMagazine.id,
                 Magazine.id,
                 Magazine.name.toString(),
-                dateObj,
+                
               );
       
               return {
@@ -209,33 +216,92 @@ export class PublishedMagazineService {
 
       async updatePublishedMagazine(
         id: string,
-        magazineDto: updatePublishedMagazineDto,
+        magazineDto: any,
+        user:any
       ) {
         try {
-          const { name, pages, noOfPages, publishedDate, slug } = magazineDto;
-    
-          // //fetch group to update and throw error if not found
-          // let publishedMagazine = await this.getPublishedMagazineById(id);
-          // const publishedMagazineFields = {
-          //   magazineId: publishedMagazine.magazineId,
-          //   magazineName: publishedMagazine.magazineName,
-          //   name: name ? name : publishedMagazine.name,
-          //   noOfPages: noOfPages ? noOfPages : publishedMagazine.noOfPages,
-          //   pages: publishedMagazine.pages,
-          //   publishedDate: publishedDate
-          //     ? publishedDate
-          //     : publishedMagazine.publishedDate,
-          //   slug: slug ? slug : publishedMagazine.slug,
-          // };
-    
-          // publishedMagazine = await this.PublishedMagazineModel.findOneAndUpdate(
-          //   { _id: id },
-          //   { $set: publishedMagazineFields },
-          //   { new: true, upsert: true, setDefaultsOnInsert: true },
-          // );
-    
-          // this.logger.log(`Published Magazine with id : ${id} updated`);
-          // return publishedMagazine;
+          const { name, noOfPages, publishedDate , uuid} = magazineDto;
+          let pageCheck = true;
+          //fetch group to update and throw error if not found
+          let publishedMagazine = await this.getPublishedMagazineById(id);
+          const Magazine = await this.MagazineService.getMagazineById(publishedMagazine.magazineId.toString())
+          const dateObj = publishedDate
+        ? new Date(publishedDate)
+        : new Date(publishedMagazine.publishedDate);
+
+      let pageIds;
+      if (uuid) {
+        const zipPath = renameZipFile(uuid,null,null,new Date(publishedDate),Magazine.name.toString());
+
+        //save zip file in database
+        const newZipFile = new this.ZipFileModel({
+          name: uuid + '.zip',
+          path: zipPath,
+          createdBy: {userId: user.sub, userName: user.name },
+          status: 'pending',
+          magazineId : Magazine.id,
+          magazineName : Magazine.name,
+          slug : Magazine.slug
+        });
+        const zipFile = await newZipFile.save();
+
+        /**
+         * this will get me {name, pdfPath, pageNumber}
+         * I can update the page numers or create if they don't exist
+         */
+        const pdfFilePaths = await extractZipAndSavePdfs(
+          zipFile,
+          null,
+          null,
+          dateObj,
+          Magazine.name.toString()
+        );
+
+  
+
+        if (pdfFilePaths.length != noOfPages) {
+          pageCheck = false;
+        }
+
+        pageIds = await this.PageService.createMultiplePages(
+          dateObj,
+          'Magazine',
+          pdfFilePaths,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          publishedMagazine.id,
+          Magazine.id,
+          Magazine.name.toString(),
+          
+        );
+      }
+
+      const publishedMagazineFields = {
+        magazineId: publishedMagazine.magazineId,
+        magazineName: publishedMagazine.magazineName,
+        name: name ? name : publishedMagazine.name,
+        noOfPages: noOfPages ? noOfPages : publishedMagazine.noOfPages,
+        processedPages: pageIds.length,
+        publishedDate: dateObj,
+        slug: publishedMagazine.slug,
+      };
+
+      publishedMagazine = await this.PublishedMagazineModel.findOneAndUpdate(
+        { _id: id },
+        { $set: publishedMagazineFields },
+        { new: true, upsert: true, setDefaultsOnInsert: true },
+      );
+      this.logger.log(`Published Edition with id : ${id} updated`);
+      return {
+        data: publishedMagazine,
+        message: pageCheck
+          ? 'Edition published successfully'
+          : 'warning : Inconistent page count!',
+      };
         } catch (error) {
           // }
           if (

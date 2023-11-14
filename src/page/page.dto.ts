@@ -5,6 +5,8 @@ import { ClipType } from 'src/page/clip.schema';
 
 export class createPageDto{
 
+  publishedEditionId?: string;
+
     @IsNotEmpty()
     @IsString()
     name : string;
