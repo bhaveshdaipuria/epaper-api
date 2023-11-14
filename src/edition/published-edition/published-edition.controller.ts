@@ -126,9 +126,9 @@ export class PublishedEditionController {
     return this.PublishedEditionService.uploadComplete(totalChunks, uuid);
   }
 
-  @Public()
-  @Get('migrate')
-  migrateOldFiles() {
-    return this.PublishedEditionService.migrateOldFiles();
-  }
+  // @Public()
+  // @Get('migrate')
+  // migrateOldFiles() {
+  //   return this.PublishedEditionService.migrateOldFiles();
+  // }
 }
