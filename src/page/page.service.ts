@@ -243,6 +243,7 @@ export class PageService {
     dateObj:Date,
   ){
     try {
+      // console.log("creating multiple pages", pages)
       return Promise.all(
         pages.map(async (page) => {
           const pageDto = {
@@ -304,6 +305,7 @@ export class PageService {
         pageNumber,
         publishedEditionId,
       });
+      // console.log("creating page ", pageCheck)
 
       if(pageCheck){
         const updatePageDto = {
@@ -317,6 +319,7 @@ export class PageService {
         pageCheck.currentImage.pdf = page.pdfFile;
         pageCheck.name = page.name;
         pageCheck.folderPath = page.folderPath;
+        if(process.env.NODE_ENV != 'local') 
         await this.processPage(pageCheck);
 
         return pageId
@@ -353,6 +356,7 @@ export class PageService {
         const page = await newPage.save();
         this.logger.log(`Page with id ${page.id} created`);
         //Add page to the queue to process
+        if(process.env.NODE_ENV != 'local') 
         await this.processPage(page);
         return page.id;
       }
@@ -465,7 +469,7 @@ export class PageService {
 
         await this.createPage(publishedEditionId, pageDto);
       } else {
-        console.log(`This page exists for published edition ${editionId}`);
+        // console.log(`This page exists for published edition ${editionId}`);
         const updatePageDto = {
           pageId: pageCheck.id,
           name: page.name,
@@ -615,7 +619,7 @@ export class PageService {
         coordinates.height,
       )
       .then(async({stdout,clipName})=>{
-        console.log(stdout,clipName)
+        // console.log(stdout,clipName)
         const createdClip = new this.ClipModel({
           pageId,
           type,

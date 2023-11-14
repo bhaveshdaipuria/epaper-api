@@ -34,9 +34,7 @@ export class PublishedMagazineController {
     @HttpCode(HttpStatus.OK)
     @Post('uploadChunks')
     async uploadChunks(@Req() req: Request, @Query() query: any) {
-      console.log('uploadChunks');
-  
-      return await this.PublishedEditionService.uploadChunks(query, req);
+        return await this.PublishedEditionService.uploadChunks(query, req);
     }
   
     @Roles()

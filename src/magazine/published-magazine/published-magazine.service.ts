@@ -96,15 +96,12 @@ export class PublishedMagazineService {
             //get date object
             const dateObj = new Date(publishedDate);
             const { day, month, year } = getDate(dateObj);
-
-            console.log("hit 1", dateObj)
       
             const startOfDay = new Date(publishedDate); // Convert the input date to a JavaScript Date object
             startOfDay.setUTCHours(0, 0, 0, 0); // Set the time to the start of the day (midnight in UTC)
             const endOfDay = new Date(startOfDay); // Create a copy of the start date
             endOfDay.setUTCDate(startOfDay.getUTCDate() + 1); // Set the time to the end of the day (just before midnight on the next day in UTC)
       
-            console.log("hit 2", startOfDay, endOfDay);
             const magazinePublished = await this.PublishedMagazineModel.findOne({
               magazineId,
               publishedDate: {
@@ -113,11 +110,11 @@ export class PublishedMagazineService {
               },
             });
 
-            console.log("published magazine found ", magazinePublished)
+            console.log("published magazine found ")
       
             if (magazinePublished !== null) {
               console.log(
-                `This edition has ${magazinePublished} published for date ${publishedDate}`,
+                `This edition has been published for date ${publishedDate}`,
               );
       
               // return this.updatePublishedMagazine(
