@@ -275,7 +275,12 @@ export class PageService {
           pdfFile: page.pdfFile,
           publishedDate,
         };
-        const pageId = await this.updatePage(pageCheck, updatePageDto);
+        const pageId = await this.updatePage(
+          pageCheck,
+          updatePageDto,
+          userId,
+          existUser.name,
+        );
 
         pageCheck.currentImage.pdf = page.pdfFile;
         pageCheck.name = page.name;
@@ -343,10 +348,20 @@ export class PageService {
     }
   }
 
-  async updatePage(page, { pageId, name, pdfFile, publishedDate }) {
+  async updatePage(
+    page,
+    { pageId, name, pdfFile, publishedDate },
+    userId,
+    userName,
+  ) {
     try {
       //In file processing utils
       archivePage(page.folderPath, page.name);
+
+      const existPage = await this.PageModel.findById(pageId, {
+        'currentImage._id': 0,
+      });
+
       const newPage = await this.PageModel.findOneAndUpdate(
         { _id: pageId },
         {
@@ -361,8 +376,21 @@ export class PageService {
           },
           $push: { history: page.currentImage },
         },
-        { new: true },
+        { projection: { history: 0 }, new: true },
       );
+
+      //AUDIT TRAIL
+
+      await this.AuditTrailService.checkAndUpdateField(
+        'Update',
+        'Page',
+        userId,
+        userName,
+        existPage._id,
+        existPage,
+        newPage['_doc'],
+      );
+
       return newPage.id;
     } catch (error) {
       throw new InternalServerErrorException(
@@ -450,19 +478,8 @@ export class PageService {
           pdfFile: page.pdfFile,
           publishedDate,
         };
-        //AUDIT TRAIL
 
-        await this.AuditTrailService.checkAndUpdateField(
-          'Update',
-          'Page',
-          userId,
-          existUser.name,
-          pageCheck._id,
-          pageCheck,
-          updatePageDto,
-        );
-
-        await this.updatePage(pageCheck, updatePageDto);
+        await this.updatePage(pageCheck, updatePageDto, userId, existUser.name);
 
         pageCheck.currentImage.pdf = page.pdfFile;
         pageCheck.name = page.name;

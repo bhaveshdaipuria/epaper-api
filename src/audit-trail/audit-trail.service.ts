@@ -136,19 +136,15 @@ export class AuditTrailService {
               ))
           ) {
             newKeyValue.map((item, index) => {
-              if (typeof item === 'object' && item !== null) {
-                if (
-                  JSON.stringify(item.actions) !==
-                  JSON.stringify(existingKeyValue[index]['actions'])
-                ) {
-                  changes.push({
-                    fieldName: `${key}[${item.module}]`,
-                    oldValue: JSON.stringify(
-                      existingKeyValue[index]['actions'],
-                    ),
-                    newValue: JSON.stringify(item.actions),
-                  });
-                }
+              if (
+                JSON.stringify(item.actions) !==
+                JSON.stringify(existingKeyValue[index]['actions'])
+              ) {
+                changes.push({
+                  fieldName: `${key}[${item.module}]`,
+                  oldValue: JSON.stringify(existingKeyValue[index]['actions']),
+                  newValue: JSON.stringify(item.actions),
+                });
               }
             });
           } else if (
@@ -222,12 +218,28 @@ export class AuditTrailService {
 
       // Traverse the object using keys
       objKeys.forEach((key) => {
+        const newKeyValue = newData[key];
         if (!ignoredKeys.includes(key)) {
-          changes.push({
-            fieldName: key,
-            oldValue: '',
-            newValue: JSON.stringify(newData[key]),
-          });
+          if (
+            Array.isArray(newKeyValue) &&
+            newKeyValue.every(
+              (item) => typeof item === 'object' && item !== null,
+            )
+          ) {
+            newKeyValue.map((item, index) => {
+              changes.push({
+                fieldName: `${key}[${item.module}]`,
+                oldValue: '',
+                newValue: JSON.stringify(item.actions),
+              });
+            });
+          } else {
+            changes.push({
+              fieldName: key,
+              oldValue: '',
+              newValue: JSON.stringify(newData[key]),
+            });
+          }
         }
       });
     }
