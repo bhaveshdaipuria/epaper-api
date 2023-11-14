@@ -32,8 +32,11 @@ export class Page {
   @Prop({ type: String, required: true })
   editionName : String;
 
-  @Prop()
-  magazineId : String;
+  @Prop({type: mongooseSchema.Types.ObjectId, ref: 'Magazine'})
+  magazineId : mongooseSchema.Types.ObjectId;
+
+  @Prop({type: mongooseSchema.Types.ObjectId, ref: 'PublishedMagazine'})
+  publishedMagazineId : mongooseSchema.Types.ObjectId;
 
   @Prop({type: mongooseSchema.Types.ObjectId, ref: 'EditionGroup', required : true})
   groupId : String;

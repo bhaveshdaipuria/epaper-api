@@ -382,7 +382,7 @@ export class PublishedEditionService {
           Edition.code.toString(),
           Edition.groupCode.toString(),
           dateObj,
-          parentEdition?.name,
+          null
         );
 
         if (pdfFilePaths.length != noOfPages) {
@@ -514,7 +514,7 @@ export class PublishedEditionService {
           Edition.code.toString(),
           Edition.groupCode.toString(),
           dateObj,
-          parentEdition?.name,
+          null
         );
 
         console.log('pdfFilePath length: ' + pdfFilePaths.length);

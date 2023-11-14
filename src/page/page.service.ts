@@ -232,6 +232,52 @@ export class PageService {
     }
   }
 
+  async createMultipleMagazinePages(
+    publishedMagazineId :string,
+    pages: [
+      { name: string; folderPath: string; pdfFile: string; pageNo: string },
+    ],
+    parentType:string,
+    MagazineId:string,
+    MagazineName:string,
+    dateObj:Date,
+  ){
+    try {
+      return Promise.all(
+        pages.map(async (page) => {
+          const pageDto = {
+            parentType: parentType,
+            name: page.name,
+            MagazineId,
+            publishedMagazineId,
+            MagazineName,
+            pageNumber: page.pageNo,
+            category: 'unknown',
+            isJacket: false,
+            publishedDate:dateObj,
+            pdfFile: page.pdfFile,
+            imageFile: null,
+            folderPath: page.folderPath,
+          };
+
+          const pageId = await this.createPage(publishedMagazineId, pageDto);
+          return pageId;
+        }),
+      );
+    } catch (error) {
+      if (
+        error instanceof ConflictException ||
+        error instanceof BadRequestException ||
+        error instanceof NotFoundException
+      ) {
+        throw error;
+      }
+      throw new InternalServerErrorException(
+        `Error while creating page: ${error.message}`,
+      );
+    }
+
+  }
   async createPage(publishedEditionId, page: createPageDto) {
     const {
       name,
@@ -247,6 +293,9 @@ export class PageService {
       editionId,
       editionCode,
       editionName,
+      magazineId,
+      publishedMagazineId,
+      magazineName
     } = page;
     try {
 
@@ -296,6 +345,9 @@ export class PageService {
           editionName,
           groupId,
           groupCode,
+          magazineId,
+          publishedMagazineId,
+          magazineName,
         });
 
         const page = await newPage.save();

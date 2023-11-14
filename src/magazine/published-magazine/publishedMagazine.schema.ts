@@ -21,11 +21,8 @@ export class PublishedMagazine {
   @Prop()
   noOfPages : Number;
 
-  @Prop([{ type: mongooseSchema.Types.ObjectId, ref: 'Page' }])
-  pages : [Page]
-
-  @Prop({ type: mongooseSchema.Types.ObjectId, ref: 'Page' })
-  thumbnail : Page;
+  @Prop()
+  processedPages : Number;
 
   @Prop()
   publishedDate : Date;

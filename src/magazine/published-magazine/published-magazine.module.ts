@@ -3,7 +3,7 @@ import { PublishedMagazineController } from './published-magazine.controller';
 import { PublishedMagazineService } from './published-magazine.service';
 import { MongooseModule } from '@nestjs/mongoose';
 import { MagazineSchema } from '../magazine/magazine.schema';
-import { PublishedMagazineSchema } from './publishedMagazine';
+import { PublishedMagazineSchema } from './publishedMagazine.schema.ts';
 import { PageSchema } from 'src/page/page.schema';
 import { EditionModule } from 'src/edition/edition/edition.module';
 import { PageModule } from 'src/page/page.module';

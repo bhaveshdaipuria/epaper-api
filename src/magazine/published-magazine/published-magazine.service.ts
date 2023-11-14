@@ -10,13 +10,14 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { PublishedMagazine, PublishedMagazineDocument } from './publishedMagazine';
+import { PublishedMagazine, PublishedMagazineDocument } from './publishedMagazine.schema';
 import { PageService } from 'src/page/page.service';
 import { UserService } from 'src/auth/user.service';
 import { APIFeatures } from 'src/utils/apiFeatures';
 import { createPublishedMagazineDto, updatePublishedMagazineDto } from '../magazine/magazine.dto';
 import { MagazineService } from '../magazine/magazine.service';
-import { getDate, renameZipFile } from 'src/utils/fileProcessing';
+import { extractZipAndSavePdfs, getDate, renameZipFile } from 'src/utils/fileProcessing';
+import { ZipFile } from 'src/file-processing/zipFile.schema';
 
 @Injectable()
 export class PublishedMagazineService {
@@ -25,6 +26,7 @@ export class PublishedMagazineService {
   constructor(
     @InjectModel('PublishedMagazine')
     private PublishedMagazineModel: Model<PublishedMagazine>,
+    @InjectModel('ZipFile') private ZipFileModel: Model<ZipFile>,
     private readonly MagazineService: MagazineService,
     private readonly PageService: PageService,
     private readonly UserService: UserService,
@@ -80,15 +82,12 @@ export class PublishedMagazineService {
 
       async createPublishedMagazine(
         magazineDto: createPublishedMagazineDto,
-        userId,
+        user,
       ) {
-        const { magazineId, name, noOfPages, publishedDate, slug, UUID } =
+        const { magazineId, noOfPages, publishedDate, slug, UUID } =
           magazineDto;
 
-          try {
-            // fetch user
-            const existUser = await this.UserService.getUserbyId(userId);
-      
+          try {      
             console.log('published date chosen is ', publishedDate);
       
             //get date object
@@ -113,16 +112,16 @@ export class PublishedMagazineService {
                 `This edition has ${magazinePublished} published for date ${publishedDate}`,
               );
       
-              return this.updatePublishedMagazine(
-                magazinePublished.id,
-                {
-                  noOfPages,
-                  name: magazinePublished.name,
-                  publishedDate,
-                  uuid: UUID,
-                },
-                userId,
-              );
+              // return this.updatePublishedMagazine(
+              //   magazinePublished.id,
+              //   {
+              //     noOfPages,
+              //     name: magazinePublished.name,
+              //     publishedDate,
+              //     uuid: UUID,
+              //   },
+              //   userId,
+              // );
             } else {
               console.log(
                 `This edition has not been published for the date ${publishedDate}`,
@@ -132,81 +131,58 @@ export class PublishedMagazineService {
               //validate edition Id
               const Magazine = await this.MagazineService.getMagazineById(magazineId);
   
-              const zipPath = renameZipFile(
-                uuid,
-                Edition.code.toString(),
-                Edition.groupCode.toString(),
-                new Date(publishedDate),
-                parentEdition?.name,
-              );
+              const zipPath = renameZipFile(uuid,null,null,new Date(publishedDate),Magazine.name.toString());
       
               //save zip file in database
               const newZipFile = new this.ZipFileModel({
                 name: uuid + '.zip',
                 path: zipPath,
-                createdBy: { userId, userName: existUser.name },
+                createdBy: { userId: user.sub, userName: user.name },
                 status: 'pending',
-                editionId: editionId,
-                editionGroupId: Edition.groupId.toString(),
-                editionCode: Edition.code.toString(),
-                editionName: Edition.name.toString(),
-                groupCode: Edition.groupCode.toString(),
-                groupName: Edition.groupName.toString(),
+                magazineId : magazineId,
+                magazineName : Magazine.name
               });
               const zipFile = await newZipFile.save();
       
               const pdfFilePaths = await extractZipAndSavePdfs(
                 zipFile,
-                Edition.code.toString(),
-                Edition.groupCode.toString(),
+                null,
+                null,
                 dateObj,
-                parentEdition?.name,
+                Magazine.name.toString()
               );
       
               if (pdfFilePaths.length != noOfPages) {
                 // throw new BadRequestException("Inconsistent Page Count")
                 pageCheck = false;
               }
-      
-              const newPublishedEdition = new this.PublishedEditionModel({
-                editionId,
-                groupId: Edition.groupId,
-                editionName: Edition.name,
-                name: `${Edition.name}_${month}_${day}_${year}`,
+
+              const newPublishedMagazine = new this.PublishedMagazineModel({
+                magazineId,
+                magazineName: Magazine.name,
+                name : `${Magazine.name}_${month}_${day}_${year}`,
                 noOfPages,
                 processedPages: pdfFilePaths.length,
                 publishedDate,
-                publishingTime,
-                slug: Edition.slug,
-                createdBy: { userId, userName: existUser.name },
-              });
-              const publishedEdition = await newPublishedEdition.save();
+                slug: Magazine.slug,
+                createdBy:{userId : user.sub, userName : user.name}
+                
+              })
+              const publishedMagazine = await newPublishedMagazine.save()
       
-              const pageIds = await this.PageService.createMultiplePages(
-                publishedEdition.id,
+              const pageIds = await this.PageService.createMultipleMagazinePages(
+                publishedMagazine.id,
                 pdfFilePaths,
-                'Edition',
-                Edition.id,
-                Edition.code,
-                Edition.name.toString(),
-                Edition.groupId.toString(),
-                Edition.groupCode.toString(),
+                'Magazine',
+                Magazine.id,
+                Magazine.name.toString(),
                 dateObj,
               );
       
-              // Audit Trail
-              // await this.AuditTrailService.checkAndUpdateField(
-              //   'Create',
-              //   'PublishedEdition',
-              //   userId,
-              //   undefined,
-              //   newpublishedEditionDto,
-              // );
-      
               return {
-                data: publishedEdition,
+                data: publishedMagazine,
                 message: pageCheck
-                  ? 'Edition published successfully'
+                  ? 'Magazine published successfully'
                   : 'warning : Inconistent page count!',
               };
             }
@@ -232,28 +208,28 @@ export class PublishedMagazineService {
         try {
           const { name, pages, noOfPages, publishedDate, slug } = magazineDto;
     
-          //fetch group to update and throw error if not found
-          let publishedMagazine = await this.getPublishedMagazineById(id);
-          const publishedMagazineFields = {
-            magazineId: publishedMagazine.magazineId,
-            magazineName: publishedMagazine.magazineName,
-            name: name ? name : publishedMagazine.name,
-            noOfPages: noOfPages ? noOfPages : publishedMagazine.noOfPages,
-            pages: publishedMagazine.pages,
-            publishedDate: publishedDate
-              ? publishedDate
-              : publishedMagazine.publishedDate,
-            slug: slug ? slug : publishedMagazine.slug,
-          };
+          // //fetch group to update and throw error if not found
+          // let publishedMagazine = await this.getPublishedMagazineById(id);
+          // const publishedMagazineFields = {
+          //   magazineId: publishedMagazine.magazineId,
+          //   magazineName: publishedMagazine.magazineName,
+          //   name: name ? name : publishedMagazine.name,
+          //   noOfPages: noOfPages ? noOfPages : publishedMagazine.noOfPages,
+          //   pages: publishedMagazine.pages,
+          //   publishedDate: publishedDate
+          //     ? publishedDate
+          //     : publishedMagazine.publishedDate,
+          //   slug: slug ? slug : publishedMagazine.slug,
+          // };
     
-          publishedMagazine = await this.PublishedMagazineModel.findOneAndUpdate(
-            { _id: id },
-            { $set: publishedMagazineFields },
-            { new: true, upsert: true, setDefaultsOnInsert: true },
-          );
+          // publishedMagazine = await this.PublishedMagazineModel.findOneAndUpdate(
+          //   { _id: id },
+          //   { $set: publishedMagazineFields },
+          //   { new: true, upsert: true, setDefaultsOnInsert: true },
+          // );
     
-          this.logger.log(`Published Magazine with id : ${id} updated`);
-          return publishedMagazine;
+          // this.logger.log(`Published Magazine with id : ${id} updated`);
+          // return publishedMagazine;
         } catch (error) {
           // }
           if (
@@ -288,3 +264,14 @@ export class PublishedMagazineService {
     
     
 }
+// 12Oct23_AWSAR_1.pdf  12Oct23_AWSAR_8.pdf  19Oct23_AWSAR_7.pdf  26Oct23_AWSAR_6.pdf  5Oct23_AWSAR_5.pdf
+// 12Oct23_AWSAR_2.pdf  19Oct23_AWSAR_1.pdf  19Oct23_AWSAR_8.pdf  26Oct23_AWSAR_7.pdf  5Oct23_AWSAR_6.pdf
+// 12Oct23_AWSAR_3.pdf  19Oct23_AWSAR_2.pdf  26Oct23_AWSAR_1.pdf  26Oct23_AWSAR_8.pdf  5Oct23_AWSAR_7.pdf
+// 12Oct23_AWSAR_4.pdf  19Oct23_AWSAR_3.pdf  26Oct23_AWSAR_2.pdf  5Oct23_AWSAR_1.pdf   5Oct23_AWSAR_8.pdf
+// 12Oct23_AWSAR_5.pdf  19Oct23_AWSAR_4.pdf  26Oct23_AWSAR_3.pdf  5Oct23_AWSAR_2.pdf
+// 12Oct23_AWSAR_6.pdf  19Oct23_AWSAR_5.pdf  26Oct23_AWSAR_4.pdf  5Oct23_AWSAR_3.pdf
+// 12Oct23_AWSAR_7.pdf  19Oct23_AWSAR_6.pdf  26Oct23_AWSAR_5.pdf  5Oct23_AWSAR_4.pdf
+
+
+//date_magazineName_pageNo
+//magazine/year/month/date/magazine_name/pageNo

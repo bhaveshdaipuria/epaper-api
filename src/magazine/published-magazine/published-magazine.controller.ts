@@ -41,7 +41,7 @@ export class PublishedMagazineController {
   
     @Roles()
     @HttpCode(HttpStatus.OK)
-    @Post('/uploadComplete')
+    @Post('uploadComplete')
     UploadComplete(@Query() query: any) {
       const { totalChunks, uuid } = query;
       return this.PublishedEditionService.uploadComplete(totalChunks, uuid);
@@ -52,7 +52,7 @@ export class PublishedMagazineController {
       @Body() magazineDto: createPublishedMagazineDto,
       @GetCurrentUser() user : any
     ) {
-      return this.PublishedMagazineService.createPublishedMagazine(magazineDto, user.sub);
+      return this.PublishedMagazineService.createPublishedMagazine(magazineDto, user);
     }
   
     @Put(':id')
