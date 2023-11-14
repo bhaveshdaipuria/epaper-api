@@ -4,7 +4,6 @@ import { MagazineController } from './magazine.controller';
 import { MongooseModule } from '@nestjs/mongoose';
 import { PageSchema } from 'src/page/page.schema';
 import { MagazineSchema } from 'src/magazine/magazine/magazine.schema';
-import { MagazinePublishedSchema } from 'src/magazine/published-magazine/publishedMagazine';
 import { EditionModule } from 'src/edition/edition/edition.module';
 import { PageModule } from 'src/page/page.module';
 import { UserModule } from 'src/auth/user.module';
@@ -13,7 +12,6 @@ import { UserModule } from 'src/auth/user.module';
   imports: [
     MongooseModule.forFeature([
       { name: 'Magazine', schema: MagazineSchema },
-      { name: 'MagazinePublished', schema: MagazinePublishedSchema },
       { name: 'Page', schema: PageSchema },
     ]),
     EditionModule,
@@ -22,5 +20,6 @@ import { UserModule } from 'src/auth/user.module';
   ],
   controllers: [MagazineController],
   providers: [MagazineService],
+  exports: [MagazineService]
 })
 export class MagazineModule {}

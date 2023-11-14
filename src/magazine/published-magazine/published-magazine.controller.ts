@@ -17,7 +17,7 @@ import { createPublishedMagazineDto, updatePublishedMagazineDto } from '../magaz
 import { Roles } from 'src/auth/common/decorators/roles.decorator';
 import { PublishedEditionService } from 'src/edition/published-edition/published-edition.service';
 
-@Controller('published-magazine')
+@Controller('published-magazines')
 export class PublishedMagazineController {
     constructor(
       private readonly PublishedMagazineService: PublishedMagazineService,

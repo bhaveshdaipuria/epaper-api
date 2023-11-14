@@ -14,14 +14,9 @@ import {
   Magazine,
   MagazineDocument,
 } from 'src/magazine/magazine/magazine.schema';
-import {
-  MagazinePublished,
-  MagazinePublishedDocument,
-} from 'src/magazine/published-magazine/publishedMagazine';
 import { Page } from 'src/page/page.schema';
 import {
   createMagazineDto,
-  createPublishedMagazineDto,
   updateMagazineDto,
   updatePublishedMagazineDto,
 } from './magazine.dto';
@@ -38,6 +33,7 @@ import {
   deleteFile,
 } from 'src/utils/fileProcessing';
 import { UserService } from 'src/auth/user.service';
+import { Public } from 'src/auth/common/decorators';
 
 @Injectable()
 export class MagazineService {
@@ -45,13 +41,11 @@ export class MagazineService {
 
   constructor(
     @InjectModel('Magazine') private MagazineModel: Model<Magazine>,
-    @InjectModel('MagazinePublished')
-    private MagazinePublishedModel: Model<MagazinePublished>,
-
     private readonly PageService: PageService,
     private readonly UserService: UserService,
   ) {}
 
+  @Public()
   async getMagazines(query: any): Promise<any> {
     try {
       const tempQuery = this.MagazineModel.find({});
@@ -75,7 +69,7 @@ export class MagazineService {
   }
 
 
-
+  @Public()
   async getMagazineById(id: string): Promise<MagazineDocument> {
     try {
       const magazine = await this.MagazineModel.findById(id);
