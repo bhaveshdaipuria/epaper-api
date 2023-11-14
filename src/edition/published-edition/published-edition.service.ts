@@ -323,7 +323,7 @@ export class PublishedEditionService {
 
       if (editionPublished !== null) {
         console.log(
-          `This edition has ${editionPublished} published for date ${publishedDate}`,
+          `This edition has been published for date ${publishedDate}`,
         );
 
         return this.updatePublishedEdition(
@@ -359,7 +359,6 @@ export class PublishedEditionService {
           Edition.code.toString(),
           Edition.groupCode.toString(),
           new Date(publishedDate),
-          parentEdition?.name,
         );
 
         //save zip file in database
@@ -488,7 +487,6 @@ export class PublishedEditionService {
           Edition.code.toString(),
           Edition.groupCode.toString(),
           new Date(publishedDate),
-          parentEdition?.name,
         );
         //save zip file in database
         const newZipFile = new this.ZipFileModel({
@@ -517,8 +515,7 @@ export class PublishedEditionService {
           null
         );
 
-        console.log('pdfFilePath length: ' + pdfFilePaths.length);
-        console.log('noOfPafes: ' + noOfPages);
+  
 
         if (pdfFilePaths.length != noOfPages) {
           pageCheck = false;
@@ -640,12 +637,8 @@ export class PublishedEditionService {
     const { id, fileName, lastChunk, totalChunks } = query;
 
     //filename uuid_filename
-
-    console.log('hit 1');
-
     const uuid = fileName.split('_')[0];
     let chunkFolder = process.env.SSH_SERVER_CHUNK_PATH + uuid;
-    console.log('hit 2');
 
     ensureDirectoryPath(chunkFolder);
 
@@ -655,8 +648,6 @@ export class PublishedEditionService {
         const newpath = path.join(chunkFolder, `${fileName}${chunkNumber}`);
 
         const writeStream = fs.createWriteStream(newpath);
-
-        console.log('hit 3');
 
         // Use pipeline to handle the streaming and return a promise
         pipeline(req, writeStream, (error) => {

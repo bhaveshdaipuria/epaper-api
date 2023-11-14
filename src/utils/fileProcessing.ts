@@ -31,7 +31,6 @@ function convertToTwoDigits(number) {
   return number < 10 ? `0${number}` : number.toString();
 }
 export function generateFileNameWithTimestamp(prefix?) {
-  console.log("replaceing date with timestamp...",new Date().toISOString())
   const timestamp = new Date().toISOString().replace(/[-T:.Z]/g, '').slice(0, 14).toLowerCase();
   if(prefix)
   return `${prefix}_${timestamp}`;
@@ -53,7 +52,6 @@ const getFolderStructure = (date?: Date,editionCode?: string, groupCode? : strin
     folder = `${year}/${month}/${day}/${groupCode}/${editionCode}`;
   }
 
-  console.log("replacing folder with underscore and lowercase", folder);
   folder = folder.replace(/ /g, '_').toLowerCase();
 
   return folder;
@@ -87,16 +85,28 @@ export const extractZipAndSavePdfs = async (
   return await extractAdmLocal(zipFile, folder);
 };
 
-const extractPageNumber = (fileName) : number=>{
-  const regex = /(\d+)(?=_|\.)/;
-    const match = fileName.match(regex);
+function extractPageNumber(fileName) {
+  
+  const parts = fileName.split('_'); // Splitting based on underscores
+  
+  // Check if there is a part that contains a number
+  for (let i = parts.length - 1; i >= 0; i--) {
+      const part = parts[i];
+      const pageNumber = parseInt(part, 10);
 
-    if (match && match[1]) {
-        return parseInt(match[1]);
-    }
+      if (!isNaN(pageNumber)) {
+          return pageNumber;
+      }
+  }
 
-    return null;
+  // Return null or handle the case where the pattern is not found
+  return null;
 }
+
+
+
+
+
 
 export const extractAdmLocal = (
   zipFile: any,
@@ -110,8 +120,6 @@ export const extractAdmLocal = (
   let zipFolderName = zipFilePath.split(
     process.env.SSH_SERVER_ZIP_PATH + folder + '/',
   )[1];
-  console.log("zip file path recieved = ",zipFilePath, folder)
-  console.log("replacing zip folder: " + zipFolderName)
   zipFolderName = zipFolderName.replace('.zip', '').toLowerCase();
 
 
@@ -159,7 +167,7 @@ export const extractAdmLocal = (
 };
 
 
-export const renameZipFile = (uuid, editionCode,groupCode, date, magazine) => {
+export const renameZipFile = (uuid, editionCode,groupCode, date, magazine?) => {
   try {
     let folder;
     if(magazine) folder = getFolderStructure(date,null, null,magazine)
@@ -244,8 +252,6 @@ export const deleteFile = (path: string): void => {
 
 export const archivePage = (pageFolder, pageName) => {
   try {
-
-    console.log(`Archiving........`)
     let pdfSourceFolderPath,imageFolderPath, targetFolderPath;
    
     const pdfHome = process.env.SSH_SERVER_PDF_PATH;
@@ -274,9 +280,6 @@ export const archivePage = (pageFolder, pageName) => {
       const imagePath = path.join(imageFolderPath, pageName+'.jpg');
       const thumbnailPath = path.join(imageFolderPath, pageName+'_thumbnail.jpg');
 
-
-      console.log("sourceItemPath: " + sourceItemPath)
-      console.log("targetItemPath: " + targetItemPath)
 
       try {
         fs.renameSync(sourceItemPath, targetItemPath);
