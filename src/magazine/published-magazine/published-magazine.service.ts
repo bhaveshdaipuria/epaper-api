@@ -117,16 +117,16 @@ export class PublishedMagazineService {
                 `This edition has been published for date ${publishedDate}`,
               );
       
-              // return this.updatePublishedMagazine(
-              //   magazinePublished.id,
-              //   {
-              //     noOfPages,
-              //     name: magazinePublished.name,
-              //     publishedDate,
-              //     uuid: UUID,
-              //   },
-              //   user
-              // );
+              return this.updatePublishedMagazine(
+                magazinePublished.id,
+                {
+                  noOfPages,
+                  name: magazinePublished.name,
+                  publishedDate,
+                  uuid: UUID,
+                },
+                user
+              );
             } else {
               console.log(
                 `This edition has not been published for the date ${publishedDate}`,
