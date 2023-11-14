@@ -123,7 +123,7 @@ export class PublishedEditionService {
           {
             $lookup: {
               from: 'editiongroups',
-              localField: 'group.id',
+              localField: 'groupId',
               foreignField: '_id',
               as: 'editiongroup',
             },
@@ -149,15 +149,15 @@ export class PublishedEditionService {
           {
             $group: {
               _id: {
-                groupId: '$group.id',
+                groupId: '$groupId',
                 groupName: '$editiongroup.name',
                 groupCode: '$editiongroup.code',
                 groupSlug: '$editiongroup.slug',
               },
               publishedEdition: {
                 $push: {
-                  editionId: '$edition.id',
-                  editionName: '$edition.name',
+                  editionId: '$editionId',
+                  editionName: '$editionName',
                   name: '$name',
                   publishedDate: '$publishedDate',
                   slug: '$slug',
@@ -205,7 +205,7 @@ export class PublishedEditionService {
           {
             $lookup: {
               from: 'editiongroups',
-              localField: 'group.id',
+              localField: 'groupId',
               foreignField: '_id',
               as: 'editionGroup',
             },
