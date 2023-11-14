@@ -44,10 +44,6 @@ export class createPublishedMagazineDto {
   @IsNotEmpty()
   @IsString()
   UUID : string;
-
-  @IsNotEmpty()
-  @IsString()
-  slug: string;
 }
 
 export class updateMagazineDto {
