@@ -148,7 +148,8 @@ export class PublishedMagazineService {
                 createdBy: { userId: user.sub, userName: user.name },
                 status: 'pending',
                 magazineId : magazineId,
-                magazineName : Magazine.name
+                magazineName : Magazine.name,
+                slug: Magazine.slug
               });
               const zipFile = await newZipFile.save();
       
