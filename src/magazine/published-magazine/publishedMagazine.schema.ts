@@ -30,8 +30,12 @@ export class PublishedMagazine {
   @Prop()
   slug : String;
 
-  @Prop({ type: mongooseSchema.Types.ObjectId, ref: 'User' })
-  createdBy: mongooseSchema.Types.ObjectId;
+  @Prop()
+  createdBy: {
+    userId: String;
+    userName: String;
+  };
+
 }
 
 export const PublishedMagazineSchema = SchemaFactory.createForClass(PublishedMagazine);
