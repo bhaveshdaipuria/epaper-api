@@ -87,7 +87,7 @@ export class PublishedMagazineService {
         magazineDto: createPublishedMagazineDto,
         user,
       ) {
-        const { magazineId, noOfPages, publishedDate, slug, UUID } =
+        const { magazineId, noOfPages, publishedDate, UUID } =
           magazineDto;
 
           try {      
