@@ -110,6 +110,7 @@ export const extractAdmLocal = (
   let zipFolderName = zipFilePath.split(
     process.env.SSH_SERVER_ZIP_PATH + folder + '/',
   )[1];
+  console.log("zip file path recieved = ",zipFilePath)
   console.log("replacing zip folder: " + zipFolderName)
   zipFolderName = zipFolderName.replace('.zip', '').toLowerCase();
 
