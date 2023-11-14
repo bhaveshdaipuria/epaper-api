@@ -35,8 +35,7 @@ export class createPublishedMagazineDto {
   magazineId: string;
 
   @IsNotEmpty()
-  @IsNumber()
-  noOfPages: number;
+  noOfPages: string;
 
   @IsNotEmpty()
   @IsString()
