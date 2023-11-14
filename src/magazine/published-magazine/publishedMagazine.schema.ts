@@ -30,7 +30,13 @@ export class PublishedMagazine {
   @Prop()
   slug : String;
 
-  @Prop()
+  @Prop({
+    type: {
+      userId: mongooseSchema.Types.ObjectId,
+      userName: String,
+    },
+    ref: 'User',
+  })
   createdBy: {
     userId: String;
     userName: String;
