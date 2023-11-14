@@ -31,6 +31,7 @@ function convertToTwoDigits(number) {
   return number < 10 ? `0${number}` : number.toString();
 }
 export function generateFileNameWithTimestamp(prefix?) {
+  console.log("replaceing date with timestamp...",new Date().toISOString())
   const timestamp = new Date().toISOString().replace(/[-T:.Z]/g, '').slice(0, 14).toLowerCase();
   if(prefix)
   return `${prefix}_${timestamp}`;
@@ -52,6 +53,7 @@ const getFolderStructure = (date?: Date,editionCode?: string, groupCode? : strin
     folder = `${year}/${month}/${day}/${groupCode}/${editionCode}`;
   }
 
+  console.log("replacing folder with underscore and lowercase", folder);
   folder = folder.replace(/ /g, '_').toLowerCase();
 
   return folder;
@@ -108,6 +110,7 @@ export const extractAdmLocal = (
   let zipFolderName = zipFilePath.split(
     process.env.SSH_SERVER_ZIP_PATH + folder + '/',
   )[1];
+  console.log("replacing zip folder: " + zipFolderName)
   zipFolderName = zipFolderName.replace('.zip', '').toLowerCase();
 
 

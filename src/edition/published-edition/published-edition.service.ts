@@ -676,45 +676,4 @@ export class PublishedEditionService {
     });
   }
 
-  async migrateOldFiles() {
-    try {
-      const editionData = await this.EditionService.getEditionCodeAndName();
-      const codeToNameEditionMap: Record<string, String> = {};
-      const editionSet: Set<String> = new Set();
-
-      for (const edition of editionData) {
-        codeToNameEditionMap[edition.code] = edition.name;
-        editionSet.add(edition.name);
-      }
-
-      //   for (const key in codeToNameEditionMap) {
-      //     console.log(key + ': ' + codeToNameEditionMap[key]);
-      // }
-
-      const folders = fs.readdirSync('../../EPAPER_OLD_FILES');
-
-      folders.map((folder) => {
-        const editionName = folder
-          .replace(/\s*EDITION\s*/, '') // Remove "EDITION" and surrounding spaces
-          .replace(/\s+/g, '-'); // Replace spaces with hyphens
-        console.log(editionName + ': ' + editionName);
-        const exists = editionSet.has(editionName); // true
-        console.log('exists', exists);
-
-        const years = fs.readdirSync(`../../EPAPER_OLD_FILES/${folder}`);
-        console.log(years);
-
-        years.map((year) => {
-          const files = fs.readdirSync(
-            `../../EPAPER_OLD_FILES/${folder}/${year}`,
-          );
-          console.log(files);
-        });
-      });
-
-      return folders;
-    } catch (error) {
-      console.log(error);
-    }
-  }
 }
