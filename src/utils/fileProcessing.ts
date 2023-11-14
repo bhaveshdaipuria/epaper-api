@@ -36,7 +36,7 @@ export function generateFileNameWithTimestamp(prefix?) {
   return `${prefix}_${timestamp}`;
   return timestamp
 }
-const getFolderStructure = (date: Date, parent: string, editionCode: string, groupCode : string) => {
+const getFolderStructure = (date: Date,editionCode: string, groupCode : string) => {
   let month = convertToTwoDigits(date.getUTCMonth() + 1); //months from 1-12
   let day = convertToTwoDigits(date.getUTCDate());
   let year = date.getUTCFullYear();
@@ -78,7 +78,7 @@ export const extractZipAndSavePdfs = async (
   date: Date,
   parentEdition?: string,
 ): Promise<any> => {
-  let { folder, fileName } = getFolderStructure(date, parentEdition, editionCode, groupCode);
+  let { folder, fileName } = getFolderStructure(date, editionCode, groupCode);
   ensureDirectoryPath(process.env.SSH_SERVER_PDF_PATH + folder);
   return await extractAdmLocal(zipFile, folder, fileName);
 };
@@ -145,7 +145,7 @@ export const extractAdmLocal = (
 
 export const renameZipFile = (uuid, editionCode,groupCode, date, parent) => {
   try {
-    const { folder, fileName } = getFolderStructure(date, parent, editionCode, groupCode);
+    const { folder, fileName } = getFolderStructure(date, editionCode, groupCode);
     const zipPath = process.env.SSH_SERVER_ZIP_PATH + folder + '/' + uuid + '.zip'; 
     ensureDirectoryPath(process.env.SSH_SERVER_ZIP_PATH + folder);
     const tempZipPath = process.env.SSH_SERVER_TEMP_ZIP_PATH + uuid + '.zip';
