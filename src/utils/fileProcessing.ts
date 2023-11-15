@@ -95,7 +95,7 @@ function extractPageNumber(fileName) {
       const pageNumber = parseInt(part, 10);
 
       if (!isNaN(pageNumber)) {
-          return pageNumber;
+          return convertToTwoDigits(pageNumber);
       }
   }
 
