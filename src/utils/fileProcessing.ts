@@ -36,23 +36,25 @@ export function generateFileNameWithTimestamp(prefix?) {
   return `${prefix}_${timestamp}`;
   return timestamp
 }
-const getFolderStructure = (date: Date,editionCode: string, groupCode : string) => {
+const getFolderStructure = (date?: Date,editionCode?: string, groupCode? : string, magazineName? : string) => {
   let month = convertToTwoDigits(date.getUTCMonth() + 1); //months from 1-12
   let day = convertToTwoDigits(date.getUTCDate());
   let year = date.getUTCFullYear();
   let folder, fileName;
 
-  folder = `${year}/${month}/${day}/${groupCode}/${editionCode}`;
-  fileName = `${groupCode}_${editionCode}`;
 
-  fileName = generateFileNameWithTimestamp(fileName)
+  if(magazineName){
+    //date_magazineName_pageNo
+    //magazine/year/month/date/magazine_name/pageNo 
+    folder = `${year}/${month}/${day}/${magazineName.toLowerCase()}`;
+  }
+  else{
+    folder = `${year}/${month}/${day}/${groupCode}/${editionCode}`;
+  }
 
   folder = folder.replace(/ /g, '_').toLowerCase();
-  fileName = fileName.replace(/ /g, '_').toLowerCase();
 
-  
-
-  return { folder, fileName };
+  return folder;
 };
 
 export const renameFilePath = (sourceFilePath, destinationFile) => {
@@ -76,17 +78,39 @@ export const extractZipAndSavePdfs = async (
   editionCode: string,
   groupCode : string,
   date: Date,
-  parentEdition?: string,
+  magazineName: string
 ): Promise<any> => {
-  let { folder, fileName } = getFolderStructure(date, editionCode, groupCode);
+  let folder = getFolderStructure(date, editionCode, groupCode, magazineName);
   ensureDirectoryPath(process.env.SSH_SERVER_PDF_PATH + folder);
-  return await extractAdmLocal(zipFile, folder, fileName);
+  return await extractAdmLocal(zipFile, folder);
 };
+
+function extractPageNumber(fileName) {
+  
+  const parts = fileName.split('_'); // Splitting based on underscores
+  
+  // Check if there is a part that contains a number
+  for (let i = parts.length - 1; i >= 0; i--) {
+      const part = parts[i];
+      const pageNumber = parseInt(part, 10);
+
+      if (!isNaN(pageNumber)) {
+          return pageNumber;
+      }
+  }
+
+  // Return null or handle the case where the pattern is not found
+  return null;
+}
+
+
+
+
+
 
 export const extractAdmLocal = (
   zipFile: any,
-  folder: string,
-  fileName: string,
+  folder: string
 ) => {
   let zipFilePath = zipFile.path
   let pageNo = 1;
@@ -111,8 +135,9 @@ export const extractAdmLocal = (
           //the extracted entry name includes the name of the zip folder e.g. name = zipfolder/filename.pdf
           //so extract the zip folder name from the entry name
           let extractedEntryName = entry.entryName.split(`/`)[1] ? entry.entryName.split(`/`)[1] : entry.entryName
-          pageNo =convertToTwoDigits(extractedEntryName.split('_')[4]);
-          fileName = generateFileNameWithTimestamp(extractedEntryName.split('.pdf')[0]).toLowerCase();
+          pageNo = extractPageNumber(extractedEntryName)
+          console.log("extracted page No", pageNo)
+          let fileName = generateFileNameWithTimestamp(extractedEntryName.split('.pdf')[0]).toLowerCase();
         
           zip.extractEntryTo(
             entry,
@@ -143,9 +168,11 @@ export const extractAdmLocal = (
 };
 
 
-export const renameZipFile = (uuid, editionCode,groupCode, date, parent) => {
+export const renameZipFile = (uuid, editionCode,groupCode, date, magazine?) => {
   try {
-    const { folder, fileName } = getFolderStructure(date, editionCode, groupCode);
+    let folder;
+    if(magazine) folder = getFolderStructure(date,null, null,magazine)
+    else folder = getFolderStructure(date, editionCode, groupCode);
     const zipPath = process.env.SSH_SERVER_ZIP_PATH + folder + '/' + uuid + '.zip'; 
     ensureDirectoryPath(process.env.SSH_SERVER_ZIP_PATH + folder);
     const tempZipPath = process.env.SSH_SERVER_TEMP_ZIP_PATH + uuid + '.zip';
@@ -226,8 +253,6 @@ export const deleteFile = (path: string): void => {
 
 export const archivePage = (pageFolder, pageName) => {
   try {
-
-    console.log(`Archiving........`)
     let pdfSourceFolderPath,imageFolderPath, targetFolderPath;
    
     const pdfHome = process.env.SSH_SERVER_PDF_PATH;
@@ -256,9 +281,6 @@ export const archivePage = (pageFolder, pageName) => {
       const imagePath = path.join(imageFolderPath, pageName+'.jpg');
       const thumbnailPath = path.join(imageFolderPath, pageName+'_thumbnail.jpg');
 
-
-      console.log("sourceItemPath: " + sourceItemPath)
-      console.log("targetItemPath: " + targetItemPath)
 
       try {
         fs.renameSync(sourceItemPath, targetItemPath);

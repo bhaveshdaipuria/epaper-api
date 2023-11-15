@@ -30,21 +30,9 @@ export class MagazineController {
   }
 
   @Public()
-  @Get('/published')
-  getPublishedMagazine(@Query() query: any) {
-    return this.MagazineServive.getPublishedMagazine(query);
-  }
-
-  @Public()
   @Get('/:id')
   getMagazineById(@Param('id') id: string) {
     return this.MagazineServive.getMagazineById(id);
-  }
-
-  @Public()
-  @Get('/published/:id')
-  getPublishedMagazineById(@Param('id') id: string) {
-    return this.MagazineServive.getPublishedMagazineById(id);
   }
 
   @Post()
@@ -55,13 +43,6 @@ export class MagazineController {
     return this.MagazineServive.createMagzine(magazineDto, user.sub);
   }
 
-  @Post('/published')
-  createPublishedMagazine(
-    @Body() magazineDto: createPublishedMagazineDto,
-    @GetCurrentUser() user : any
-  ) {
-    return this.MagazineServive.createPublishedMagazine(magazineDto, user.sub);
-  }
 
   @Put('/:id')
   updateMagazine(
@@ -71,22 +52,10 @@ export class MagazineController {
     return this.MagazineServive.updateMagazine(id, magazineDto);
   }
 
-  @Put('/published/:id')
-  updatePublishedMagazine(
-    @Param('id') id: string,
-    @Body() magazineDto: updatePublishedMagazineDto,
-  ) {
-    return this.MagazineServive.updatePublishedMagazine(id, magazineDto);
-  }
-
   @Delete('/:id')
   deleteMagazine(@Param('id') id: string) {
     console.log("deleting magazine", id);
     return this.MagazineServive.deleteMagazine(id);
   }
-
-  @Delete('/published/:id')
-  deletePublishedMagazine(@Param('id') id: string) {
-    return this.MagazineServive.deletePublishedMagazine(id);
-  }
+  
 }

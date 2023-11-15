@@ -24,5 +24,6 @@ import { UserModule } from 'src/auth/user.module';
   ],
   controllers: [PublishedEditionController],
   providers: [PublishedEditionService],
+  exports:[PublishedEditionService]
 })
 export class PublishedEditionModule {}

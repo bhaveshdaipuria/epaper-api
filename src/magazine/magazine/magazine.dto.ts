@@ -35,12 +35,7 @@ export class createPublishedMagazineDto {
   magazineId: string;
 
   @IsNotEmpty()
-  @IsString()
-  name: string;
-
-  @IsNotEmpty()
-  @IsNumber()
-  noOfPages: number;
+  noOfPages: string;
 
   @IsNotEmpty()
   @IsString()
@@ -49,10 +44,6 @@ export class createPublishedMagazineDto {
   @IsNotEmpty()
   @IsString()
   UUID : string;
-
-  @IsNotEmpty()
-  @IsString()
-  slug: string;
 }
 
 export class updateMagazineDto {

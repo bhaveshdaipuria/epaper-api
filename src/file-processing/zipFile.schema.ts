@@ -33,23 +33,29 @@ export class ZipFile {
   @Prop({ required: true, default: Date.now })
   updatedAt: Date;
 
-  @Prop({ required: true })
+  @Prop()
   editionId: string;
 
-  @Prop({ required: true })
+  @Prop()
   editionGroupId: string;
 
-  @Prop({ required: true })
+  @Prop()
   editionCode: string;
 
-  @Prop({ required: true })
+  @Prop()
   editionName: string;
 
-  @Prop({ required: true })
+  @Prop()
   groupCode: string;
 
-  @Prop({ required: true })
+  @Prop()
   groupName: string;
+
+  @Prop()
+  magazineId: string;
+
+  @Prop()
+  magazineName: string;
 
 }
 export const ZipFileSchema = SchemaFactory.createForClass(ZipFile);

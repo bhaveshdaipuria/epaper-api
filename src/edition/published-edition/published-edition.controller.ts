@@ -113,8 +113,6 @@ export class PublishedEditionController {
   @HttpCode(HttpStatus.OK)
   @Post('uploadChunks')
   async uploadChunks(@Req() req: Request, @Query() query: any) {
-    console.log('uploadChunks');
-
     return await this.PublishedEditionService.uploadChunks(query, req);
   }
 
@@ -126,9 +124,9 @@ export class PublishedEditionController {
     return this.PublishedEditionService.uploadComplete(totalChunks, uuid);
   }
 
-  @Public()
-  @Get('migrate')
-  migrateOldFiles() {
-    return this.PublishedEditionService.migrateOldFiles();
-  }
+  // @Public()
+  // @Get('migrate')
+  // migrateOldFiles() {
+  //   return this.PublishedEditionService.migrateOldFiles();
+  // }
 }

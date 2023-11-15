@@ -5,6 +5,8 @@ import { ClipType } from 'src/page/clip.schema';
 
 export class createPageDto{
 
+  publishedEditionId?: string;
+
     @IsNotEmpty()
     @IsString()
     name : string;
@@ -55,10 +57,17 @@ export class createPageDto{
     magazineCode? : string;
 
     @IsString()
-    groupId : string;
+    groupId?: string;
 
     @IsString()
-    groupCode : string
+    groupCode?: string
+
+
+
+    @IsString()
+    magazineName? : string;
+    @IsString()
+    publishedMagazineId? : string;
 
 }
 

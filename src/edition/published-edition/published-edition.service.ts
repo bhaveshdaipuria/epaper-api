@@ -323,7 +323,7 @@ export class PublishedEditionService {
 
       if (editionPublished !== null) {
         console.log(
-          `This edition has ${editionPublished} published for date ${publishedDate}`,
+          `This edition has been published for date ${publishedDate}`,
         );
 
         return this.updatePublishedEdition(
@@ -359,7 +359,6 @@ export class PublishedEditionService {
           Edition.code.toString(),
           Edition.groupCode.toString(),
           new Date(publishedDate),
-          parentEdition?.name,
         );
 
         //save zip file in database
@@ -382,7 +381,7 @@ export class PublishedEditionService {
           Edition.code.toString(),
           Edition.groupCode.toString(),
           dateObj,
-          parentEdition?.name,
+          null
         );
 
         if (pdfFilePaths.length != noOfPages) {
@@ -405,15 +404,15 @@ export class PublishedEditionService {
         const publishedEdition = await newPublishedEdition.save();
 
         const pageIds = await this.PageService.createMultiplePages(
-          publishedEdition.id,
-          pdfFilePaths,
+          dateObj,
           'Edition',
+          pdfFilePaths,
+          publishedEdition.id,
           Edition.id,
           Edition.code,
           Edition.name.toString(),
           Edition.groupId.toString(),
           Edition.groupCode.toString(),
-          dateObj,
         );
 
         // Audit Trail
@@ -488,7 +487,6 @@ export class PublishedEditionService {
           Edition.code.toString(),
           Edition.groupCode.toString(),
           new Date(publishedDate),
-          parentEdition?.name,
         );
         //save zip file in database
         const newZipFile = new this.ZipFileModel({
@@ -514,26 +512,25 @@ export class PublishedEditionService {
           Edition.code.toString(),
           Edition.groupCode.toString(),
           dateObj,
-          parentEdition?.name,
+          null
         );
 
-        console.log('pdfFilePath length: ' + pdfFilePaths.length);
-        console.log('noOfPafes: ' + noOfPages);
+  
 
         if (pdfFilePaths.length != noOfPages) {
           pageCheck = false;
         }
 
         pageIds = await this.PageService.createMultiplePages(
-          id,
-          pdfFilePaths,
+          dateObj,
           'Edition',
+          pdfFilePaths,
+          id,
           Edition.id,
           Edition.code,
           Edition.name.toString(),
           Edition.groupId.toString(),
           Edition.groupCode.toString(),
-          dateObj,
         );
       }
 
@@ -640,12 +637,8 @@ export class PublishedEditionService {
     const { id, fileName, lastChunk, totalChunks } = query;
 
     //filename uuid_filename
-
-    console.log('hit 1');
-
     const uuid = fileName.split('_')[0];
     let chunkFolder = process.env.SSH_SERVER_CHUNK_PATH + uuid;
-    console.log('hit 2');
 
     ensureDirectoryPath(chunkFolder);
 
@@ -655,8 +648,6 @@ export class PublishedEditionService {
         const newpath = path.join(chunkFolder, `${fileName}${chunkNumber}`);
 
         const writeStream = fs.createWriteStream(newpath);
-
-        console.log('hit 3');
 
         // Use pipeline to handle the streaming and return a promise
         pipeline(req, writeStream, (error) => {
@@ -676,45 +667,4 @@ export class PublishedEditionService {
     });
   }
 
-  async migrateOldFiles() {
-    try {
-      const editionData = await this.EditionService.getEditionCodeAndName();
-      const codeToNameEditionMap: Record<string, String> = {};
-      const editionSet: Set<String> = new Set();
-
-      for (const edition of editionData) {
-        codeToNameEditionMap[edition.code] = edition.name;
-        editionSet.add(edition.name);
-      }
-
-      //   for (const key in codeToNameEditionMap) {
-      //     console.log(key + ': ' + codeToNameEditionMap[key]);
-      // }
-
-      const folders = fs.readdirSync('../../EPAPER_OLD_FILES');
-
-      folders.map((folder) => {
-        const editionName = folder
-          .replace(/\s*EDITION\s*/, '') // Remove "EDITION" and surrounding spaces
-          .replace(/\s+/g, '-'); // Replace spaces with hyphens
-        console.log(editionName + ': ' + editionName);
-        const exists = editionSet.has(editionName); // true
-        console.log('exists', exists);
-
-        const years = fs.readdirSync(`../../EPAPER_OLD_FILES/${folder}`);
-        console.log(years);
-
-        years.map((year) => {
-          const files = fs.readdirSync(
-            `../../EPAPER_OLD_FILES/${folder}/${year}`,
-          );
-          console.log(files);
-        });
-      });
-
-      return folders;
-    } catch (error) {
-      console.log(error);
-    }
-  }
 }
