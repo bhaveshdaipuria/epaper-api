@@ -20,7 +20,7 @@ import { UserModule } from 'src/auth/user.module';
   imports: [
     MongooseModule.forFeature([
       { name: 'Edition', schema: EditionSchema },
-      { name: 'EditionPublished', schema: PublishedEditionSchema },
+      { name: 'PublishedEdition', schema: PublishedEditionSchema },
       { name: 'Page', schema: PageSchema },
       { name: 'ZipFile', schema: ZipFileSchema },
     ]),

@@ -185,32 +185,41 @@ export class PageService {
   }
 
   async createMultiplePages(
-    publishedEditionId,
+    publishedDate: Date,
+    parentType: string,
     pages: [
       { name: string; folderPath: string; pdfFile: string; pageNo: string },
     ],
-    parentType: string,
-    editionId: string,
-    editionCode: string,
-    editionName: string,
-    groupId: string,
-    groupCode: string,
     groupName: string,
-    publishedDate: Date,
     userId: string,
+    publishedEditionId?,
+    editionId?: string,
+    editionCode?: string,
+    editionName?: string,
+    groupId?: string,
+    groupCode?: string,
+    publishedMagazineId?,
+    magazineId?: string,
+    MagazineName?: string,
   ) {
     try {
       return Promise.all(
         pages.map(async (page) => {
           const pageDto = {
+            publishedEditionId,
+            publishedMagazineId,
             parentType: parentType,
             name: page.name,
-            editionId: editionId,
-            editionCode: editionCode,
-            editionName: editionName,
-            groupId: groupId,
-            groupCode: groupCode,
+
             groupName: groupName,
+
+            editionId,
+            editionCode,
+            editionName,
+            groupId,
+            groupCode,
+            magazineId,
+            MagazineName,
             pageNumber: page.pageNo,
             category: 'unknown',
             isJacket: false,
@@ -220,11 +229,7 @@ export class PageService {
             folderPath: page.folderPath,
           };
 
-          const pageId = await this.createPage(
-            publishedEditionId,
-            pageDto,
-            userId,
-          );
+          const pageId = await this.createPage(pageDto);
           return pageId;
         }),
       );
@@ -242,8 +247,55 @@ export class PageService {
     }
   }
 
-  async createPage(publishedEditionId, page: createPageDto, userId: string) {
+  async createMultipleMagazinePages(
+    publishedMagazineId: string,
+    pages: [
+      { name: string; folderPath: string; pdfFile: string; pageNo: string },
+    ],
+    parentType: string,
+    MagazineId: string,
+    MagazineName: string,
+    dateObj: Date,
+  ) {
+    try {
+      // console.log("creating multiple pages", pages)
+      return Promise.all(
+        pages.map(async (page) => {
+          const pageDto = {
+            parentType: parentType,
+            name: page.name,
+            MagazineId,
+            publishedMagazineId,
+            MagazineName,
+            pageNumber: page.pageNo,
+            category: 'unknown',
+            isJacket: false,
+            publishedDate: dateObj,
+            pdfFile: page.pdfFile,
+            imageFile: null,
+            folderPath: page.folderPath,
+          };
+
+          const pageId = await this.createPage(pageDto);
+          return pageId;
+        }),
+      );
+    } catch (error) {
+      if (
+        error instanceof ConflictException ||
+        error instanceof BadRequestException ||
+        error instanceof NotFoundException
+      ) {
+        throw error;
+      }
+      throw new InternalServerErrorException(
+        `Error while creating page: ${error.message}`,
+      );
+    }
+  }
+  async createPage(page: createPageDto) {
     const {
+      publishedEditionId,
       name,
       folderPath,
       pdfFile,
@@ -258,15 +310,28 @@ export class PageService {
       editionId,
       editionCode,
       editionName,
+      magazineId,
+      publishedMagazineId,
+      magazineName,
     } = page;
     try {
       // fetch user
       const existUser = await this.UserService.getUserbyId(userId);
+
+      let pageCheck;
       //Check if the page already exists for the published edition, if yes just update the image and pdf path
-      const pageCheck = await this.PageModel.findOne({
-        pageNumber,
-        publishedEditionId,
-      });
+      if (publishedEditionId)
+        pageCheck = await this.PageModel.findOne({
+          pageNumber,
+          publishedEditionId,
+        });
+      else if (publishedMagazineId)
+        pageCheck = await this.PageModel.findOne({
+          pageNumber,
+          publishedMagazineId,
+        });
+
+      console.log('creating page ', pageCheck);
 
       if (pageCheck) {
         const updatePageDto = {
@@ -285,7 +350,7 @@ export class PageService {
         pageCheck.currentImage.pdf = page.pdfFile;
         pageCheck.name = page.name;
         pageCheck.folderPath = page.folderPath;
-        await this.processPage(pageCheck);
+        if (process.env.NODE_ENV != 'local') await this.processPage(pageCheck);
 
         return pageId;
       } else {
@@ -297,6 +362,7 @@ export class PageService {
         };
         const newPage = {
           publishedEditionId: publishedEditionId,
+          publishedMagazineId: publishedMagazineId,
           name,
           parentType,
           pageNumber,
@@ -312,6 +378,8 @@ export class PageService {
           editionName,
           groupId,
           groupCode,
+          magazineId,
+          magazineName,
         };
 
         const page = new this.PageModel(newPage);
@@ -331,7 +399,7 @@ export class PageService {
         );
 
         //Add page to the queue to process
-        await this.processPage(page);
+        if (process.env.NODE_ENV != 'local') await this.processPage(page);
         return page.id;
       }
     } catch (error) {
@@ -424,6 +492,7 @@ export class PageService {
 
   async updateMultiplePages(
     publishedEditionId,
+    publishedMagazineId,
     pages: [
       { name: string; folderPath: string; pdfFile: string; pageNo: string },
     ],
@@ -434,6 +503,8 @@ export class PageService {
     groupId: string,
     groupCode: string,
     groupName: string,
+    magazineName: string,
+    magazineId: string,
     publishedDate: Date,
     userId: string,
   ) {
@@ -452,6 +523,7 @@ export class PageService {
           `This page does not exist for published edition ${editionId}`,
         );
         const pageDto = {
+          publishedEditionId,
           parentType: parentType,
           name: page.name,
           editionId: editionId,
@@ -469,9 +541,9 @@ export class PageService {
           folderPath: page.folderPath,
         };
 
-        await this.createPage(publishedEditionId, pageDto, userId);
+        await this.createPage(pageDto);
       } else {
-        console.log(`This page exists for published edition ${editionId}`);
+        // console.log(`This page exists for published edition ${editionId}`);
         const updatePageDto = {
           pageId: pageCheck.id,
           name: page.name,
@@ -621,7 +693,7 @@ export class PageService {
         coordinates.height,
       )
         .then(async ({ stdout, clipName }) => {
-          console.log(stdout, clipName);
+          // console.log(stdout,clipName)
           const createdClip = new this.ClipModel({
             pageId,
             type,
