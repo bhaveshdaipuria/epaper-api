@@ -18,7 +18,7 @@ import { UserModule } from 'src/auth/user.module';
     AuditTrailModule,
     UserModule,
     MongooseModule.forFeature([
-      { name: 'EditionPublished', schema: PublishedEditionSchema },
+      { name: 'PublishedEdition', schema: PublishedEditionSchema },
       { name: 'ZipFile', schema: ZipFileSchema },
     ]),
   ],

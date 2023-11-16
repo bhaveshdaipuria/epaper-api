@@ -41,7 +41,7 @@ export class PublishedEditionService {
     private readonly EditionService: EditionService,
     private readonly PageService: PageService,
     private readonly UserService: UserService,
-    @InjectModel('EditionPublished')
+    @InjectModel('PublishedEdition')
     private PublishedEditionModel: Model<PublishedEdition>,
     @InjectModel('ZipFile') private ZipFileModel: Model<ZipFile>,
   ) {}
