@@ -31,6 +31,7 @@ import { ZipFile } from 'src/file-processing/zipFile.schema';
 import * as path from 'path';
 import * as fs from 'fs';
 const { pipeline } = require('stream');
+import { AuditTrailService } from 'src/audit-trail/audit-trail.service';
 
 @Injectable()
 export class PublishedMagazineService {
@@ -43,6 +44,7 @@ export class PublishedMagazineService {
     private readonly MagazineService: MagazineService,
     private readonly PageService: PageService,
     private readonly UserService: UserService,
+    private readonly AuditTrailService: AuditTrailService,
   ) {}
 
   async getPublishedMagazine(query: any): Promise<any> {
@@ -173,7 +175,7 @@ export class PublishedMagazineService {
           pageCheck = false;
         }
 
-        const newPublishedMagazine = new this.PublishedMagazineModel({
+        const newPublishedMagazine = {
           magazineId,
           magazineName: Magazine.name,
           name: `${Magazine.name}_${month}_${day}_${year}`,
@@ -182,8 +184,22 @@ export class PublishedMagazineService {
           publishedDate,
           slug: Magazine.slug,
           createdBy: { userId: user.sub, userName: user.name },
-        });
-        const publishedMagazine = await newPublishedMagazine.save();
+        };
+        const publishedMagazine = new this.PublishedMagazineModel(
+          newPublishedMagazine,
+        );
+        await publishedMagazine.save();
+
+        // Audit Trail
+        await this.AuditTrailService.checkAndUpdateField(
+          'Create',
+          'PublishedMagazine',
+          user.sub,
+          user.name,
+          publishedMagazine._id,
+          undefined,
+          newPublishedMagazine,
+        );
 
         const pageIds = await this.PageService.createMultiplePages(
           dateObj,
@@ -306,6 +322,18 @@ export class PublishedMagazineService {
         { new: true, upsert: true, setDefaultsOnInsert: true },
       );
       this.logger.log(`Published Edition with id : ${id} updated`);
+
+      //AUDIT TRAIL
+
+      await this.AuditTrailService.checkAndUpdateField(
+        'Update',
+        'PublishedMagazine',
+        user.sub,
+        user.name,
+        publishedMagazine._id,
+        publishedMagazine,
+        publishedMagazineFields,
+      );
       return {
         data: publishedMagazine,
         message: pageCheck
@@ -326,9 +354,18 @@ export class PublishedMagazineService {
       );
     }
   }
-  async deletePublishedMagazine(id: string) {
+  async deletePublishedMagazine(id: string, user: any) {
     try {
       const magazinePublished = await this.PublishedMagazineModel.findById(id);
+      // Audit Trail
+      await this.AuditTrailService.checkAndUpdateField(
+        'Delete',
+        'PublishedMagazine',
+        user.sub,
+        user.name,
+        magazinePublished._id,
+        magazinePublished,
+      );
       return await this.PublishedMagazineModel.findByIdAndRemove(id);
     } catch (error) {
       if (
