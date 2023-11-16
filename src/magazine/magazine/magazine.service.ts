@@ -42,7 +42,6 @@ export class MagazineService {
 
   constructor(
     @InjectModel('Magazine') private MagazineModel: Model<Magazine>,
-    @InjectModel('MagazinePublished')
     private readonly AuditTrailService: AuditTrailService,
     private readonly PageService: PageService,
     private readonly UserService: UserService,

@@ -382,7 +382,7 @@ export class PublishedEditionService {
           Edition.code.toString(),
           Edition.groupCode.toString(),
           dateObj,
-          null
+          null,
         );
 
         if (pdfFilePaths.length != noOfPages) {
@@ -416,6 +416,7 @@ export class PublishedEditionService {
         const pageIds = await this.PageService.createMultiplePages(
           dateObj,
           'Edition',
+          userId,
           pdfFilePaths,
           publishedEdition.id,
           Edition.id,
@@ -423,12 +424,7 @@ export class PublishedEditionService {
           Edition.name.toString(),
           Edition.groupId.toString(),
           Edition.groupCode.toString(),
-<<<<<<< HEAD
           Edition.groupName.toString(),
-          dateObj,
-          userId,
-=======
->>>>>>> 6f8a00df4e804d5aadf65d6253a1a4a5b49fd71b
         );
 
         // Audit Trail
@@ -531,10 +527,8 @@ export class PublishedEditionService {
           Edition.code.toString(),
           Edition.groupCode.toString(),
           dateObj,
-          null
+          null,
         );
-
-  
 
         if (pdfFilePaths.length != noOfPages) {
           pageCheck = false;
@@ -543,6 +537,7 @@ export class PublishedEditionService {
         pageIds = await this.PageService.createMultiplePages(
           dateObj,
           'Edition',
+          userId,
           pdfFilePaths,
           id,
           Edition.id,
@@ -550,12 +545,7 @@ export class PublishedEditionService {
           Edition.name.toString(),
           Edition.groupId.toString(),
           Edition.groupCode.toString(),
-<<<<<<< HEAD
           Edition.groupName.toString(),
-          dateObj,
-          userId,
-=======
->>>>>>> 6f8a00df4e804d5aadf65d6253a1a4a5b49fd71b
         );
       }
 
@@ -703,5 +693,4 @@ export class PublishedEditionService {
       }
     });
   }
-
 }
