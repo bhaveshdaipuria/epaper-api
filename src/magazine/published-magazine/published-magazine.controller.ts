@@ -33,6 +33,19 @@ export class PublishedMagazineController {
     return this.PublishedMagazineService.getPublishedMagazine(query);
   }
 
+  @Public()
+  @Get('/slug/:slug/date/:date')
+  getPublishedMagazineWithPagesByDate(
+    @Param() params: { slug: string; date: string },
+  ) {
+    const { slug, date } = params;
+
+    return this.PublishedMagazineService.getPublishedMagazineWithPagesByDate(
+      slug,
+      date,
+    );
+  }
+
   @Roles()
   @HttpCode(HttpStatus.OK)
   @Post('uploadChunks')

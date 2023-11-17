@@ -32,6 +32,7 @@ import * as path from 'path';
 import * as fs from 'fs';
 const { pipeline } = require('stream');
 import { AuditTrailService } from 'src/audit-trail/audit-trail.service';
+import { endOfDay, startOfDay } from 'date-fns';
 
 @Injectable()
 export class PublishedMagazineService {
@@ -89,6 +90,58 @@ export class PublishedMagazineService {
       }
       throw new InternalServerErrorException(
         `Error while fetching published magazine with id ${id} : ${error.message}`,
+      );
+    }
+  }
+
+  async getPublishedMagazineWithPagesByDate(
+    slug: string,
+    date: string,
+  ): Promise<any> {
+    try {
+      const data = await this.PublishedMagazineModel.aggregate([
+        {
+          $match: {
+            slug: slug,
+            publishedDate: {
+              $gte: startOfDay(new Date(date)),
+              $lte: endOfDay(new Date(date)),
+            },
+          },
+        },
+        {
+          $lookup: {
+            from: 'pages',
+            localField: '_id',
+            foreignField: 'publishedMagazineId',
+            as: 'pages',
+          },
+        },
+        {
+          $project: {
+            _id: 1,
+            magazineId: 1,
+            magazineName: 1,
+            name: 1,
+            publishedDate: 1,
+            slug: 1,
+            'pages._id': 1,
+            'pages.name': 1,
+            'pages.pageNumber': 1,
+            'pages.currentImage': 1,
+            'pages.folderPath': 1,
+          },
+        },
+      ]);
+
+      let resData = null;
+      if (data.length > 0) {
+        resData = data[0];
+      }
+      return { data: resData };
+    } catch (error) {
+      throw new InternalServerErrorException(
+        `Error while fetching published editions : ${error.message}`,
       );
     }
   }
