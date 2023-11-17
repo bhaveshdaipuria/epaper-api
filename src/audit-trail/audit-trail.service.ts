@@ -78,8 +78,7 @@ export class AuditTrailService {
       ]).count('count');
 
       const features = new APIFeatures(tempQuery, query)
-        .filter()
-        .search()
+        .filter('aggregate')
         .sort()
         .paginate();
 
