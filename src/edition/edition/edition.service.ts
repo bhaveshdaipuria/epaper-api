@@ -204,8 +204,16 @@ export class EditionService {
     editionDto: createEditionDto,
     userId: string,
   ): Promise<Edition> {
-    const { groupId, name, parentId, noOfPages, code, slug, publishingTime } =
-      editionDto;
+    const {
+      groupId,
+      name,
+      parentId,
+      noOfPages,
+      code,
+      slug,
+      rank,
+      publishingTime,
+    } = editionDto;
     try {
       // fetch user
       const existUser = await this.UserService.getUserbyId(userId);
@@ -229,6 +237,7 @@ export class EditionService {
         noOfPages,
         code,
         slug,
+        rank,
         publishingTime,
         createdBy: {
           userId,
@@ -275,7 +284,7 @@ export class EditionService {
     editionDto: updateEditionDto,
     userId: string,
   ) {
-    const { groupId, name, parentId, noOfPages, slug, publishingTime } =
+    const { groupId, name, parentId, noOfPages, slug, rank, publishingTime } =
       editionDto;
 
     try {
@@ -347,6 +356,7 @@ export class EditionService {
 
         noOfPages: noOfPages || existingEdition.noOfPages,
         slug: slug || existingEdition.slug,
+        rank: rank || existingEdition.rank,
         publishingTime: publishingTime || existingEdition.publishingTime,
         updatedBy: { userId, userName: existUser.name },
       };

@@ -46,10 +46,6 @@ export class EditionGroupService {
         .paginate();
 
       const doc = await features.query;
-
-      // Sort in descending
-      doc.sort((prev, next) => next.rank - prev.rank);
-
       return { results: doc.length, total, data: doc };
     } catch (error) {
       this.logger.log(`Error while fetching EditionGroups : ${error}`);
@@ -115,20 +111,11 @@ export class EditionGroupService {
     }
   }
 
-  async getMaxRankEditionGroup(): Promise<any> {
-    const data = await this.EditionGroupModel.find();
-
-    return data.reduce(
-      (max, current) => (current.rank > max.rank ? current : max),
-      data[0],
-    );
-  }
-
   async createEditionGroup(
     CreateEditionGroupDto: CreateEditionGroupDto,
     userId: string,
   ): Promise<EditionGroupDocument> {
-    const { name, code, slug } = CreateEditionGroupDto;
+    const { name, code, slug, rank } = CreateEditionGroupDto;
     try {
       // Fetch user
       const existUser = await this.UserService.getUserbyId(userId);
@@ -146,14 +133,13 @@ export class EditionGroupService {
           'Edition Group with the same code already exists',
         );
       }
-      const maxRankEditionGroup = await this.getMaxRankEditionGroup();
 
       //create a new edition group
       const newGroup = {
         name,
         code: code,
         slug,
-        rank: maxRankEditionGroup.rank ? maxRankEditionGroup.rank + 1 : 100,
+        rank,
         createdBy: {
           userId,
           userName: existUser.name,
@@ -203,7 +189,7 @@ export class EditionGroupService {
       // Fetch user
       const existUser = await this.UserService.getUserbyId(userId);
 
-      const { name, slug, code, editions } = updateEditionGroupDto;
+      const { name, slug, code, rank, editions } = updateEditionGroupDto;
       //fetch group to update and throw error if not found
       let editionGroup = await this.getEditionGroupById(id);
       if (!editionGroup) {
@@ -212,13 +198,11 @@ export class EditionGroupService {
         );
       }
 
-      const maxRankEditionGroup = await this.getMaxRankEditionGroup();
-
       const editionGroupFields = {
         name: name ? name : editionGroup.name,
         slug: slug ? slug : editionGroup.slug,
         code: code ? code : editionGroup.code,
-        rank: maxRankEditionGroup.rank + 1,
+        rank: rank || editionGroup.rank,
         updatedBy: { userId, userName: existUser.name },
       };
 
