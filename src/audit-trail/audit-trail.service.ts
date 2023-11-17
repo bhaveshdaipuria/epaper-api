@@ -27,53 +27,68 @@ export class AuditTrailService {
 
   async getAuditTrailEntriesById(query: any, id: string) {
     try {
-      const tempQuery = this.AuditTrailModel.find({
-        objectId: id,
-      });
-      const total = await this.AuditTrailModel.find({
-        objectId: id,
-      }).count();
+      const tempQuery = this.AuditTrailModel.aggregate([
+        {
+          $match: {
+            objectId: id,
+          },
+        },
+        {
+          $unwind: {
+            path: '$changes',
+          },
+        },
+        {
+          $project: {
+            _id: '$changes._id',
+            action: 1,
+            collectionName: 1,
+            fieldName: '$changes.fieldName',
+            oldValue: '$changes.oldValue',
+            newValue: '$changes.newValue',
+            updatedBy: '$updatedBy.userName',
+            updatedAt: 1,
+          },
+        },
+      ]);
+
+      const total = await this.AuditTrailModel.aggregate([
+        {
+          $match: {
+            objectId: id,
+          },
+        },
+        {
+          $unwind: {
+            path: '$changes',
+          },
+        },
+        {
+          $project: {
+            _id: '$changes._id',
+            action: 1,
+            collectionName: 1,
+            fieldName: '$changes.fieldName',
+            oldValue: '$changes.oldValue',
+            newValue: '$changes.newValue',
+            updatedBy: '$updatedBy.userName',
+            updatedAt: 1,
+          },
+        },
+      ]).count('count');
 
       const features = new APIFeatures(tempQuery, query)
-        .search()
+        .filter('aggregate')
         .sort()
         .paginate();
 
       const doc = await features.query;
 
-      const updatedData: any = [];
-      const ignoredKeys = [
-        '_id',
-        '__v',
-        'createdBy',
-        'createdAt',
-        'updatedAt',
-        'updatedBy',
-        'parentId',
-      ];
-      doc.forEach((element: any) => {
-        if (element.changes.length !== 0) {
-          element.changes.map((change: any) => {
-            if (!ignoredKeys.includes(change.fieldName)) {
-              updatedData.push({
-                _id: change._id,
-                action: element.action,
-                collectionName: element.collectionName,
-                fieldName: change.fieldName,
-                oldValue:
-                  change.oldValue !== null
-                    ? change.oldValue.replace(/["']/g, '')
-                    : null,
-                newValue: change.newValue.replace(/["']/g, ''),
-                updatedBy: element.updatedBy.userName,
-                updatedAt: element.updatedAt,
-              });
-            }
-          });
-        }
-      });
-
-      return { results: doc.length, total, data: updatedData };
+      return {
+        results: doc.length,
+        total: total[0].count,
+        data: doc,
+      };
     } catch (error) {
       throw new Error(
         `Failed to retrieve AuditTrail documents: ${error.message}`,

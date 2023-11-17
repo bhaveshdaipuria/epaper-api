@@ -462,6 +462,8 @@ export class PublishedEditionService {
   async updatePublishedEdition(id: string, editionDto: any, userId: string) {
     try {
       // fetch user
+      console.log({ id, editionDto, userId });
+
       const existUser = await this.UserService.getUserbyId(userId);
 
       let {

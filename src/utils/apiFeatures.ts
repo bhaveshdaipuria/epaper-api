@@ -6,7 +6,7 @@ export class APIFeatures {
     this.queryString = queryString;
   }
 
-  filter() {
+  filter(type?: 'aggregate' | 'find') {
     const queryObj = { ...this.queryString };
     const excludedFields = [
       'page',
@@ -26,7 +26,11 @@ export class APIFeatures {
     let queryStr = JSON.stringify(queryObj);
     queryStr = queryStr.replace(/\b(gte|gt|lte|lt)\b/g, (match) => `$${match}`);
 
-    this.query = this.query.find(JSON.parse(queryStr));
+    if (type && type === 'aggregate') {
+      this.query = this.query.match(JSON.parse(queryStr));
+    } else {
+      this.query = this.query.find(JSON.parse(queryStr));
+    }
 
     return this;
   }
