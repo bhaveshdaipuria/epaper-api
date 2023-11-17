@@ -1,34 +1,33 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument,Schema as mongooseSchema  } from 'mongoose';
+import { HydratedDocument, Schema as mongooseSchema } from 'mongoose';
 import { Edition } from '../../edition/edition/edition.schema';
 import { Page } from '../../page/page.schema';
 import { Magazine } from '../magazine/magazine.schema';
 
 export type PublishedMagazineDocument = HydratedDocument<PublishedMagazine>;
 
-@Schema({timestamps: true})
+@Schema({ timestamps: true })
 export class PublishedMagazine {
-
   @Prop({ type: mongooseSchema.Types.ObjectId, ref: 'Edition' })
-  magazineId : Magazine;
+  magazineId: Magazine;
 
-  @Prop({type:String, required:true})
-  magazineName : String;
+  @Prop({ type: String, required: true })
+  magazineName: String;
 
   @Prop()
   name: String;
 
   @Prop()
-  noOfPages : Number;
+  noOfPages: Number;
 
   @Prop()
-  processedPages : Number;
+  processedPages: Number;
 
   @Prop()
-  publishedDate : Date;
+  publishedDate: Date;
 
   @Prop()
-  slug : String;
+  slug: String;
 
   @Prop({
     type: {
@@ -41,7 +40,7 @@ export class PublishedMagazine {
     userId: String;
     userName: String;
   };
-
 }
 
-export const PublishedMagazineSchema = SchemaFactory.createForClass(PublishedMagazine);
+export const PublishedMagazineSchema =
+  SchemaFactory.createForClass(PublishedMagazine);

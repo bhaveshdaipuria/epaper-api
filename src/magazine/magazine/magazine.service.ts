@@ -97,7 +97,8 @@ export class MagazineService {
       // fetch user
       const existUser = await this.UserService.getUserbyId(userId);
 
-      const { name, publicationDays, noOfPages, slug } = createMagazineDto;
+      const { name, publicationDays, noOfPages, slug, rank } =
+        createMagazineDto;
 
       //create a new magazine
       const newMagazine = {
@@ -105,6 +106,7 @@ export class MagazineService {
         name,
         noOfPages,
         slug,
+        rank,
         createdBy: { userId, userName: existUser.name },
         updatedBy: null,
       };
@@ -145,7 +147,7 @@ export class MagazineService {
     magazineDto: updateMagazineDto,
     userId: string,
   ) {
-    const { name, noOfPages, publicationDays, slug } = magazineDto;
+    const { name, noOfPages, publicationDays, slug, rank } = magazineDto;
     try {
       // fetch user
       const existUser = await this.UserService.getUserbyId(userId);
@@ -159,6 +161,7 @@ export class MagazineService {
           ? publicationDays
           : magazine.publicationDays,
         slug: slug ? slug : magazine.slug,
+        rank: rank || magazine.rank,
         updatedBy: { userId, userName: existUser.name },
       };
 

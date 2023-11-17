@@ -48,6 +48,9 @@ export class Edition {
   @Prop({ required: true })
   slug: String;
 
+  @Prop()
+  rank: Number;
+
   @Prop({
     type: {
       userId: mongooseSchema.Types.ObjectId,

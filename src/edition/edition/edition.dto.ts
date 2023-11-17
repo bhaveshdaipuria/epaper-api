@@ -33,6 +33,10 @@ export class createEditionDto {
   @IsString()
   slug: string;
 
+  @IsNotEmpty()
+  @IsNumber()
+  rank: Number;
+
   @IsOptional()
   @IsString()
   publishingTime: string;
@@ -84,6 +88,10 @@ export class updateEditionDto {
   @IsOptional()
   @IsString()
   slug: string;
+
+  @IsOptional()
+  @IsNumber()
+  rank: Number;
 
   @IsOptional()
   @IsString()

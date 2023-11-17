@@ -32,6 +32,9 @@ export class Magazine {
   @Prop({ type: String, required: true })
   slug: String;
 
+  @Prop({ type: Number })
+  rank: Number;
+
   @Prop({
     type: {
       userId: mongooseSchema.Types.ObjectId,

@@ -9,7 +9,7 @@ export class PublishedEdition {
     type: mongooseSchema.Types.ObjectId,
     ref: 'Edition',
   })
-  editionId: mongooseSchema.Types.ObjectId;;
+  editionId: mongooseSchema.Types.ObjectId;
 
   @Prop({ type: String })
   editionCode: String;
