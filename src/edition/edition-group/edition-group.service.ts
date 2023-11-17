@@ -136,7 +136,7 @@ export class EditionGroupService {
       }
 
       //create a new edition group
-      const newGroup = new this.EditionGroupModel({
+      const newGroup = {
         name,
         code: code,
         slug,
@@ -144,8 +144,12 @@ export class EditionGroupService {
           userId,
           userName: existUser.name,
         },
-      });
-      const editionGroup = await newGroup.save();
+        updatedBy: null,
+      };
+
+      const editionGroup = new this.EditionGroupModel(newGroup);
+
+      await editionGroup.save();
 
       this.logger.log(
         `Edition Group successfully created with Id : ${editionGroup.id}`,
@@ -156,8 +160,10 @@ export class EditionGroupService {
         'Create',
         'EditionGroup',
         userId,
+        existUser.name,
+        editionGroup._id,
         undefined,
-        CreateEditionGroupDto,
+        newGroup,
       );
 
       return editionGroup;
@@ -181,6 +187,9 @@ export class EditionGroupService {
     userId: string,
   ) {
     try {
+      // Fetch user
+      const existUser = await this.UserService.getUserbyId(userId);
+
       const { name, slug, code, editions } = updateEditionGroupDto;
       //fetch group to update and throw error if not found
       let editionGroup = await this.getEditionGroupById(id);
@@ -194,6 +203,7 @@ export class EditionGroupService {
         name: name ? name : editionGroup.name,
         slug: slug ? slug : editionGroup.slug,
         code: code ? code : editionGroup.code,
+        updatedBy: { userId, userName: existUser.name },
       };
 
       const updatedEditionGroup = await this.EditionGroupModel.findOneAndUpdate(
@@ -207,6 +217,8 @@ export class EditionGroupService {
         'Update',
         'EditionGroup',
         userId,
+        existUser.name,
+        editionGroup._id,
         editionGroup,
         editionGroupFields,
       );
@@ -229,12 +241,16 @@ export class EditionGroupService {
   async deleteEditionGroup(id: string, userId: string) {
     try {
       const editionGroup = await this.getEditionGroupById(id);
+      // Fetch user
+      const existUser = await this.UserService.getUserbyId(userId);
 
       // Audit Trail
       await this.AuditTrailService.checkAndUpdateField(
         'Delete',
         'EditionGroup',
         userId,
+        existUser.name,
+        editionGroup._id,
         editionGroup,
       );
 

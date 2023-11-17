@@ -315,11 +315,12 @@ export class PublishedEditionService {
 
       const editionPublished = await this.PublishedEditionModel.findOne({
         editionId: editionId,
+
         publishedDate: {
           $gte: startOfDay,
           $lt: endOfDay,
         },
-      });
+      }).exec();
 
       if (editionPublished !== null) {
         console.log(
@@ -368,9 +369,9 @@ export class PublishedEditionService {
           createdBy: { userId, userName: existUser.name },
           status: 'pending',
           editionId: editionId,
-          editionGroupId: Edition.groupId.toString(),
           editionCode: Edition.code.toString(),
           editionName: Edition.name.toString(),
+          editionGroupId: Edition.groupId.toString(),
           groupCode: Edition.groupCode.toString(),
           groupName: Edition.groupName.toString(),
         });
@@ -381,7 +382,7 @@ export class PublishedEditionService {
           Edition.code.toString(),
           Edition.groupCode.toString(),
           dateObj,
-          null
+          null,
         );
 
         if (pdfFilePaths.length != noOfPages) {
@@ -389,10 +390,13 @@ export class PublishedEditionService {
           pageCheck = false;
         }
 
-        const newPublishedEdition = new this.PublishedEditionModel({
-          editionId,
-          groupId: Edition.groupId,
+        const newPublishedEdition = {
+          editionId: editionId,
           editionName: Edition.name,
+          editionCode: Edition.code,
+          groupId: Edition.groupId,
+          groupName: Edition.groupName,
+          groupCode: Edition.groupCode,
           name: `${Edition.name}_${month}_${day}_${year}`,
           noOfPages,
           processedPages: pdfFilePaths.length,
@@ -400,12 +404,19 @@ export class PublishedEditionService {
           publishingTime,
           slug: Edition.slug,
           createdBy: { userId, userName: existUser.name },
-        });
-        const publishedEdition = await newPublishedEdition.save();
+          updatedBy: null,
+        };
+
+        const publishedEdition = new this.PublishedEditionModel(
+          newPublishedEdition,
+        );
+
+        await publishedEdition.save();
 
         const pageIds = await this.PageService.createMultiplePages(
           dateObj,
           'Edition',
+          userId,
           pdfFilePaths,
           publishedEdition.id,
           Edition.id,
@@ -413,16 +424,19 @@ export class PublishedEditionService {
           Edition.name.toString(),
           Edition.groupId.toString(),
           Edition.groupCode.toString(),
+          Edition.groupName.toString(),
         );
 
         // Audit Trail
-        // await this.AuditTrailService.checkAndUpdateField(
-        //   'Create',
-        //   'PublishedEdition',
-        //   userId,
-        //   undefined,
-        //   newpublishedEditionDto,
-        // );
+        await this.AuditTrailService.checkAndUpdateField(
+          'Create',
+          'PublishedEdition',
+          userId,
+          existUser.name,
+          publishedEdition._id,
+          undefined,
+          newPublishedEdition,
+        );
 
         return {
           data: publishedEdition,
@@ -462,6 +476,7 @@ export class PublishedEditionService {
       let pageCheck = true;
 
       let publishedEdition = await this.getPublishedEditionById(id);
+      // let existPublishedEdition = publishedEdition;
       //validate edition Id
       const Edition = await this.EditionService.getEditionById(
         publishedEdition.editionId.toString(),
@@ -512,10 +527,8 @@ export class PublishedEditionService {
           Edition.code.toString(),
           Edition.groupCode.toString(),
           dateObj,
-          null
+          null,
         );
-
-  
 
         if (pdfFilePaths.length != noOfPages) {
           pageCheck = false;
@@ -524,6 +537,7 @@ export class PublishedEditionService {
         pageIds = await this.PageService.createMultiplePages(
           dateObj,
           'Edition',
+          userId,
           pdfFilePaths,
           id,
           Edition.id,
@@ -531,6 +545,7 @@ export class PublishedEditionService {
           Edition.name.toString(),
           Edition.groupId.toString(),
           Edition.groupCode.toString(),
+          Edition.groupName.toString(),
         );
       }
 
@@ -545,26 +560,31 @@ export class PublishedEditionService {
           ? publishingTime
           : publishedEdition.publishingTime,
         slug: slug ? slug : publishedEdition.slug,
+        updatedBy: { userId, userName: existUser.name },
       };
 
-      publishedEdition = await this.PublishedEditionModel.findOneAndUpdate(
-        { _id: id },
-        { $set: publishedEditionFields },
-        { new: true, upsert: true, setDefaultsOnInsert: true },
-      );
+      const updatedPublishedEdition =
+        await this.PublishedEditionModel.findOneAndUpdate(
+          { _id: id },
+          { $set: publishedEditionFields },
+          { new: true, upsert: true, setDefaultsOnInsert: true },
+        );
 
       // Audit Trail
-      // await this.AuditTrailService.checkAndUpdateField(
-      //   'Update',
-      //   'PublishedEdition',
-      //   userId,
-      //   publishedEdition,
-      //   publishedEditionFields,
-      // );
+
+      await this.AuditTrailService.checkAndUpdateField(
+        'Update',
+        'PublishedEdition',
+        userId,
+        existUser.name,
+        updatedPublishedEdition._id,
+        publishedEdition,
+        publishedEditionFields,
+      );
 
       this.logger.log(`Published Edition with id : ${id} updated`);
       return {
-        data: publishedEdition,
+        data: updatedPublishedEdition,
         message: pageCheck
           ? 'Edition published successfully'
           : 'warning : Inconistent page count!',
@@ -585,15 +605,22 @@ export class PublishedEditionService {
   async deletePublishedEdition(id: string, userId: string) {
     try {
       const existPublishedEdition = await this.getPublishedEditionById(id);
+
+      // fetch user
+      const existUser = await this.UserService.getUserbyId(userId);
+
       this.PageService.deletePages(id).then(async (res) => {
-        await this.PublishedEditionModel.findByIdAndRemove(id);
+        const deletePublishedEdition =
+          await this.PublishedEditionModel.findByIdAndRemove(id);
         // Audit Trail
-        // await this.AuditTrailService.checkAndUpdateField(
-        //   'Delete',
-        //   'PublishedEdition',
-        //   userId,
-        //   existPublishedEdition,
-        // );
+        await this.AuditTrailService.checkAndUpdateField(
+          'Delete',
+          'PublishedEdition',
+          userId,
+          existUser.name,
+          deletePublishedEdition._id,
+          existPublishedEdition,
+        );
       });
 
       return 'Published edition deleted successfully';
@@ -666,5 +693,4 @@ export class PublishedEditionService {
       }
     });
   }
-
 }

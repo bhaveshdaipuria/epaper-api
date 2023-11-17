@@ -10,7 +10,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Page, PageDocument } from 'src/page/page.schema';
 import { createClipDto, createPageDto, cropClipDto } from './page.dto';
-import * as  util from 'util'
+import * as util from 'util';
 import { APIFeatures } from 'src/utils/apiFeatures';
 import {
   ensureDirectoryPath,
@@ -23,8 +23,9 @@ import { Queue } from 'bull';
 // import { exec } from 'child_process';
 import { Clip, ClipType } from 'src/page/clip.schema';
 import { endOfDay, startOfDay } from 'date-fns';
+import { AuditTrailService } from 'src/audit-trail/audit-trail.service';
+import { UserService } from 'src/auth/user.service';
 const exec = util.promisify(require('child_process').exec);
-
 
 @Injectable()
 export class PageService {
@@ -34,6 +35,8 @@ export class PageService {
     @InjectModel('Page') private PageModel: Model<Page>,
     @InjectModel('Clip') private ClipModel: Model<Clip>,
     @InjectQueue('pdf-to-image') private queue: Queue,
+    private readonly AuditTrailService: AuditTrailService,
+    private readonly UserService: UserService,
   ) {}
 
   async getPages(query: any): Promise<any> {
@@ -184,6 +187,7 @@ export class PageService {
   async createMultiplePages(
     publishedDate: Date,
     parentType: string,
+    userId: string,
     pages: [
       { name: string; folderPath: string; pdfFile: string; pageNo: string },
     ],
@@ -193,10 +197,10 @@ export class PageService {
     editionName?: string,
     groupId?: string,
     groupCode?: string,
+    groupName?: string,
     publishedMagazineId?,
     magazineId?: string,
-    MagazineName?:string,
-    
+    MagazineName?: string,
   ) {
     try {
       return Promise.all(
@@ -206,6 +210,9 @@ export class PageService {
             publishedMagazineId,
             parentType: parentType,
             name: page.name,
+
+            groupName: groupName,
+
             editionId,
             editionCode,
             editionName,
@@ -222,7 +229,7 @@ export class PageService {
             folderPath: page.folderPath,
           };
 
-          const pageId = await this.createPage(pageDto);
+          const pageId = await this.createPage(pageDto, userId);
           return pageId;
         }),
       );
@@ -241,15 +248,16 @@ export class PageService {
   }
 
   async createMultipleMagazinePages(
-    publishedMagazineId :string,
+    publishedMagazineId: string,
     pages: [
       { name: string; folderPath: string; pdfFile: string; pageNo: string },
     ],
-    parentType:string,
-    MagazineId:string,
-    MagazineName:string,
-    dateObj:Date,
-  ){
+    parentType: string,
+    MagazineId: string,
+    MagazineName: string,
+    dateObj: Date,
+    userId: string,
+  ) {
     try {
       // console.log("creating multiple pages", pages)
       return Promise.all(
@@ -263,13 +271,13 @@ export class PageService {
             pageNumber: page.pageNo,
             category: 'unknown',
             isJacket: false,
-            publishedDate:dateObj,
+            publishedDate: dateObj,
             pdfFile: page.pdfFile,
             imageFile: null,
             folderPath: page.folderPath,
           };
 
-          const pageId = await this.createPage(pageDto);
+          const pageId = await this.createPage(pageDto, userId);
           return pageId;
         }),
       );
@@ -285,9 +293,8 @@ export class PageService {
         `Error while creating page: ${error.message}`,
       );
     }
-
   }
-  async createPage(page: createPageDto) {
+  async createPage(page: createPageDto, userId: string) {
     const {
       publishedEditionId,
       name,
@@ -300,56 +307,61 @@ export class PageService {
       publishedDate,
       groupId,
       groupCode,
+      groupName,
       editionId,
       editionCode,
       editionName,
       magazineId,
       publishedMagazineId,
-      magazineName
+      magazineName,
     } = page;
     try {
+      // fetch user
+      const existUser = await this.UserService.getUserbyId(userId);
 
       let pageCheck;
       //Check if the page already exists for the published edition, if yes just update the image and pdf path
-      if(publishedEditionId)
+      if (publishedEditionId)
         pageCheck = await this.PageModel.findOne({
           pageNumber,
           publishedEditionId,
         });
-      else if(publishedMagazineId) 
+      else if (publishedMagazineId)
         pageCheck = await this.PageModel.findOne({
           pageNumber,
           publishedMagazineId,
         });
 
+      console.log('creating page ', pageCheck);
 
-      console.log("creating page ", pageCheck)
-
-      if(pageCheck){
+      if (pageCheck) {
         const updatePageDto = {
           pageId: pageCheck.id,
           name: page.name,
           pdfFile: page.pdfFile,
           publishedDate,
         };
-        const pageId = await this.updatePage(pageCheck, updatePageDto);
+        const pageId = await this.updatePage(
+          pageCheck,
+          updatePageDto,
+          userId,
+          existUser.name,
+        );
 
         pageCheck.currentImage.pdf = page.pdfFile;
         pageCheck.name = page.name;
         pageCheck.folderPath = page.folderPath;
-        if(process.env.NODE_ENV != 'local') 
-        await this.processPage(pageCheck);
+        if (process.env.NODE_ENV != 'local') await this.processPage(pageCheck);
 
-        return pageId
-      }
-      else{
+        return pageId;
+      } else {
         const date = new Date(publishedDate);
         const currentImage = {
           image: null,
           thumbnail: null,
           pdf: pdfFile,
         };
-        const newPage = new this.PageModel({
+        const newPage = {
           publishedEditionId: publishedEditionId,
           publishedMagazineId: publishedMagazineId,
           name,
@@ -369,16 +381,28 @@ export class PageService {
           groupCode,
           magazineId,
           magazineName,
-        });
+        };
 
-        const page = await newPage.save();
+        const page = new this.PageModel(newPage);
+        await page.save();
+
         this.logger.log(`Page with id ${page.id} created`);
+
+        // Audit Trail
+        await this.AuditTrailService.checkAndUpdateField(
+          'Create',
+          'Page',
+          userId,
+          existUser.name,
+          page._id,
+          undefined,
+          newPage,
+        );
+
         //Add page to the queue to process
-        if(process.env.NODE_ENV != 'local') 
-        await this.processPage(page);
+        if (process.env.NODE_ENV != 'local') await this.processPage(page);
         return page.id;
       }
-
     } catch (error) {
       if (
         error instanceof ConflictException ||
@@ -393,10 +417,20 @@ export class PageService {
     }
   }
 
-  async updatePage(page, { pageId, name, pdfFile, publishedDate }) {
+  async updatePage(
+    page,
+    { pageId, name, pdfFile, publishedDate },
+    userId,
+    userName,
+  ) {
     try {
       //In file processing utils
       archivePage(page.folderPath, page.name);
+
+      const existPage = await this.PageModel.findById(pageId, {
+        'currentImage._id': 0,
+      });
+
       const newPage = await this.PageModel.findOneAndUpdate(
         { _id: pageId },
         {
@@ -411,8 +445,21 @@ export class PageService {
           },
           $push: { history: page.currentImage },
         },
-        { new: true },
+        { projection: { history: 0 }, new: true },
       );
+
+      //AUDIT TRAIL
+
+      await this.AuditTrailService.checkAndUpdateField(
+        'Update',
+        'Page',
+        userId,
+        userName,
+        existPage._id,
+        existPage,
+        newPage['_doc'],
+      );
+
       return newPage.id;
     } catch (error) {
       throw new InternalServerErrorException(
@@ -444,7 +491,7 @@ export class PageService {
     }
   }
 
-  updateMultiplePages(
+  async updateMultiplePages(
     publishedEditionId,
     publishedMagazineId,
     pages: [
@@ -456,10 +503,15 @@ export class PageService {
     editionName: string,
     groupId: string,
     groupCode: string,
-    magazineName : string,
-    magazineId : string,
+    groupName: string,
+    magazineName: string,
+    magazineId: string,
     publishedDate: Date,
+    userId: string,
   ) {
+    // fetch user
+    const existUser = await this.UserService.getUserbyId(userId);
+
     /**for every page check if it exists, if not create else update */
     pages.map(async (page) => {
       const pageCheck = await this.PageModel.findOne({
@@ -475,11 +527,12 @@ export class PageService {
           publishedEditionId,
           parentType: parentType,
           name: page.name,
-          editionId,
-          editionCode,
-          editionName,
-          groupId,
-          groupCode,
+          editionId: editionId,
+          editionCode: editionCode,
+          editionName: editionName,
+          groupId: groupId,
+          groupCode: groupCode,
+          groupName: groupName,
           pageNumber: page.pageNo,
           category: 'unknown',
           isJacket: false,
@@ -489,7 +542,7 @@ export class PageService {
           folderPath: page.folderPath,
         };
 
-        await this.createPage(pageDto);
+        await this.createPage(pageDto, userId);
       } else {
         // console.log(`This page exists for published edition ${editionId}`);
         const updatePageDto = {
@@ -498,7 +551,8 @@ export class PageService {
           pdfFile: page.pdfFile,
           publishedDate,
         };
-        await this.updatePage(pageCheck, updatePageDto);
+
+        await this.updatePage(pageCheck, updatePageDto, userId, existUser.name);
 
         pageCheck.currentImage.pdf = page.pdfFile;
         pageCheck.name = page.name;
@@ -569,8 +623,8 @@ export class PageService {
     const command = `convert ${inputImagePath} -crop ${width}x${height}+${x}+${y} ${
       outputClipPath + clipName
     }`;
-    const {stdout, stderr} = await exec(command);
-    return {stdout,clipName};
+    const { stdout, stderr } = await exec(command);
+    return { stdout, clipName };
   }
 
   async createClip(clipDto: createClipDto, userId, images?: string[]) {
@@ -628,9 +682,8 @@ export class PageService {
     }
   }
 
-  async cropClip(clipDto : cropClipDto){
-    const { pageId, folderPath, type, coordinates } =
-      clipDto;
+  async cropClip(clipDto: cropClipDto) {
+    const { pageId, folderPath, type, coordinates } = clipDto;
     try {
       const page = await this.getPageById(pageId);
       return this.cropImage(
@@ -640,19 +693,18 @@ export class PageService {
         coordinates.width,
         coordinates.height,
       )
-      .then(async({stdout,clipName})=>{
-        // console.log(stdout,clipName)
-        const createdClip = new this.ClipModel({
-          pageId,
-          type,
-          path : folderPath+clipName,
-          folderPath,
-          coordinates,
-        });
-        return await createdClip.save();
-      })
-      .catch((error)=>error)
-
+        .then(async ({ stdout, clipName }) => {
+          // console.log(stdout,clipName)
+          const createdClip = new this.ClipModel({
+            pageId,
+            type,
+            path: folderPath + clipName,
+            folderPath,
+            coordinates,
+          });
+          return await createdClip.save();
+        })
+        .catch((error) => error);
     } catch (error) {
       throw new InternalServerErrorException(
         `Error while creating new clip  : ${error}`,

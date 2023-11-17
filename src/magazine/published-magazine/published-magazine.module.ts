@@ -11,11 +11,12 @@ import { MagazineModule } from '../magazine/magazine.module';
 import { PublishedEditionModule } from 'src/edition/published-edition/published-edition.module';
 import { PublishedMagazineSchema } from './publishedMagazine.schema';
 import { ZipFileSchema } from 'src/file-processing/zipFile.schema';
+import { AuditTrailModule } from 'src/audit-trail/audit-trail.module';
 
 @Module({
   imports: [
     MongooseModule.forFeature([
-      { name: 'PublishedMagazine', schema: PublishedMagazineSchema},
+      { name: 'PublishedMagazine', schema: PublishedMagazineSchema },
       { name: 'Page', schema: PageSchema },
       { name: 'ZipFile', schema: ZipFileSchema },
     ]),
@@ -24,8 +25,9 @@ import { ZipFileSchema } from 'src/file-processing/zipFile.schema';
     PublishedEditionModule,
     PageModule,
     UserModule,
+    AuditTrailModule,
   ],
   controllers: [PublishedMagazineController],
-  providers: [PublishedMagazineService]
+  providers: [PublishedMagazineService],
 })
 export class PublishedMagazineModule {}

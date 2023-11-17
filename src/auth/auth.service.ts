@@ -19,7 +19,7 @@ import { JwtService } from '@nestjs/jwt/dist';
 import * as bcrypt from 'bcrypt';
 import { Role } from 'src/auth/role/role.schema';
 import { RoleService } from './role/role.service';
-import { UsertDto,loginDTO, registerDTO, roleDTO } from 'src/auth/user.dto';
+import { UsertDto, loginDTO, registerDTO, roleDTO } from 'src/auth/user.dto';
 
 const commonPassworList = require('fxa-common-password-list');
 
@@ -116,16 +116,19 @@ export class AuthService {
       //encrypt the password
       const hashedPassword: string = await bcrypt.hash(password, 10);
       //create the user
-      const user = await this.userService.createUser({
-        name,
-        email,
-        password: hashedPassword,
-        role: role.name,
-        permissions,
-        editionId: editionId ? editionId : null,
-        managerId: managerId ? managerId : null,
-        createdBy: userId,
-      });
+      const user = await this.userService.createUser(
+        {
+          name,
+          email,
+          password: hashedPassword,
+          role: role.name,
+          permissions,
+          editionId: editionId ? editionId : null,
+          managerId: managerId ? managerId : null,
+          createdBy: userId,
+        },
+        userId,
+      );
 
       //get the tokens and save them in db
       const tokens = await this.getTokens(

@@ -5,8 +5,17 @@ export type PublishedEditionDocument = HydratedDocument<PublishedEdition>;
 
 @Schema({ timestamps: true })
 export class PublishedEdition {
-  @Prop({ type: mongooseSchema.Types.ObjectId, ref: 'Edition' })
-  editionId: mongooseSchema.Types.ObjectId;
+  @Prop({
+    type: mongooseSchema.Types.ObjectId,
+    ref: 'Edition',
+  })
+  editionId: mongooseSchema.Types.ObjectId;;
+
+  @Prop({ type: String })
+  editionCode: String;
+
+  @Prop({ type: String })
+  groupCode: String;
 
   @Prop({ type: String })
   editionName: String;
@@ -17,10 +26,10 @@ export class PublishedEdition {
   @Prop({ type: String })
   groupName: String;
 
-  @Prop({type : mongooseSchema.Types.ObjectId, ref: 'Edition'})
-  parentId : mongooseSchema.Types.ObjectId;
+  @Prop({ type: mongooseSchema.Types.ObjectId, ref: 'Edition' })
+  parentId: mongooseSchema.Types.ObjectId;
 
-  @Prop({type: String})
+  @Prop({ type: String })
   parentName: String;
 
   @Prop({ type: String, required: true })
@@ -28,16 +37,15 @@ export class PublishedEdition {
 
   @Prop({ type: String, required: true })
   noOfPages: Number;
-  
-  @Prop({type : Number, required:true})
-  processedPages : Number;
+
+  @Prop({ type: Number, required: true })
+  processedPages: Number;
 
   @Prop({ type: Date, required: true })
   publishedDate: Date;
 
-  @Prop({type : String})
-  publishingTime : String;
-
+  @Prop({ type: String })
+  publishingTime: String;
 
   @Prop({ type: String, required: true })
   slug: String;
@@ -51,6 +59,18 @@ export class PublishedEdition {
   })
   createdBy: {
     userId: String;
+    userName: String;
+  };
+
+  @Prop({
+    type: {
+      userId: mongooseSchema.Types.ObjectId,
+      userName: String,
+    },
+    ref: 'User',
+  })
+  updatedBy: {
+    userId: mongooseSchema.Types.ObjectId;
     userName: String;
   };
 }
