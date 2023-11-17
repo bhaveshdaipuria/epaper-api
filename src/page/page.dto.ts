@@ -15,6 +15,8 @@ import { Type } from 'class-transformer';
 import { ClipType } from 'src/page/clip.schema';
 
 export class createPageDto {
+  publishedEditionId?: string;
+
   @IsNotEmpty()
   @IsString()
   name: string;
@@ -50,34 +52,32 @@ export class createPageDto {
   imageFile: string;
 
   @IsOptional()
-  @IsString()
-  editionId: string;
+  editionId?: string;
 
   @IsOptional()
-  @IsString()
-  editionName: string;
+  editionCode?: string;
+  @IsOptional()
+  editionName?: string;
 
   @IsOptional()
-  @IsString()
-  editionCode: string;
-
-  @IsOptional()
-  @IsString()
-  groupId: string;
-
-  @IsOptional()
-  @IsString()
-  groupName: string;
-
-  @IsOptional()
-  @IsString()
-  groupCode: string;
+  groupName?: string;
 
   @IsOptional()
   magazineId?: String;
 
   @IsOptional()
   magazineCode?: string;
+
+  @IsString()
+  groupId?: string;
+
+  @IsString()
+  groupCode?: string;
+
+  @IsString()
+  magazineName?: string;
+  @IsString()
+  publishedMagazineId?: string;
 }
 
 class Coordinates {
@@ -173,19 +173,19 @@ export class createClipDto {
   @Type(() => Image)
   image: Image;
 }
-export class cropClipDto{
+export class cropClipDto {
   @IsNotEmpty()
   @IsString()
   pageId: string;
 
   @IsNotEmpty()
   @IsString()
-  folderPath
+  folderPath;
 
   @IsNotEmpty()
   @IsEnum(ClipType)
   type: string;
-  
+
   @IsObject()
   @IsNotEmpty()
   @ValidateNested()

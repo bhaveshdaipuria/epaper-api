@@ -58,7 +58,7 @@ export class PublishedEdition {
     ref: 'User',
   })
   createdBy: {
-    userId: mongooseSchema.Types.ObjectId;
+    userId: String;
     userName: String;
   };
 

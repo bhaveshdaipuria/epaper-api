@@ -27,22 +27,25 @@ export class Page {
   editionId: mongooseSchema.Types.ObjectId;
 
   @Prop({ type: String })
-  editionName: String;
+  groupName: String;
 
   @Prop({ type: String })
   editionCode: String;
 
+  @Prop({ type: String })
+  editionName: String;
+
+  @Prop({ type: mongooseSchema.Types.ObjectId, ref: 'Magazine' })
+  magazineId: mongooseSchema.Types.ObjectId;
+
+  @Prop({ type: mongooseSchema.Types.ObjectId, ref: 'PublishedMagazine' })
+  publishedMagazineId: mongooseSchema.Types.ObjectId;
+
   @Prop({ type: mongooseSchema.Types.ObjectId, ref: 'EditionGroup' })
-  groupId: mongooseSchema.Types.ObjectId;
-
-  @Prop({ type: String })
-  groupName: String;
-
-  @Prop({ type: String })
-  groupCode: String;
+  groupId: String;
 
   @Prop()
-  magazineId: String;
+  groupCode: String;
 
   @Prop({
     type: {

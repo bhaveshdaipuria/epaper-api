@@ -8,16 +8,18 @@ import { RoleSchema } from 'src/auth/role/role.schema';
 import { RoleService } from './role/role.service';
 import { UserController } from './user.controller';
 import { UserService } from './user.service';
+import { AuditTrailModule } from 'src/audit-trail/audit-trail.module';
 @Module({
-  imports:[
+  imports: [
     MongooseModule.forFeature([
-      {name : 'Role', schema : RoleSchema},
-      {name : 'User', schema : UserSchema}
+      { name: 'Role', schema: RoleSchema },
+      { name: 'User', schema: UserSchema },
     ]),
-    JwtModule.register({})
-],
+    JwtModule.register({}),
+    AuditTrailModule,
+  ],
   controllers: [UserController],
   providers: [AuthService, UserService, RoleService, AtStrategy, RtStrategy],
-  exports :[UserService]
+  exports: [UserService],
 })
 export class UserModule {}

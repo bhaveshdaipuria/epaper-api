@@ -27,21 +27,68 @@ export class AuditTrailService {
 
   async getAuditTrailEntriesById(query: any, id: string) {
     try {
-      const tempQuery = this.AuditTrailModel.find({
-        objectId: id,
-      });
-      const total = await this.AuditTrailModel.find({
-        objectId: id,
-      }).count();
+      const tempQuery = this.AuditTrailModel.aggregate([
+        {
+          $match: {
+            objectId: id,
+          },
+        },
+        {
+          $unwind: {
+            path: '$changes',
+          },
+        },
+        {
+          $project: {
+            _id: '$changes._id',
+            action: 1,
+            collectionName: 1,
+            fieldName: '$changes.fieldName',
+            oldValue: '$changes.oldValue',
+            newValue: '$changes.newValue',
+            updatedBy: '$updatedBy.userName',
+            updatedAt: 1,
+          },
+        },
+      ]);
+
+      const total = await this.AuditTrailModel.aggregate([
+        {
+          $match: {
+            objectId: id,
+          },
+        },
+        {
+          $unwind: {
+            path: '$changes',
+          },
+        },
+        {
+          $project: {
+            _id: '$changes._id',
+            action: 1,
+            collectionName: 1,
+            fieldName: '$changes.fieldName',
+            oldValue: '$changes.oldValue',
+            newValue: '$changes.newValue',
+            updatedBy: '$updatedBy.userName',
+            updatedAt: 1,
+          },
+        },
+      ]).count('count');
 
       const features = new APIFeatures(tempQuery, query)
-        .search()
+        .filter('aggregate')
         .sort()
         .paginate();
 
       const doc = await features.query;
 
-      return { results: doc.length, total, data: doc };
+      return {
+        results: doc.length,
+        total: total[0].count,
+        data: doc,
+      };
     } catch (error) {
       throw new Error(
         `Failed to retrieve AuditTrail documents: ${error.message}`,
@@ -66,11 +113,11 @@ export class AuditTrailService {
     collectionName: string,
     userId: string,
     userName: string,
+    objectId: mongoose.Types.ObjectId,
     existData?: any,
     newData?: any,
   ) => {
     let changes = [];
-    let objectId;
 
     const ignoredKeys = [
       '__v',
@@ -78,6 +125,7 @@ export class AuditTrailService {
       'createdAt',
       'updatedAt',
       'updatedBy',
+      'password',
     ];
 
     // if existData and newData is available then we perform Update
@@ -86,62 +134,77 @@ export class AuditTrailService {
       // Get all keys of the object
       let updateObjKeys = Object.keys(newData);
 
-      objectId = existData['_doc']['_id'];
-
       // Traverse the object using keys
       updateObjKeys.forEach((key) => {
-        const objProperty = existData[key];
+        const existingKeyValue = existData[key];
+        const newKeyValue = newData[key];
 
         if (!ignoredKeys.includes(key)) {
           if (
-            typeof objProperty === 'object' &&
-            objProperty !== null &&
-            !mongoose.Types.ObjectId.isValid(objProperty) &&
-            !(objProperty instanceof Date) &&
-            !Array.isArray(objProperty)
+            (Array.isArray(existingKeyValue) &&
+              existingKeyValue.every(
+                (item) => typeof item === 'object' && item !== null,
+              )) ||
+            (Array.isArray(newKeyValue) &&
+              newKeyValue.every(
+                (item) => typeof item === 'object' && item !== null,
+              ))
           ) {
-            let nestedObjKeys = Object.keys(objProperty['_doc']);
-            nestedObjKeys.map((nestedKey) => {
+            newKeyValue.map((item, index) => {
               if (
-                newData[key][nestedKey] !== undefined &&
-                JSON.stringify(newData[key][nestedKey]) !==
-                  JSON.stringify(objProperty['_doc'][nestedKey])
+                JSON.stringify(item.actions) !==
+                JSON.stringify(existingKeyValue[index]['actions'])
               ) {
                 changes.push({
-                  fieldName: key,
-                  oldValue: JSON.stringify({
-                    [nestedKey]: objProperty['_doc'][nestedKey],
-                  }),
-                  newValue: JSON.stringify({
-                    [nestedKey]: newData[key][nestedKey],
-                  }),
+                  fieldName: `${key}[${item.module}]`,
+                  oldValue: JSON.stringify(existingKeyValue[index]['actions']),
+                  newValue: JSON.stringify(item.actions),
                 });
               }
             });
           } else if (
-            typeof newData[key] === 'object' &&
-            !mongoose.Types.ObjectId.isValid(objProperty) &&
-            !(objProperty instanceof Date) &&
-            !Array.isArray(objProperty)
+            typeof existingKeyValue === 'object' &&
+            existingKeyValue !== null &&
+            !mongoose.Types.ObjectId.isValid(existingKeyValue) &&
+            !(existingKeyValue instanceof Date) &&
+            !Array.isArray(existingKeyValue)
           ) {
-            let nestedObjKeys = Object.keys(newData[key]);
+            let nestedObjKeys = Object.keys(existingKeyValue['_doc']);
+            nestedObjKeys.map((nestedKey) => {
+              if (
+                newKeyValue[nestedKey] !== undefined &&
+                JSON.stringify(newKeyValue[nestedKey]) !==
+                  JSON.stringify(existingKeyValue['_doc'][nestedKey])
+              ) {
+                changes.push({
+                  fieldName: `${key}[${nestedKey}]`,
+                  oldValue: JSON.stringify(existingKeyValue['_doc'][nestedKey]),
+                  newValue: JSON.stringify(newKeyValue[nestedKey]),
+                });
+              }
+            });
+          } else if (
+            typeof newKeyValue === 'object' &&
+            !mongoose.Types.ObjectId.isValid(existingKeyValue) &&
+            !(existingKeyValue instanceof Date) &&
+            !Array.isArray(existingKeyValue)
+          ) {
+            let nestedObjKeys = Object.keys(newKeyValue);
 
             nestedObjKeys.map((nestedKey) => {
               changes.push({
-                fieldName: key,
+                fieldName: `${key}[${nestedKey}]`,
                 oldValue: null,
-                newValue: JSON.stringify({
-                  [nestedKey]: newData[key][nestedKey],
-                }),
+                newValue: JSON.stringify(newKeyValue[nestedKey]),
               });
             });
           } else if (
-            JSON.stringify(newData[key]) !== JSON.stringify(existData[key])
+            JSON.stringify(newKeyValue) !== JSON.stringify(existingKeyValue)
           ) {
             changes.push({
               fieldName: key,
-              oldValue: JSON.stringify(existData[key]),
-              newValue: JSON.stringify(newData[key]),
+              oldValue: JSON.stringify(existingKeyValue),
+              newValue: JSON.stringify(newKeyValue),
             });
           }
         }
@@ -152,8 +215,6 @@ export class AuditTrailService {
       // Function for creating deletion Array For Audit Trail
       // Get all keys of the object
       let objKeys = Object.keys(existData['_doc']);
-
-      objectId = existData['_doc']['_id'];
 
       // Traverse the object using keys
       objKeys.forEach((key) => {
@@ -172,11 +233,29 @@ export class AuditTrailService {
 
       // Traverse the object using keys
       objKeys.forEach((key) => {
-        changes.push({
-          fieldName: key,
-          oldValue: '',
-          newValue: JSON.stringify(newData[key]),
-        });
+        const newKeyValue = newData[key];
+        if (!ignoredKeys.includes(key)) {
+          if (
+            Array.isArray(newKeyValue) &&
+            newKeyValue.every(
+              (item) => typeof item === 'object' && item !== null,
+            )
+          ) {
+            newKeyValue.map((item, index) => {
+              changes.push({
+                fieldName: `${key}[${item.module}]`,
+                oldValue: '',
+                newValue: JSON.stringify(item.actions),
+              });
+            });
+          } else {
+            changes.push({
+              fieldName: key,
+              oldValue: '',
+              newValue: JSON.stringify(newData[key]),
+            });
+          }
+        }
       });
     }
 
@@ -186,7 +265,7 @@ export class AuditTrailService {
       changes,
       userId,
       userName,
-      objectId,
+      JSON.stringify(objectId).replace(/["']/g, ''),
     );
   };
 

@@ -161,6 +161,7 @@ export class EditionGroupService {
         'EditionGroup',
         userId,
         existUser.name,
+        editionGroup._id,
         undefined,
         newGroup,
       );
@@ -218,6 +219,7 @@ export class EditionGroupService {
         'EditionGroup',
         userId,
         existUser.name,
+        editionGroup._id,
         editionGroup,
         editionGroupFields,
       );
@@ -249,6 +251,7 @@ export class EditionGroupService {
         'EditionGroup',
         userId,
         existUser.name,
+        editionGroup._id,
         editionGroup,
       );
 
