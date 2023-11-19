@@ -86,7 +86,6 @@ export class PublishedEditionService {
       if (data.length > 0) {
         resData = data[0];
       }
-
       return { data: resData };
     } catch (error) {
       throw new InternalServerErrorException(

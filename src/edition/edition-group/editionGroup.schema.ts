@@ -17,6 +17,9 @@ export class EditionGroup {
   @Prop()
   slug: String;
 
+  @Prop({ type: Number })
+  rank: Number;
+
   @Prop({
     type: {
       userId: mongooseSchema.Types.ObjectId,
