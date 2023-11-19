@@ -56,6 +56,5 @@ export class ZipFile {
 
   @Prop()
   magazineName: string;
-
 }
 export const ZipFileSchema = SchemaFactory.createForClass(ZipFile);

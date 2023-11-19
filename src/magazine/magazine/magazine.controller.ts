@@ -22,7 +22,7 @@ import { Roles } from 'src/auth/common/decorators/roles.decorator';
 export class MagazineController {
   constructor(private readonly MagazineServive: MagazineService) {}
 
-/************************************GET REQUESTS*************************************************/
+  /************************************GET REQUESTS*************************************************/
   @Public()
   @Get()
   getMagazines(@Query() query: any) {
@@ -38,24 +38,23 @@ export class MagazineController {
   @Post()
   createMagzine(
     @Body() magazineDto: createMagazineDto,
-    @GetCurrentUser() user : any
+    @GetCurrentUser() user: any,
   ) {
     return this.MagazineServive.createMagzine(magazineDto, user.sub);
   }
-
 
   @Put('/:id')
   updateMagazine(
     @Param('id') id: string,
     @Body() magazineDto: updateMagazineDto,
+    @GetCurrentUser() user: any,
   ) {
-    return this.MagazineServive.updateMagazine(id, magazineDto);
+    return this.MagazineServive.updateMagazine(id, magazineDto, user.sub);
   }
 
   @Delete('/:id')
-  deleteMagazine(@Param('id') id: string) {
-    console.log("deleting magazine", id);
-    return this.MagazineServive.deleteMagazine(id);
+  deleteMagazine(@Param('id') id: string, @GetCurrentUser() user: any) {
+    console.log('deleting magazine', id);
+    return this.MagazineServive.deleteMagazine(id, user.sub);
   }
-  
 }

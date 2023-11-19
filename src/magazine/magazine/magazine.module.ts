@@ -7,6 +7,7 @@ import { MagazineSchema } from 'src/magazine/magazine/magazine.schema';
 import { EditionModule } from 'src/edition/edition/edition.module';
 import { PageModule } from 'src/page/page.module';
 import { UserModule } from 'src/auth/user.module';
+import { AuditTrailModule } from 'src/audit-trail/audit-trail.module';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { UserModule } from 'src/auth/user.module';
     EditionModule,
     PageModule,
     UserModule,
+    AuditTrailModule,
   ],
   controllers: [MagazineController],
   providers: [MagazineService],

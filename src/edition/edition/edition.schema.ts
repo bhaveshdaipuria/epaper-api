@@ -12,11 +12,11 @@ export class Edition {
   })
   groupId: mongooseSchema.Types.ObjectId;
 
+  @Prop({ type: String, required: true })
+  groupName: String;
+
   @Prop({ type: String, required: true, unique: true })
   groupCode: String;
-
-  @Prop({ type: String })
-  groupName: String;
 
   @Prop({ required: true })
   name: String;
@@ -27,10 +27,10 @@ export class Edition {
   @Prop({ type: String, ref: 'Edition' })
   parentId: String;
 
-  @Prop({ type: String})
+  @Prop({ type: String })
   parentName: String;
 
-  @Prop({type : String})
+  @Prop({ type: String })
   parentCode: String;
 
   @Prop()
@@ -56,6 +56,18 @@ export class Edition {
     ref: 'User',
   })
   createdBy: {
+    userId: mongooseSchema.Types.ObjectId;
+    userName: String;
+  };
+
+  @Prop({
+    type: {
+      userId: mongooseSchema.Types.ObjectId,
+      userName: String,
+    },
+    ref: 'User',
+  })
+  updatedBy: {
     userId: mongooseSchema.Types.ObjectId;
     userName: String;
   };
