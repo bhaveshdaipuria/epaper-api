@@ -169,8 +169,6 @@ export class PublishedMagazineService {
         },
       });
 
-      console.log('published magazine found ');
-
       if (magazinePublished !== null) {
         console.log(
           `This edition has been published for date ${publishedDate}`,
@@ -237,6 +235,7 @@ export class PublishedMagazineService {
           publishedDate,
           slug: Magazine.slug,
           createdBy: { userId: user.sub, userName: user.name },
+          updatedBy: null,
         };
         const publishedMagazine = new this.PublishedMagazineModel(
           newPublishedMagazine,
@@ -257,6 +256,7 @@ export class PublishedMagazineService {
         const pageIds = await this.PageService.createMultiplePages(
           dateObj,
           'Magazine',
+          user.sub,
           pdfFilePaths,
           null,
           null,
@@ -345,6 +345,7 @@ export class PublishedMagazineService {
         pageIds = await this.PageService.createMultiplePages(
           dateObj,
           'Magazine',
+          user.sub,
           pdfFilePaths,
           null,
           null,
@@ -367,6 +368,7 @@ export class PublishedMagazineService {
         processedPages: pageIds.length,
         publishedDate: dateObj,
         slug: publishedMagazine.slug,
+        updatedBy: { userId: user.sub, userName: user.name },
       };
 
       publishedMagazine = await this.PublishedMagazineModel.findOneAndUpdate(

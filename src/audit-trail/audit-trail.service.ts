@@ -185,6 +185,7 @@ export class AuditTrailService {
             });
           } else if (
             typeof newKeyValue === 'object' &&
+            newKeyValue !== null &&
             !mongoose.Types.ObjectId.isValid(existingKeyValue) &&
             !(existingKeyValue instanceof Date) &&
             !Array.isArray(existingKeyValue)
