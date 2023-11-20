@@ -5,7 +5,6 @@ import { PageService } from 'src/page/page.service';
 import {
   ensureDirectoryPath, renameFilePath,
 } from 'src/utils/fileProcessing';
-import { cropImageDto } from './file-processing.dto';
 import { InjectQueue } from '@nestjs/bull';
 import { Queue } from 'bull';
 
@@ -23,24 +22,15 @@ export class SchedulerService {
   convertPdfToImage(inputPdfPath, outputImagePath,outputImageThumbnailPath, page, resolution = 300, format = 'jpeg') {
     const command1 = `pdftocairo -r 200 -jpeg ${inputPdfPath} ${outputImagePath}`;
     
-
     exec(command1, async (error, stdout, stderr) => {
       if (error) {
         console.error('Error converting PDF to image:', error);
       }
        else {
         this.logger.log('PDF converted to image successfully:', outputImagePath);
-    
   
-        
-
-        
-        
         const extraCharacters = '-1.jpg'
         renameFilePath(outputImagePath+extraCharacters,outputImagePath)
-
-        
-
         // Resize the image
         const command2 = `convert -interlace line ${outputImagePath} -resize 1932x -quality 70 ${outputImagePath}`;
         exec(command2, (error2, stdout2, stderr2) => {
@@ -101,29 +91,6 @@ convertPdfToThumbnail(outputImagePath, outputThumbnailPath, page, resolution = 7
     ensureDirectoryPath(process.env.SSH_SERVER_IMAGE_PATH + page.folderPath)
     this.convertPdfToImage(inputPdfPath, outputImagePath,outputImageThumbnailPath, page)
  
-  }
-
-  cropImage(cropImageDto : cropImageDto){
-    const {page, width, height, x, y} = cropImageDto
-
-    const inputImagePath = process.env.SSH_SERVER_IMAGE_PATH + page.currentImage.image;
-    const outputClipPath = process.env.SSH_SERVER_CLIP_PATH + page.folderPath;
-    console.log("inputImagePath: " + inputImagePath)
-    console.log("outputImagePath: " + outputClipPath)
-    ensureDirectoryPath(outputClipPath)
-
-    const command = `convert ${inputImagePath} -crop ${width}x${height}+${x}+${y} ${outputClipPath+page.name+'.jpg'}`;
-    exec(command, (error, stdout, stderr) => {
-      if (error) {
-        console.error(`Error: ${error.message}`);
-      }
-      if (stderr) {
-        console.error(`stderr: ${stderr}`);
-      }
-
-      return outputClipPath
-    });
-    return outputClipPath
   }
 
 
