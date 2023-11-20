@@ -42,7 +42,36 @@ export class PageService {
   async getPages(query: any): Promise<any> {
     try {
       const tempQuery = this.PageModel.find({});
-      const total = await this.PageModel.count();
+      let total = await this.PageModel.count();
+      if (query) {
+        const filter = {};
+        if (query.date && query.date.length > 0) {
+          const date = query.date;
+          const start = new Date(date);
+          start.setHours(0, 0, 0, 0);
+          const end = new Date(date);
+          end.setHours(23, 59, 59, 999);
+
+          filter['publishedDate'] = {
+            $gte: start,
+            $lt: end,
+          };
+        }
+        if (query.parentType && query.parentType.length > 0) {
+          filter['parentType'] = query.parentType;
+        }
+        if (query.editionId && query.editionId.length > 0) {
+          filter['editionId'] = query.editionId;
+        }
+        if (query.groupId && query.groupId.length > 0) {
+          filter['groupId'] = query.groupId;
+        }
+        if (query.magazineId && query.magazineId.length > 0) {
+          filter['magazineId'] = query.magazineId;
+        }
+
+        total = await this.PageModel.count(filter);
+      }
 
       const features = new APIFeatures(tempQuery, query)
         .filter()
