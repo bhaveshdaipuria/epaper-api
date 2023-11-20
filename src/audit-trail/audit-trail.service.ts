@@ -63,18 +63,6 @@ export class AuditTrailService {
             path: '$changes',
           },
         },
-        {
-          $project: {
-            _id: '$changes._id',
-            action: 1,
-            collectionName: 1,
-            fieldName: '$changes.fieldName',
-            oldValue: '$changes.oldValue',
-            newValue: '$changes.newValue',
-            updatedBy: '$updatedBy.userName',
-            updatedAt: 1,
-          },
-        },
       ]).count('count');
 
       const features = new APIFeatures(tempQuery, query)
