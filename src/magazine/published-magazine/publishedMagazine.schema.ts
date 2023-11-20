@@ -36,6 +36,18 @@ export class PublishedMagazine {
     },
     ref: 'User',
   })
+  updatedBy: {
+    userId: String;
+    userName: String;
+  };
+
+  @Prop({
+    type: {
+      userId: mongooseSchema.Types.ObjectId,
+      userName: String,
+    },
+    ref: 'User',
+  })
   createdBy: {
     userId: String;
     userName: String;
