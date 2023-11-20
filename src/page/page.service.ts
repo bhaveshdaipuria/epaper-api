@@ -332,7 +332,7 @@ export class PageService {
           publishedMagazineId,
         });
 
-      console.log('creating page ', pageCheck);
+      // console.log('creating page ', pageCheck);
 
       if (pageCheck) {
         const updatePageDto = {
