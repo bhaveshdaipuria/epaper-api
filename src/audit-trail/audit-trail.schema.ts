@@ -7,6 +7,7 @@ enum CollectionEnum {
   PublishedEdition = 'PublishedEdition',
   SeoMetaData = 'SeoMetaData',
   Magazine = 'Magazine',
+  PublishedMagazine = 'PublishedMagazine',
   Group = 'Group',
   Page = 'Page',
   User = 'User',
