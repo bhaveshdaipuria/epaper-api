@@ -12,4 +12,4 @@ export const excludedFields = [
   'date',
 ];
 
-export const regexFields = ['name', 'code', 'rank', 'emailId', 'role'];
+export const regexFields = ['name', 'code', 'rank', 'email', 'role'];

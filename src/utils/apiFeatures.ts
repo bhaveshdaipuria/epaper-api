@@ -24,8 +24,6 @@ export class APIFeatures {
       }
     }
 
-    console.log({ filter });
-
     if (type && type === 'aggregate') {
       this.query = this.query.match(filter);
     } else {

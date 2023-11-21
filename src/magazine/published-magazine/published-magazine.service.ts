@@ -33,6 +33,7 @@ import * as fs from 'fs';
 const { pipeline } = require('stream');
 import { AuditTrailService } from 'src/audit-trail/audit-trail.service';
 import { endOfDay, startOfDay } from 'date-fns';
+import { getFilters } from 'src/utils/getFilters';
 
 @Injectable()
 export class PublishedMagazineService {
@@ -50,8 +51,9 @@ export class PublishedMagazineService {
 
   async getPublishedMagazine(query: any): Promise<any> {
     try {
+      const filters = getFilters(query);
       const tempQuery = this.PublishedMagazineModel.find({});
-      const total = await this.PublishedMagazineModel.count();
+      const total = await this.PublishedMagazineModel.count(filters);
 
       const features = new APIFeatures(tempQuery, query)
         .filter()

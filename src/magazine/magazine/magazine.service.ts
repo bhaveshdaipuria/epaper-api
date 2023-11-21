@@ -35,6 +35,7 @@ import {
 import { UserService } from 'src/auth/user.service';
 import { AuditTrailService } from 'src/audit-trail/audit-trail.service';
 import { Public } from 'src/auth/common/decorators';
+import { getFilters } from 'src/utils/getFilters';
 
 @Injectable()
 export class MagazineService {
@@ -50,8 +51,9 @@ export class MagazineService {
   @Public()
   async getMagazines(query: any): Promise<any> {
     try {
+      const filters = getFilters(query);
       const tempQuery = this.MagazineModel.find({});
-      const total = await this.MagazineModel.count();
+      const total = await this.MagazineModel.count(filters);
 
       const features = new APIFeatures(tempQuery, query)
         .filter()
