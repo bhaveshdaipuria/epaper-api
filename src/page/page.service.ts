@@ -25,6 +25,7 @@ import { Clip, ClipType } from 'src/page/clip.schema';
 import { endOfDay, startOfDay } from 'date-fns';
 import { AuditTrailService } from 'src/audit-trail/audit-trail.service';
 import { UserService } from 'src/auth/user.service';
+import { getFilters } from 'src/utils/getFilters';
 const exec = util.promisify(require('child_process').exec);
 
 @Injectable()
@@ -41,37 +42,9 @@ export class PageService {
 
   async getPages(query: any): Promise<any> {
     try {
+      const filters = getFilters(query);
+      const total = await this.PageModel.count(filters);
       const tempQuery = this.PageModel.find({});
-      let total = await this.PageModel.count();
-      if (query) {
-        const filter = {};
-        if (query.date && query.date.length > 0) {
-          const date = query.date;
-          const start = new Date(date);
-          start.setHours(0, 0, 0, 0);
-          const end = new Date(date);
-          end.setHours(23, 59, 59, 999);
-
-          filter['publishedDate'] = {
-            $gte: start,
-            $lt: end,
-          };
-        }
-        if (query.parentType && query.parentType.length > 0) {
-          filter['parentType'] = query.parentType;
-        }
-        if (query.editionId && query.editionId.length > 0) {
-          filter['editionId'] = query.editionId;
-        }
-        if (query.groupId && query.groupId.length > 0) {
-          filter['groupId'] = query.groupId;
-        }
-        if (query.magazineId && query.magazineId.length > 0) {
-          filter['magazineId'] = query.magazineId;
-        }
-
-        total = await this.PageModel.count(filter);
-      }
 
       const features = new APIFeatures(tempQuery, query)
         .filter()

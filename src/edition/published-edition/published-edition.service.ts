@@ -31,6 +31,7 @@ import { createPublishedEditionDto } from '../edition/edition.dto';
 import { AuditTrailDto } from 'src/audit-trail/audit-trail.dto';
 import { EditionService } from '../edition/edition.service';
 import { UserService } from 'src/auth/user.service';
+import { getFilters } from 'src/utils/getFilters';
 const { pipeline } = require('stream');
 
 @Injectable()
@@ -251,10 +252,12 @@ export class PublishedEditionService {
   }
   async getPublishedEditions(query): Promise<any> {
     try {
+      const filters = getFilters(query);
+      const total = await this.PublishedEditionModel.count(filters);
       const tempQuery = this.PublishedEditionModel.find({});
-      const total = await this.PublishedEditionModel.count();
 
       const features = new APIFeatures(tempQuery, query)
+        .filter()
         .search()
         .sort()
         .paginate();
