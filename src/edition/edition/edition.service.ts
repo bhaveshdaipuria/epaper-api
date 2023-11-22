@@ -111,6 +111,11 @@ export class EditionService {
     try {
       const editionsByGroup = await this.EditionModel.aggregate([
         {
+          $sort: {
+            rank: 1,
+          },
+        },
+        {
           $lookup: {
             from: 'editiongroups',
             localField: 'groupId',
@@ -130,6 +135,7 @@ export class EditionService {
               groupName: '$editionGroup.name',
               groupCode: '$groupCode',
               groupSlug: '$editionGroup.slug',
+              rank: '$editionGroup.rank',
             },
             editions: {
               $push: {
@@ -142,8 +148,14 @@ export class EditionService {
                 // noOfPages: '$noOfPages',
                 // createdBy: '$createdBy',
                 // status: '$status',
+                rank: '$rank',
               },
             },
+          },
+        },
+        {
+          $sort: {
+            '_id.rank': 1,
           },
         },
       ]);
