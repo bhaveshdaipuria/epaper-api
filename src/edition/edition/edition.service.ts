@@ -40,6 +40,7 @@ import * as fs from 'fs';
 import { promisify } from 'util';
 import { ZipFile } from 'src/file-processing/zipFile.schema';
 import { endOfDay, startOfDay } from 'date-fns';
+import { getFilters } from 'src/utils/getFilters';
 const { pipeline } = require('stream');
 const AdmZip = require('adm-zip');
 
@@ -61,19 +62,16 @@ export class EditionService {
   //*********************************************GET SERVICES****************************************************************** */
   async getEditions(query): Promise<any> {
     try {
-      let tempQuery;
-      if (query.strict === 'true') {
-        tempQuery = this.EditionModel.find({ parentId: null });
-      } else {
-        tempQuery = this.EditionModel.find({});
-      }
-      const total = await this.EditionModel.count();
+      const filters = getFilters(query);
+      const total = await this.EditionModel.count(filters);
+      const tempQuery = this.EditionModel.find({});
 
       const features = new APIFeatures(tempQuery, query)
+        .filter()
         .search()
         .sort()
-        .paginate()
-        .limitFields();
+        .limitFields()
+        .paginate();
 
       const doc = await features.query;
 

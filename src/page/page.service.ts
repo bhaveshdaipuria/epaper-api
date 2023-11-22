@@ -25,6 +25,7 @@ import { Clip, ClipType } from 'src/page/clip.schema';
 import { endOfDay, startOfDay } from 'date-fns';
 import { AuditTrailService } from 'src/audit-trail/audit-trail.service';
 import { UserService } from 'src/auth/user.service';
+import { getFilters } from 'src/utils/getFilters';
 const exec = util.promisify(require('child_process').exec);
 
 @Injectable()
@@ -41,8 +42,9 @@ export class PageService {
 
   async getPages(query: any): Promise<any> {
     try {
+      const filters = getFilters(query);
+      const total = await this.PageModel.count(filters);
       const tempQuery = this.PageModel.find({});
-      const total = await this.PageModel.count();
 
       const features = new APIFeatures(tempQuery, query)
         .filter()

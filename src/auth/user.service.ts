@@ -13,6 +13,7 @@ import { UsertDto, updateUserDto } from './user.dto';
 import * as bcrypt from 'bcrypt';
 import { APIFeatures } from 'src/utils/apiFeatures';
 import { AuditTrailService } from 'src/audit-trail/audit-trail.service';
+import { getFilters } from 'src/utils/getFilters';
 
 @Injectable()
 export class UserService {
@@ -25,10 +26,11 @@ export class UserService {
 
   async getUsers(query: any): Promise<any> {
     try {
+      const filters = getFilters(query);
       const tempQuery = this.UserModel.find({}).select(
         '-password -refreshToken',
       );
-      const totalCount = await this.UserModel.count();
+      const totalCount = await this.UserModel.count(filters);
 
       const features = new APIFeatures(tempQuery, query)
         .filter()
