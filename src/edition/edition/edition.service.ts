@@ -287,6 +287,8 @@ export class EditionService {
     const { groupId, name, parentId, noOfPages, slug, rank, publishingTime } =
       editionDto;
 
+      console.log(editionDto)
+
     try {
       // fetch user
       const existUser = await this.UserService.getUserbyId(userId);
@@ -294,6 +296,7 @@ export class EditionService {
       // Fetch the existing edition
       let existingEdition = await this.getEditionById(id);
       let parentEdition = await this.getEditionById(parentId);
+
 
       if (!existingEdition)
         throw new NotFoundException(`Edition ${id} does not exist`);
@@ -304,9 +307,12 @@ export class EditionService {
         ? await this.EditionGroupService.getEditionGroupById(groupId)
         : null;
 
+
+
       // Check if groupId and parentId are being updated
       // Both groupId and parentId are being updated
-      if (groupId !== undefined && parentId !== undefined) {
+      if (groupId && parentId) {
+
         // Fetch the new parent edition
         const newParentEdition = await this.EditionModel.findById(parentId);
         // Ensure the new parent and the new groupId have the same groupId
@@ -315,7 +321,9 @@ export class EditionService {
             'New parent and new groupId must have the same groupId',
           );
         }
-      } else if (groupId !== undefined) {
+
+      } else if (groupId) {
+
         // Only groupId is being updated
         // Ensure the existing parent has the same groupId
         if (existingEdition.parentId) {
@@ -331,7 +339,9 @@ export class EditionService {
             );
           }
         }
-      } else if (parentId !== undefined) {
+
+      } else if (parentId) {
+
         // Only parentId is being updated
         // Ensure the groupId remains the same
         const newParentEdition = await this.EditionModel.findById(parentId);
@@ -344,6 +354,7 @@ export class EditionService {
             'If parentId is being updated, groupId must remain the same',
           );
         }
+
       }
 
       const updatedFields = {
@@ -361,11 +372,13 @@ export class EditionService {
         updatedBy: { userId, userName: existUser.name },
       };
 
+
       const updatedEdition = await this.EditionModel.findOneAndUpdate(
         { _id: id },
         { $set: updatedFields },
         { new: true, upsert: true, setDefaultsOnInsert: true },
       );
+
 
       this.logger.log(`Edition with id: ${id} updated`);
 
