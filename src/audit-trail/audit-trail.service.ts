@@ -4,6 +4,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { AuditTrailDto } from './audit-trail.dto'; // Import your AuditTrail DTO if needed
 import { AuditTrail } from 'src/audit-trail/audit-trail.schema';
 import { APIFeatures } from 'src/utils/apiFeatures';
+import { getFilters } from 'src/utils/getFilters';
 
 @Injectable()
 export class AuditTrailService {
@@ -27,6 +28,7 @@ export class AuditTrailService {
 
   async getAuditTrailEntriesById(query: any, id: string) {
     try {
+      const filters = getFilters(query);
       const tempQuery = this.AuditTrailModel.aggregate([
         {
           $match: {
@@ -56,6 +58,7 @@ export class AuditTrailService {
         {
           $match: {
             objectId: id,
+            ...filters,
           },
         },
         {
@@ -63,7 +66,13 @@ export class AuditTrailService {
             path: '$changes',
           },
         },
-      ]).count('count');
+        {
+          $group: {
+            _id: null,
+            count: { $sum: 1 },
+          },
+        },
+      ]);
 
       const features = new APIFeatures(tempQuery, query)
         .filter('aggregate')
@@ -74,7 +83,7 @@ export class AuditTrailService {
 
       return {
         results: doc.length,
-        total: total[0].count,
+        total: total.length > 0 ? total[0].count : 0,
         data: doc,
       };
     } catch (error) {

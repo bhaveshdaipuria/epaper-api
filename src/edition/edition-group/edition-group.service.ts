@@ -21,6 +21,7 @@ import {
 import { APIFeatures } from 'src/utils/apiFeatures';
 import { AuditTrailService } from 'src/audit-trail/audit-trail.service';
 import { UserService } from 'src/auth/user.service';
+import { getFilters } from 'src/utils/getFilters';
 
 @Injectable()
 export class EditionGroupService {
@@ -35,8 +36,9 @@ export class EditionGroupService {
 
   async getEditionGroups(query: any) {
     try {
+      const filters = getFilters(query);
+      const total = await this.EditionGroupModel.count(filters);
       const tempQuery = this.EditionGroupModel.find({});
-      const total = await this.EditionGroupModel.count();
 
       const features = new APIFeatures(tempQuery, query)
         .filter()
