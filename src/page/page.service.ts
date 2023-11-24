@@ -630,7 +630,7 @@ export class PageService {
   }
 
   async createClip(clipDto: createClipDto, userId, images?: string[]) {
-    const { pageId, folderPath, type, coordinates, video, link, image } =
+    const { pageId, folderPath, type, coordinates, video, link, image, isCrop } =
       clipDto;
     try {
       const page = await this.getPageById(pageId);
@@ -662,6 +662,21 @@ export class PageService {
             coordinates: image.coordinates,
             altText: image.altText,
           };
+        }
+
+
+        if(isCrop){
+          clipPath =
+          process.env.NODE_ENV === 'local'
+            ? 'test'
+            : folderPath +
+              this.cropImage(
+                page,
+                coordinates.x,
+                coordinates.y,
+                coordinates.width,
+                coordinates.height,
+              );
         }
       }
 

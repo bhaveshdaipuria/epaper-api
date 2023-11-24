@@ -140,6 +140,10 @@ class Image {
 export class createClipDto {
   @IsNotEmpty()
   @IsString()
+  isCrop : boolean;
+
+  @IsNotEmpty()
+  @IsString()
   pageId: string;
 
   @IsNotEmpty()
