@@ -508,7 +508,7 @@ export class PageService {
 
       //CROP CLIPPING
       if (isCrop || type === ClipType.CROPCLIP) {
-        clipPath =
+        clipPath = await 
           process.env.NODE_ENV === 'local'
             ? 'test'
             : folderPath +
