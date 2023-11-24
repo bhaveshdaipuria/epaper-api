@@ -504,8 +504,10 @@ export class PageService {
 
       let clipPath, imageObj;
 
+      
+
       //CROP CLIPPING
-      if (type === ClipType.CROPCLIP) {
+      if (isCrop || type === ClipType.CROPCLIP) {
         clipPath =
           process.env.NODE_ENV === 'local'
             ? 'test'
@@ -519,7 +521,7 @@ export class PageService {
               );
       }
       //MARKED CLIPPING
-      else if (type === ClipType.MARKEDCLIP) {
+      if (type === ClipType.MARKEDCLIP) {
         if (image && images.length == 0)
           throw new BadRequestException('No images found');
         else if (image && images.length > 0) {
@@ -531,19 +533,7 @@ export class PageService {
         }
 
 
-        if(isCrop){
-          clipPath =
-          process.env.NODE_ENV === 'local'
-            ? 'test'
-            : folderPath +
-              this.cropImage(
-                page,
-                coordinates.x,
-                coordinates.y,
-                coordinates.width,
-                coordinates.height,
-              );
-        }
+
       }
 
       const createdClip = new this.ClipModel({
