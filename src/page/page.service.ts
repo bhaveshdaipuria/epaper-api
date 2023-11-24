@@ -535,7 +535,7 @@ export class PageService {
           process.env.NODE_ENV === 'local'
             ? 'test'
             : folderPath +
-              this.cropImage(
+              this.cropImageAsync(
                 page,
                 coordinates.x,
                 coordinates.y,
