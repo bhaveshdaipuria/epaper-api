@@ -492,7 +492,7 @@ export class PageService {
       outputClipPath + clipName
     }`;
     const {stdout, stderr} = await exec(command);
-    return {stdout,clipName};
+    return clipName;
   }
 
 
@@ -527,14 +527,7 @@ export class PageService {
         clipPath = await 
           process.env.NODE_ENV === 'local'
             ? 'test'
-            : folderPath + 
-            await this.cropImage(
-                page,
-                coordinates.x,
-                coordinates.y,
-                coordinates.width,
-                coordinates.height,
-              )
+            : folderPath + clipName;
       }
       //MARKED CLIPPING
       if (type === ClipType.MARKEDCLIP) {
@@ -583,8 +576,7 @@ export class PageService {
         coordinates.width,
         coordinates.height,
       )
-      .then(async({stdout,clipName})=>{
-        console.log(stdout,clipName)
+      .then(async(clipName)=>{
         const createdClip = new this.ClipModel({
           pageId,
           type,
