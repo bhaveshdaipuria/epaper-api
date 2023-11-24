@@ -495,6 +495,29 @@ export class PageService {
     return {stdout,clipName};
   }
 
+  async cropImageAsync(page, x, y, width, height) {
+    return new Promise(async (resolve, reject) => {
+      const inputImagePath =
+        process.env.SSH_SERVER_IMAGE_PATH + page.currentImage.image;
+      const outputClipPath = process.env.SSH_SERVER_CLIP_PATH + page.folderPath;
+      ensureDirectoryPath(outputClipPath);
+  
+      const clipName = page.name + generateFileNameWithTimestamp() + '.jpg';
+  
+      const command = `convert ${inputImagePath} -crop ${width}x${height}+${x}+${y} ${
+        outputClipPath + clipName
+      }`;
+      
+      try {
+        const {stdout, stderr} = await exec(command);
+        resolve({stdout, clipName});
+      } catch (error) {
+        reject(error);
+      }
+    });
+  }
+  
+
   async createClip(clipDto: createClipDto, userId, images?: string[]) {
     const { pageId, folderPath, type, coordinates, video, link, image, isCrop } =
       clipDto;
