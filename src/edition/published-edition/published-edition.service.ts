@@ -31,6 +31,7 @@ import { createPublishedEditionDto } from '../edition/edition.dto';
 import { AuditTrailDto } from 'src/audit-trail/audit-trail.dto';
 import { EditionService } from '../edition/edition.service';
 import { UserService } from 'src/auth/user.service';
+import { getFilters } from 'src/utils/getFilters';
 const { pipeline } = require('stream');
 
 @Injectable()
@@ -41,7 +42,7 @@ export class PublishedEditionService {
     private readonly EditionService: EditionService,
     private readonly PageService: PageService,
     private readonly UserService: UserService,
-    @InjectModel('EditionPublished')
+    @InjectModel('PublishedEdition')
     private PublishedEditionModel: Model<PublishedEdition>,
     @InjectModel('ZipFile') private ZipFileModel: Model<ZipFile>,
   ) {}
@@ -86,7 +87,6 @@ export class PublishedEditionService {
       if (data.length > 0) {
         resData = data[0];
       }
-
       return { data: resData };
     } catch (error) {
       throw new InternalServerErrorException(
@@ -252,10 +252,12 @@ export class PublishedEditionService {
   }
   async getPublishedEditions(query): Promise<any> {
     try {
+      const filters = getFilters(query);
+      const total = await this.PublishedEditionModel.count(filters);
       const tempQuery = this.PublishedEditionModel.find({});
-      const total = await this.PublishedEditionModel.count();
 
       const features = new APIFeatures(tempQuery, query)
+        .filter()
         .search()
         .sort()
         .paginate();
@@ -315,15 +317,16 @@ export class PublishedEditionService {
 
       const editionPublished = await this.PublishedEditionModel.findOne({
         editionId: editionId,
+
         publishedDate: {
           $gte: startOfDay,
           $lt: endOfDay,
         },
-      });
+      }).exec();
 
       if (editionPublished !== null) {
         console.log(
-          `This edition has ${editionPublished} published for date ${publishedDate}`,
+          `This edition has been published for date ${publishedDate}`,
         );
 
         return this.updatePublishedEdition(
@@ -359,7 +362,6 @@ export class PublishedEditionService {
           Edition.code.toString(),
           Edition.groupCode.toString(),
           new Date(publishedDate),
-          parentEdition?.name,
         );
 
         //save zip file in database
@@ -369,9 +371,9 @@ export class PublishedEditionService {
           createdBy: { userId, userName: existUser.name },
           status: 'pending',
           editionId: editionId,
-          editionGroupId: Edition.groupId.toString(),
           editionCode: Edition.code.toString(),
           editionName: Edition.name.toString(),
+          editionGroupId: Edition.groupId.toString(),
           groupCode: Edition.groupCode.toString(),
           groupName: Edition.groupName.toString(),
         });
@@ -382,7 +384,7 @@ export class PublishedEditionService {
           Edition.code.toString(),
           Edition.groupCode.toString(),
           dateObj,
-          parentEdition?.name,
+          null,
         );
 
         if (pdfFilePaths.length != noOfPages) {
@@ -390,10 +392,13 @@ export class PublishedEditionService {
           pageCheck = false;
         }
 
-        const newPublishedEdition = new this.PublishedEditionModel({
-          editionId,
-          groupId: Edition.groupId,
+        const newPublishedEdition = {
+          editionId: editionId,
           editionName: Edition.name,
+          editionCode: Edition.code,
+          groupId: Edition.groupId,
+          groupName: Edition.groupName,
+          groupCode: Edition.groupCode,
           name: `${Edition.name}_${month}_${day}_${year}`,
           noOfPages,
           processedPages: pdfFilePaths.length,
@@ -401,29 +406,39 @@ export class PublishedEditionService {
           publishingTime,
           slug: Edition.slug,
           createdBy: { userId, userName: existUser.name },
-        });
-        const publishedEdition = await newPublishedEdition.save();
+          updatedBy: null,
+        };
+
+        const publishedEdition = new this.PublishedEditionModel(
+          newPublishedEdition,
+        );
+
+        await publishedEdition.save();
 
         const pageIds = await this.PageService.createMultiplePages(
-          publishedEdition.id,
-          pdfFilePaths,
+          dateObj,
           'Edition',
+          userId,
+          pdfFilePaths,
+          publishedEdition.id,
           Edition.id,
           Edition.code,
           Edition.name.toString(),
           Edition.groupId.toString(),
           Edition.groupCode.toString(),
-          dateObj,
+          Edition.groupName.toString(),
         );
 
         // Audit Trail
-        // await this.AuditTrailService.checkAndUpdateField(
-        //   'Create',
-        //   'PublishedEdition',
-        //   userId,
-        //   undefined,
-        //   newpublishedEditionDto,
-        // );
+        await this.AuditTrailService.checkAndUpdateField(
+          'Create',
+          'PublishedEdition',
+          userId,
+          existUser.name,
+          publishedEdition._id,
+          undefined,
+          newPublishedEdition,
+        );
 
         return {
           data: publishedEdition,
@@ -449,6 +464,8 @@ export class PublishedEditionService {
   async updatePublishedEdition(id: string, editionDto: any, userId: string) {
     try {
       // fetch user
+      console.log({ id, editionDto, userId });
+
       const existUser = await this.UserService.getUserbyId(userId);
 
       let {
@@ -463,6 +480,7 @@ export class PublishedEditionService {
       let pageCheck = true;
 
       let publishedEdition = await this.getPublishedEditionById(id);
+      // let existPublishedEdition = publishedEdition;
       //validate edition Id
       const Edition = await this.EditionService.getEditionById(
         publishedEdition.editionId.toString(),
@@ -488,7 +506,6 @@ export class PublishedEditionService {
           Edition.code.toString(),
           Edition.groupCode.toString(),
           new Date(publishedDate),
-          parentEdition?.name,
         );
         //save zip file in database
         const newZipFile = new this.ZipFileModel({
@@ -514,26 +531,25 @@ export class PublishedEditionService {
           Edition.code.toString(),
           Edition.groupCode.toString(),
           dateObj,
-          parentEdition?.name,
+          null,
         );
-
-        console.log('pdfFilePath length: ' + pdfFilePaths.length);
-        console.log('noOfPafes: ' + noOfPages);
 
         if (pdfFilePaths.length != noOfPages) {
           pageCheck = false;
         }
 
         pageIds = await this.PageService.createMultiplePages(
-          id,
-          pdfFilePaths,
+          dateObj,
           'Edition',
+          userId,
+          pdfFilePaths,
+          id,
           Edition.id,
           Edition.code,
           Edition.name.toString(),
           Edition.groupId.toString(),
           Edition.groupCode.toString(),
-          dateObj,
+          Edition.groupName.toString(),
         );
       }
 
@@ -548,26 +564,31 @@ export class PublishedEditionService {
           ? publishingTime
           : publishedEdition.publishingTime,
         slug: slug ? slug : publishedEdition.slug,
+        updatedBy: { userId, userName: existUser.name },
       };
 
-      publishedEdition = await this.PublishedEditionModel.findOneAndUpdate(
-        { _id: id },
-        { $set: publishedEditionFields },
-        { new: true, upsert: true, setDefaultsOnInsert: true },
-      );
+      const updatedPublishedEdition =
+        await this.PublishedEditionModel.findOneAndUpdate(
+          { _id: id },
+          { $set: publishedEditionFields },
+          { new: true, upsert: true, setDefaultsOnInsert: true },
+        );
 
       // Audit Trail
-      // await this.AuditTrailService.checkAndUpdateField(
-      //   'Update',
-      //   'PublishedEdition',
-      //   userId,
-      //   publishedEdition,
-      //   publishedEditionFields,
-      // );
+
+      await this.AuditTrailService.checkAndUpdateField(
+        'Update',
+        'PublishedEdition',
+        userId,
+        existUser.name,
+        updatedPublishedEdition._id,
+        publishedEdition,
+        publishedEditionFields,
+      );
 
       this.logger.log(`Published Edition with id : ${id} updated`);
       return {
-        data: publishedEdition,
+        data: updatedPublishedEdition,
         message: pageCheck
           ? 'Edition published successfully'
           : 'warning : Inconistent page count!',
@@ -588,15 +609,22 @@ export class PublishedEditionService {
   async deletePublishedEdition(id: string, userId: string) {
     try {
       const existPublishedEdition = await this.getPublishedEditionById(id);
+
+      // fetch user
+      const existUser = await this.UserService.getUserbyId(userId);
+
       this.PageService.deletePages(id).then(async (res) => {
-        await this.PublishedEditionModel.findByIdAndRemove(id);
+        const deletePublishedEdition =
+          await this.PublishedEditionModel.findByIdAndRemove(id);
         // Audit Trail
-        // await this.AuditTrailService.checkAndUpdateField(
-        //   'Delete',
-        //   'PublishedEdition',
-        //   userId,
-        //   existPublishedEdition,
-        // );
+        await this.AuditTrailService.checkAndUpdateField(
+          'Delete',
+          'PublishedEdition',
+          userId,
+          existUser.name,
+          deletePublishedEdition._id,
+          existPublishedEdition,
+        );
       });
 
       return 'Published edition deleted successfully';
@@ -640,12 +668,8 @@ export class PublishedEditionService {
     const { id, fileName, lastChunk, totalChunks } = query;
 
     //filename uuid_filename
-
-    console.log('hit 1');
-
     const uuid = fileName.split('_')[0];
     let chunkFolder = process.env.SSH_SERVER_CHUNK_PATH + uuid;
-    console.log('hit 2');
 
     ensureDirectoryPath(chunkFolder);
 
@@ -655,8 +679,6 @@ export class PublishedEditionService {
         const newpath = path.join(chunkFolder, `${fileName}${chunkNumber}`);
 
         const writeStream = fs.createWriteStream(newpath);
-
-        console.log('hit 3');
 
         // Use pipeline to handle the streaming and return a promise
         pipeline(req, writeStream, (error) => {
@@ -674,47 +696,5 @@ export class PublishedEditionService {
         reject(error);
       }
     });
-  }
-
-  async migrateOldFiles() {
-    try {
-      const editionData = await this.EditionService.getEditionCodeAndName();
-      const codeToNameEditionMap: Record<string, String> = {};
-      const editionSet: Set<String> = new Set();
-
-      for (const edition of editionData) {
-        codeToNameEditionMap[edition.code] = edition.name;
-        editionSet.add(edition.name);
-      }
-
-      //   for (const key in codeToNameEditionMap) {
-      //     console.log(key + ': ' + codeToNameEditionMap[key]);
-      // }
-
-      const folders = fs.readdirSync('../../EPAPER_OLD_FILES');
-
-      folders.map((folder) => {
-        const editionName = folder
-          .replace(/\s*EDITION\s*/, '') // Remove "EDITION" and surrounding spaces
-          .replace(/\s+/g, '-'); // Replace spaces with hyphens
-        console.log(editionName + ': ' + editionName);
-        const exists = editionSet.has(editionName); // true
-        console.log('exists', exists);
-
-        const years = fs.readdirSync(`../../EPAPER_OLD_FILES/${folder}`);
-        console.log(years);
-
-        years.map((year) => {
-          const files = fs.readdirSync(
-            `../../EPAPER_OLD_FILES/${folder}/${year}`,
-          );
-          console.log(files);
-        });
-      });
-
-      return folders;
-    } catch (error) {
-      console.log(error);
-    }
   }
 }

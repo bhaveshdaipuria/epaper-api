@@ -37,6 +37,14 @@ class OgDto {
   url: string;
 }
 
+class editionDto {
+  @IsString()
+  code: string;
+
+  @IsString()
+  name: string;
+}
+
 export class SeoMetadataDto {
   @IsNotEmpty()
   @IsString()
@@ -47,12 +55,8 @@ export class SeoMetadataDto {
   nameHindi: string;
 
   @IsOptional()
-  @IsString()
-  editionCode: string;
-
-  @IsOptional()
-  @IsString()
-  editionName: string;
+  @ValidateNested()
+  edition: editionDto;
 
   @IsOptional()
   @IsString()

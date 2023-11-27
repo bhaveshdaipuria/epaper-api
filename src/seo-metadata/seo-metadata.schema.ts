@@ -12,11 +12,11 @@ export class SeoMetadata {
   @Prop()
   nameHindi: String;
 
-  @Prop()
-  editionCode: String;
+  @Prop({ type: String })
+  editionCode: string;
 
-  @Prop()
-  editionName: String;
+  @Prop({ type: String })
+  editionName: string;
 
   @Prop()
   type: String;
@@ -77,6 +77,18 @@ export class SeoMetadata {
     ref: 'User',
   })
   createdBy: {
+    userId: mongooseSchema.Types.ObjectId;
+    userName: String;
+  };
+
+  @Prop({
+    type: {
+      userId: mongooseSchema.Types.ObjectId,
+      userName: String,
+    },
+    ref: 'User',
+  })
+  updatedBy: {
     userId: mongooseSchema.Types.ObjectId;
     userName: String;
   };

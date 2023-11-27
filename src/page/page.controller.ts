@@ -116,14 +116,11 @@ export class PageController {
    * 2. PUT API Add augmentation to the clip, multiple augmentation can be selected
    */
 
-@Public()
-@Post('crop')
-cropClip(
-  @Body() clip : cropClipDto
-){
-  return this.PageService.cropClip(clip)
-}
-
+  @Public()
+  @Post('crop')
+  cropClip(@Body() clip: cropClipDto) {
+    return this.PageService.cropClip(clip);
+  }
 
   @Post('clip')
   @UseInterceptors(

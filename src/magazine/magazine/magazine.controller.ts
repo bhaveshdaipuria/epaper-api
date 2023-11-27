@@ -22,17 +22,11 @@ import { Roles } from 'src/auth/common/decorators/roles.decorator';
 export class MagazineController {
   constructor(private readonly MagazineServive: MagazineService) {}
 
-/************************************GET REQUESTS*************************************************/
+  /************************************GET REQUESTS*************************************************/
   @Public()
   @Get()
   getMagazines(@Query() query: any) {
     return this.MagazineServive.getMagazines(query);
-  }
-
-  @Public()
-  @Get('/published')
-  getPublishedMagazine(@Query() query: any) {
-    return this.MagazineServive.getPublishedMagazine(query);
   }
 
   @Public()
@@ -41,52 +35,26 @@ export class MagazineController {
     return this.MagazineServive.getMagazineById(id);
   }
 
-  @Public()
-  @Get('/published/:id')
-  getPublishedMagazineById(@Param('id') id: string) {
-    return this.MagazineServive.getPublishedMagazineById(id);
-  }
-
   @Post()
   createMagzine(
     @Body() magazineDto: createMagazineDto,
-    @GetCurrentUser() user : any
+    @GetCurrentUser() user: any,
   ) {
     return this.MagazineServive.createMagzine(magazineDto, user.sub);
-  }
-
-  @Post('/published')
-  createPublishedMagazine(
-    @Body() magazineDto: createPublishedMagazineDto,
-    @GetCurrentUser() user : any
-  ) {
-    return this.MagazineServive.createPublishedMagazine(magazineDto, user.sub);
   }
 
   @Put('/:id')
   updateMagazine(
     @Param('id') id: string,
     @Body() magazineDto: updateMagazineDto,
+    @GetCurrentUser() user: any,
   ) {
-    return this.MagazineServive.updateMagazine(id, magazineDto);
-  }
-
-  @Put('/published/:id')
-  updatePublishedMagazine(
-    @Param('id') id: string,
-    @Body() magazineDto: updatePublishedMagazineDto,
-  ) {
-    return this.MagazineServive.updatePublishedMagazine(id, magazineDto);
+    return this.MagazineServive.updateMagazine(id, magazineDto, user.sub);
   }
 
   @Delete('/:id')
-  deleteMagazine(@Param('id') id: string) {
-    console.log("deleting magazine", id);
-    return this.MagazineServive.deleteMagazine(id);
-  }
-
-  @Delete('/published/:id')
-  deletePublishedMagazine(@Param('id') id: string) {
-    return this.MagazineServive.deletePublishedMagazine(id);
+  deleteMagazine(@Param('id') id: string, @GetCurrentUser() user: any) {
+    console.log('deleting magazine', id);
+    return this.MagazineServive.deleteMagazine(id, user.sub);
   }
 }

@@ -7,25 +7,30 @@ import { SchedulerModule } from 'src/file-processing/file-processing.module';
 import { BullModule } from '@nestjs/bull';
 import { PdfConversionProcessor } from 'src/file-processing/file-processing.processor';
 import { ClipSchema } from 'src/page/clip.schema';
+import { AuditTrailModule } from 'src/audit-trail/audit-trail.module';
+import { UserModule } from 'src/auth/user.module';
 
 @Module({
-  imports:[
+  imports: [
     MongooseModule.forFeature([
-      {name : 'Page', schema : PageSchema},
-      {name : 'Clip', schema : ClipSchema}
+      { name: 'Page', schema: PageSchema },
+      { name: 'Clip', schema: ClipSchema },
     ]),
     BullModule.forRoot({
       redis: {
-        host: process.env.NODE_ENV === 'local' ? 'local' : process.env.SSH_SERVER,
-        port: 6379
-      }
+        host:
+          process.env.NODE_ENV === 'local' ? 'local' : process.env.SSH_SERVER,
+        port: 6379,
+      },
     }),
     BullModule.registerQueue({
-      name : 'pdf-to-image',
-    })
+      name: 'pdf-to-image',
+    }),
+    AuditTrailModule,
+    UserModule,
   ],
   controllers: [PageController],
   providers: [PageService, PdfConversionProcessor],
-  exports:[PageService]
+  exports: [PageService],
 })
 export class PageModule {}

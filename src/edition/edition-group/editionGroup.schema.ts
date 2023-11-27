@@ -17,6 +17,9 @@ export class EditionGroup {
   @Prop()
   slug: String;
 
+  @Prop({ type: Number })
+  rank: Number;
+
   @Prop({
     type: {
       userId: mongooseSchema.Types.ObjectId,
@@ -25,6 +28,18 @@ export class EditionGroup {
     ref: 'User',
   })
   createdBy: {
+    userId: mongooseSchema.Types.ObjectId;
+    userName: String;
+  };
+
+  @Prop({
+    type: {
+      userId: mongooseSchema.Types.ObjectId,
+      userName: String,
+    },
+    ref: 'User',
+  })
+  updatedBy: {
     userId: mongooseSchema.Types.ObjectId;
     userName: String;
   };
