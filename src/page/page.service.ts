@@ -629,16 +629,10 @@ export class PageService {
       imageDirectory = process.env.CDN_URL_2;
     }
 
-    console.log("imageDirectory: " + imageDirectory)
-    console.log("page.publishedDate: " + page.publishedDate)
-    console.log("changeDateUrl: " + process.env.CHANGE_DATE_URL)
-    console.log("CDN_URL_2: " + process.env.CDN_URL_2)
+    
     console.log(this.checkDate(page.publishedDate))
 
     const inputImagePath = imageDirectory + page.currentImage.image;
-
-    console.log("inputImagePath: ", inputImagePath)
-
     const outputClipPath = process.env.SSH_SERVER_CLIP_PATH + page.folderPath;
     ensureDirectoryPath(outputClipPath);
 
@@ -647,7 +641,7 @@ export class PageService {
     const command = `convert ${inputImagePath} -crop ${width}x${height}+${x}+${y} ${
       outputClipPath + clipName
     }`;
-    // const {stdout, stderr} = await exec(command);
+    const {stdout, stderr} = await exec(command);
     return clipName;
   }
 
