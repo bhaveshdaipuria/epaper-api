@@ -163,7 +163,7 @@ export class UserService {
 
       const userFields = {
         name: name ? name : user.name,
-        password: password ? password : user.password,
+        password: password ? hashedPassword : user.password,
         role: role ? role : user.role,
         permissions: permissions ? permissions : user.permissions,
         email: email ? email : user.email,
