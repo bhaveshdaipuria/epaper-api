@@ -154,9 +154,16 @@ export class UserService {
 
       let user = await this.getUserbyId(userId);
 
+      let hashedPassword;
+
+      if(password){
+        hashedPassword = await bcrypt.hash(password, 10);
+      }
+
+
       const userFields = {
         name: name ? name : user.name,
-        password: password ? password : user.password,
+        password: password ? hashedPassword : user.password,
         role: role ? role : user.role,
         permissions: permissions ? permissions : user.permissions,
         email: email ? email : user.email,
