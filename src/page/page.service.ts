@@ -629,7 +629,6 @@ export class PageService {
     return clipName;
   }
 
-
   
 
   async createClip(clipDto: createClipDto, userId, images?: string[]) {
@@ -654,14 +653,11 @@ export class PageService {
           coordinates.height,
         )
 
-        console.log(JSON.stringify(clipName))
-
-
-
-        clipPath = await 
+        clipPath = 
           process.env.NODE_ENV === 'local'
             ? 'test'
             : folderPath + clipName;
+
       }
       //MARKED CLIPPING
       if (type === ClipType.MARKEDCLIP) {

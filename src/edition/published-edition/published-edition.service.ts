@@ -96,27 +96,45 @@ export class PublishedEditionService {
   }
 
   async getPublishedEditionsByGroupWithPages(date: string): Promise<any> {
-    const tempDate = date || new Date().toISOString();
+    const tempDate = new Date(date) || new Date();
+    const start = new Date(tempDate);
+    start.setUTCHours(0, 0, 0, 0);
+    const end = new Date(tempDate);
+    end.setUTCHours(23, 59, 59, 99);
+
     try {
       const PublishedEditionsByGroupWithPages =
         await this.PublishedEditionModel.aggregate([
+          {
+            $match: {
+              publishedDate: {
+                $gte: start,
+                $lte: end,
+              },
+            },
+          },
           {
             $lookup: {
               from: 'pages',
               localField: '_id',
               foreignField: 'publishedEditionId',
-              as: 'publishedPages',
+              as: 'pages',
             },
           },
           {
-            $match: {
-              publishedDate: {
-                $gte: startOfDay(new Date(tempDate)),
-                $lte: endOfDay(new Date(tempDate)),
-              },
-              'publishedPages.publishedDate': {
-                $gte: startOfDay(new Date(tempDate)),
-                $lte: endOfDay(new Date(tempDate)),
+            $addFields: {
+              pages: {
+                $arrayElemAt: [
+                  '$pages',
+                  {
+                    $indexOfArray: [
+                      '$pages.pageNumber',
+                      {
+                        $min: '$pages.pageNumber',
+                      },
+                    ],
+                  },
+                ],
               },
             },
           },
@@ -125,12 +143,25 @@ export class PublishedEditionService {
               from: 'editiongroups',
               localField: 'groupId',
               foreignField: '_id',
-              as: 'editiongroup',
+              as: 'editionGroup',
             },
           },
           {
             $unwind: {
-              path: '$editiongroup',
+              path: '$editionGroup',
+            },
+          },
+          {
+            $lookup: {
+              from: 'editions',
+              localField: 'editionId',
+              foreignField: '_id',
+              as: 'edition',
+            },
+          },
+          {
+            $unwind: {
+              path: '$edition',
             },
           },
           {
@@ -141,18 +172,27 @@ export class PublishedEditionService {
               name: 1,
               publishedDate: 1,
               slug: 1,
-              editiongroup: 1,
-              'publishedPages.name': 1,
-              'publishedPages.currentImage': 1,
+              editionGroup: 1,
+              'pages.name': 1,
+              'pages.currentImage': 1,
+              'pages.pageNumber': 1,
+              'pages.folderPath': 1,
+              rank: '$edition.rank',
+            },
+          },
+          {
+            $sort: {
+              rank: 1,
             },
           },
           {
             $group: {
               _id: {
                 groupId: '$groupId',
-                groupName: '$editiongroup.name',
-                groupCode: '$editiongroup.code',
-                groupSlug: '$editiongroup.slug',
+                groupName: '$editionGroup.name',
+                groupCode: '$editionGroup.code',
+                groupSlug: '$editionGroup.slug',
+                rank: '$editionGroup.rank',
               },
               publishedEdition: {
                 $push: {
@@ -161,9 +201,15 @@ export class PublishedEditionService {
                   name: '$name',
                   publishedDate: '$publishedDate',
                   slug: '$slug',
-                  pages: '$publishedPages',
+                  rank: '$rank',
+                  pages: '$pages',
                 },
               },
+            },
+          },
+          {
+            $sort: {
+              '_id.rank': 1,
             },
           },
         ]);
@@ -179,29 +225,15 @@ export class PublishedEditionService {
     groupSlug: string,
     date: string,
   ): Promise<any> {
-    const tempDate = date || new Date().toISOString();
+    const tempDate = new Date(date) || new Date();
+    const start = new Date(tempDate);
+    start.setUTCHours(0, 0, 0, 0);
+    const end = new Date(tempDate);
+    end.setUTCHours(23, 59, 59, 99);
 
     try {
       const PublishedEditionByGroupIdWithPages =
         await this.PublishedEditionModel.aggregate([
-          {
-            $lookup: {
-              from: 'pages',
-              localField: '_id',
-              foreignField: 'publishedEditionId',
-              as: 'pages',
-              pipeline: [
-                {
-                  $match: {
-                    publishedDate: {
-                      $gte: startOfDay(new Date(tempDate)),
-                      $lte: endOfDay(new Date(tempDate)),
-                    },
-                  },
-                },
-              ],
-            },
-          },
           {
             $lookup: {
               from: 'editiongroups',
@@ -219,9 +251,47 @@ export class PublishedEditionService {
             $match: {
               'editionGroup.slug': groupSlug,
               publishedDate: {
-                $gte: startOfDay(new Date(tempDate)),
-                $lte: endOfDay(new Date(tempDate)),
+                $gte: start,
+                $lte: end,
               },
+            },
+          },
+          {
+            $lookup: {
+              from: 'pages',
+              localField: '_id',
+              foreignField: 'publishedEditionId',
+              as: 'pages',
+            },
+          },
+          {
+            $addFields: {
+              pages: {
+                $arrayElemAt: [
+                  '$pages',
+                  {
+                    $indexOfArray: [
+                      '$pages.pageNumber',
+                      {
+                        $min: '$pages.pageNumber',
+                      },
+                    ],
+                  },
+                ],
+              },
+            },
+          },
+          {
+            $lookup: {
+              from: 'editions',
+              localField: 'editionId',
+              foreignField: '_id',
+              as: 'edition',
+            },
+          },
+          {
+            $unwind: {
+              path: '$edition',
             },
           },
           {
@@ -239,6 +309,12 @@ export class PublishedEditionService {
               'pages.currentImage': 1,
               'pages.name': 1,
               'pages.pageNumber': 1,
+              rank: '$edition.rank',
+            },
+          },
+          {
+            $sort: {
+              rank: 1,
             },
           },
         ]);
