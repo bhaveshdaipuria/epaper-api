@@ -625,31 +625,10 @@ export class PageService {
     const command = `convert ${inputImagePath} -crop ${width}x${height}+${x}+${y} ${
       outputClipPath + clipName
     }`;
-    const { stdout, stderr } = await exec(command);
-    return { stdout, clipName };
+    const {stdout, stderr} = await exec(command);
+    return clipName;
   }
 
-  async cropImageAsync(page, x, y, width, height) {
-    return new Promise(async (resolve, reject) => {
-      const inputImagePath =
-        process.env.SSH_SERVER_IMAGE_PATH + page.currentImage.image;
-      const outputClipPath = process.env.SSH_SERVER_CLIP_PATH + page.folderPath;
-      ensureDirectoryPath(outputClipPath);
-  
-      const clipName = page.name + generateFileNameWithTimestamp() + '.jpg';
-  
-      const command = `convert ${inputImagePath} -crop ${width}x${height}+${x}+${y} ${
-        outputClipPath + clipName
-      }`;
-      
-      try {
-        const {stdout, stderr} = await exec(command);
-        resolve({stdout, clipName});
-      } catch (error) {
-        reject(error);
-      }
-    });
-  }
   
 
   async createClip(clipDto: createClipDto, userId, images?: string[]) {
@@ -665,17 +644,20 @@ export class PageService {
 
       //CROP CLIPPING
       if (isCrop || type === ClipType.CROPCLIP) {
-        clipPath = await 
+
+        const clipName = await this.cropImage(
+          page,
+          coordinates.x,
+          coordinates.y,
+          coordinates.width,
+          coordinates.height,
+        )
+
+        clipPath = 
           process.env.NODE_ENV === 'local'
             ? 'test'
-            : folderPath +
-              this.cropImageAsync(
-                page,
-                coordinates.x,
-                coordinates.y,
-                coordinates.width,
-                coordinates.height,
-              );
+            : folderPath + clipName;
+
       }
       //MARKED CLIPPING
       if (type === ClipType.MARKEDCLIP) {
@@ -723,18 +705,18 @@ export class PageService {
         coordinates.width,
         coordinates.height,
       )
-        .then(async ({ stdout, clipName }) => {
-          // console.log(stdout,clipName)
-          const createdClip = new this.ClipModel({
-            pageId,
-            type,
-            path: folderPath + clipName,
-            folderPath,
-            coordinates,
-          });
-          return await createdClip.save();
-        })
-        .catch((error) => error);
+      .then(async(clipName)=>{
+        const createdClip = new this.ClipModel({
+          pageId,
+          type,
+          path : folderPath+clipName,
+          folderPath,
+          coordinates,
+        });
+        return await createdClip.save();
+      })
+      .catch((error)=>error)
+
     } catch (error) {
       throw new InternalServerErrorException(
         `Error while creating new clip  : ${error}`,
