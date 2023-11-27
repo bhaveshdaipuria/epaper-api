@@ -22,7 +22,7 @@ import { InjectQueue } from '@nestjs/bull';
 import { Queue } from 'bull';
 // import { exec } from 'child_process';
 import { Clip, ClipType } from 'src/page/clip.schema';
-import { endOfDay, startOfDay } from 'date-fns';
+import { endOfDay, isBefore, isDate, parseISO, startOfDay } from 'date-fns';
 import { AuditTrailService } from 'src/audit-trail/audit-trail.service';
 import { UserService } from 'src/auth/user.service';
 import { getFilters } from 'src/utils/getFilters';
@@ -614,9 +614,21 @@ export class PageService {
     return pattern.test(videoId);
   }
 
+   checkDate(date: Date): boolean {
+    const changeDateUrl = process.env.CHANGE_DATE_URL || '2023-11-13';
+  
+    return isBefore(date, parseISO(changeDateUrl));
+  };
+
   async cropImage(page, x, y, width, height) {
-    const inputImagePath =
-      process.env.SSH_SERVER_IMAGE_PATH + page.currentImage.image;
+
+    let imageDirectory: string = process.env.SSH_SERVER_IMAGE_PATH;
+    if (this.checkDate(page.publishedDate)) {
+      imageDirectory = process.env.VITE_CDN_URL_2;
+    }
+
+
+    const inputImagePath = imageDirectory + process.env.SSH_SERVER_IMAGE_PATH + page.currentImage.image;
     const outputClipPath = process.env.SSH_SERVER_CLIP_PATH + page.folderPath;
     ensureDirectoryPath(outputClipPath);
 
