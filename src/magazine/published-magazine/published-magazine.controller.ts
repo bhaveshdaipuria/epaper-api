@@ -34,6 +34,13 @@ export class PublishedMagazineController {
   }
 
   @Public()
+  @Get('availableDates')
+  getAvailablePublishedDates(@Query() query: { date: string }) {
+    const { date } = query;
+    return this.PublishedMagazineService.availablePublishedDates(date);
+  }
+
+  @Public()
   @Get('/slug/:slug/date/:date')
   getPublishedMagazineWithPagesByDate(
     @Param() params: { slug: string; date: string },
