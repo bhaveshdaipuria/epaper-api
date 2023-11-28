@@ -49,6 +49,39 @@ export class PublishedMagazineService {
     private readonly AuditTrailService: AuditTrailService,
   ) {}
 
+  async availablePublishedDates(month: string): Promise<any> {
+    const today = month ? new Date(month) : new Date();
+    today.setUTCHours(0, 0, 0, 0);
+    const currMonthFirstDay = `${today.getFullYear()}-${
+      today.getMonth() + 1
+    }-01`;
+    const nextMonthFirstDay = `${today.getFullYear()}-${
+      today.getMonth() + 2
+    }-01`;
+    const firstDayOfMonth = new Date(currMonthFirstDay);
+    const firstDayOfNextMonth = new Date(nextMonthFirstDay);
+    firstDayOfMonth.setUTCHours(0, 0, 0, 0);
+    firstDayOfNextMonth.setUTCHours(0, 0, 0, 0);
+
+    const data = await this.PublishedMagazineModel.aggregate([
+      {
+        $match: {
+          publishedDate: {
+            $gte: firstDayOfMonth,
+            $lt: firstDayOfNextMonth,
+          },
+        },
+      },
+      {
+        $group: {
+          _id: '$publishedDate',
+        },
+      },
+    ]);
+
+    return { data: data };
+  }
+
   async getPublishedMagazine(query: any): Promise<any> {
     try {
       const filters = getFilters(query);

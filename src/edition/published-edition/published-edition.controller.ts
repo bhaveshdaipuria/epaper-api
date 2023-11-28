@@ -34,6 +34,13 @@ export class PublishedEditionController {
   }
 
   @Public()
+  @Get('availableDates')
+  getAvailablePublishedDates(@Query() query: { date: string }) {
+    const { date } = query;
+    return this.PublishedEditionService.availablePublishedDates(date);
+  }
+
+  @Public()
   @Get('/slug/:slug/date/:date')
   getPublishedEditionByDateWithPages(
     @Param() params: { date: string; slug: string },
