@@ -49,7 +49,10 @@ export class PublishedMagazineService {
     private readonly AuditTrailService: AuditTrailService,
   ) {}
 
-  async availablePublishedDates(month: string): Promise<any> {
+  async availablePublishedDates(
+    month: string,
+    slug: string = '',
+  ): Promise<any> {
     const today = month ? new Date(month) : new Date();
     today.setUTCHours(0, 0, 0, 0);
     const currMonthFirstDay = `${today.getFullYear()}-${
@@ -70,11 +73,17 @@ export class PublishedMagazineService {
             $gte: firstDayOfMonth,
             $lt: firstDayOfNextMonth,
           },
+          slug: slug.length > 0 ? slug : /^[a-zA-Z'-]+$/,
         },
       },
       {
         $group: {
           _id: '$publishedDate',
+        },
+      },
+      {
+        $sort: {
+          _id: -1,
         },
       },
     ]);
