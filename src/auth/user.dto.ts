@@ -21,29 +21,6 @@ export class loginDTO {
 
 }
 
-export class registerDTO {
-
-  @IsNotEmpty()
-  @IsString()
-  name: string;
-
-  @IsNotEmpty()
-  @IsEmail()
-  email: string;
-
-  @IsNotEmpty()
-  @IsString()
-  @IsStrongPassword()
-  password: string;
-
-  @IsString()
-  @IsNotEmpty()
-  role : string;
-
-  @IsOptional()
-  @IsString()
-  editionId: string
-}
 export class roleDTO{
   @IsNotEmpty()
   @IsString()
@@ -72,11 +49,23 @@ export class UsertDto {
 
   @IsOptional()
   @IsString()
-  editionId: string;
+  editionId?: string;
 
   @IsOptional()
   @IsString()
-  managerId: string;
+  managerId?: string;
+
+  // New property for edition permissions
+  @IsNotEmpty()
+  @IsArray()
+  editionPermissions?: {
+    editionId: string;
+    editionName: string;
+    editionCode: string;
+    groupName: string;
+    groupCode: string;
+    // Add other properties as needed
+  }[];
 }
 
 export class updateUserDto {

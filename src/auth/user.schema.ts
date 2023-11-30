@@ -5,6 +5,7 @@ import mongoose, {
   Schema as mongooseSchema,
 } from 'mongoose';
 import { ActionType, ModuleType } from './role/role.schema';
+import { EditionPermission } from './types/edition-permission.interface';
 
 // export type UserDocument = User & Document;
 export type UserDocument = HydratedDocument<User>;
@@ -38,6 +39,16 @@ export class User {
     },
   ])
   permissions: { module: ModuleType; actions: ActionType[] }[];
+
+  @Prop([{
+    editionId: mongoose.Schema.Types.ObjectId,
+    editionName: String,
+    editionCode: String,
+    groupName: String,
+    groupCode: String,
+    // Add other properties as needed
+  }])
+  editionPermissions: EditionPermission[];
 
   @Prop({ type: mongooseSchema.Types.ObjectId })
   managerId: mongooseSchema.Types.ObjectId;

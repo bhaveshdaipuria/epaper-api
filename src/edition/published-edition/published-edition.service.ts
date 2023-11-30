@@ -451,10 +451,10 @@ export class PublishedEditionService {
           editionPublished.id,
           {
             noOfPages,
-            name: editionPublished.name,
+            name: editionPublished.name.toString(),
             publishedDate,
             publishingTime,
-            uuid: UUID,
+            UUID,
           },
           userId,
         );
@@ -579,10 +579,9 @@ export class PublishedEditionService {
     }
   }
 
-  async updatePublishedEdition(id: string, editionDto: any, userId: string) {
+  async updatePublishedEdition(publishedEditionId: string, publishedEditiodto: any, userId: string) {
     try {
       // fetch user
-      console.log({ id, editionDto, userId });
 
       const existUser = await this.UserService.getUserbyId(userId);
 
@@ -591,13 +590,12 @@ export class PublishedEditionService {
         name,
         publishedDate, //date object
         publishingTime,
-        slug,
-        uuid,
-      } = editionDto;
+        uuid ,
+      } = publishedEditiodto;
 
       let pageCheck = true;
 
-      let publishedEdition = await this.getPublishedEditionById(id);
+      let publishedEdition = await this.getPublishedEditionById(publishedEditionId);
       // let existPublishedEdition = publishedEdition;
       //validate edition Id
       const Edition = await this.EditionService.getEditionById(
@@ -661,7 +659,7 @@ export class PublishedEditionService {
           'Edition',
           userId,
           pdfFilePaths,
-          id,
+          publishedEditionId,
           Edition.id,
           Edition.code,
           Edition.name.toString(),
@@ -681,13 +679,13 @@ export class PublishedEditionService {
         publishingTime: publishingTime
           ? publishingTime
           : publishedEdition.publishingTime,
-        slug: slug ? slug : publishedEdition.slug,
+        slug: publishedEdition.slug,
         updatedBy: { userId, userName: existUser.name },
       };
 
       const updatedPublishedEdition =
         await this.PublishedEditionModel.findOneAndUpdate(
-          { _id: id },
+          { _id: publishedEditionId },
           { $set: publishedEditionFields },
           { new: true, upsert: true, setDefaultsOnInsert: true },
         );
@@ -704,7 +702,7 @@ export class PublishedEditionService {
         publishedEditionFields,
       );
 
-      this.logger.log(`Published Edition with id : ${id} updated`);
+      this.logger.log(`Published Edition with id : ${publishedEditionId} updated`);
       return {
         data: updatedPublishedEdition,
         message: pageCheck

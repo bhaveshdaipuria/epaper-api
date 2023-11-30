@@ -88,8 +88,8 @@ export class UserService {
   }
 
   //creates a new user
-  async createUser(createUserDto: any, userId: string): Promise<UserDocument> {
-    const { name, email, password, role, permissions, createdBy } =
+  async createUser(createUserDto: UsertDto, userId: string): Promise<UserDocument> {
+    const { name, email, password, role, permissions, editionPermissions } =
       createUserDto;
     try {
       const existingUser = await this.getUserbyEmail(email);
@@ -111,6 +111,7 @@ export class UserService {
         },
         updatedBy: null,
         permissions,
+        editionPermissions
       };
       const user = new this.UserModel(newUser);
       await user.save();

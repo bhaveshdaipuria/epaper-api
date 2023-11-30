@@ -116,6 +116,7 @@ export class PublishedEditionController {
     this.PublishedEditionService.deletePublishedEdition(id, user.sub);
   }
 
+  /************************************UPLOAD REQUESTS************************************************ */
   @Roles()
   @HttpCode(HttpStatus.OK)
   @Post('uploadChunks')
@@ -131,9 +132,4 @@ export class PublishedEditionController {
     return this.PublishedEditionService.uploadComplete(totalChunks, uuid);
   }
 
-  // @Public()
-  // @Get('migrate')
-  // migrateOldFiles() {
-  //   return this.PublishedEditionService.migrateOldFiles();
-  // }
 }
