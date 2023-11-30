@@ -1,5 +1,3 @@
-// checkEditionPermission.interceptor.ts
-
 import { Injectable, NestInterceptor, ExecutionContext, CallHandler, HttpException, HttpStatus, InternalServerErrorException, ConflictException, BadRequestException, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { Observable } from 'rxjs';
 import { UserService } from 'src/auth/user.service';
@@ -21,19 +19,20 @@ export class EditionPermissionInterceptor implements NestInterceptor {
       }
 
       const hasPermission = user.editionPermissions.some(
-        (permission) => permission.editionId === request.body.editionId,
+        (permission) => {
+          return permission.editionId === request.body.editionId
+        }
       );
 
       if (!hasPermission) {
         // Case where permission is denied
-        throw new ForbiddenException('Permission denied: No access to edition');
+        throw new ForbiddenException('Permission denied: No access to this edition');
       }
 
       // If everything is fine, continue with the request
       return next.handle();
     } catch (error) {
       // Handle errors from the service or database query
-      console.error('Interceptor Error:', error);
       if (
         error instanceof ConflictException ||
         error instanceof BadRequestException ||
@@ -43,6 +42,7 @@ export class EditionPermissionInterceptor implements NestInterceptor {
       ) {
         throw error;
       }
+      console.error(error);
       throw new InternalServerErrorException(
         `${error.message}`,
       );
