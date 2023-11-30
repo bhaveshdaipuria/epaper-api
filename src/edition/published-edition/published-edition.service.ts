@@ -590,9 +590,9 @@ export class PublishedEditionService {
         name,
         publishedDate, //date object
         publishingTime,
-        uuid ,
+        UUID ,
       } = publishedEditiodto;
-
+      let uuid = UUID
       let pageCheck = true;
 
       let publishedEdition = await this.getPublishedEditionById(publishedEditionId);
@@ -609,13 +609,12 @@ export class PublishedEditionService {
         const id = Edition.parentId.toString();
         parentEdition = await this.EditionService.getEditionById(id);
       }
-
       const dateObj = publishedDate
         ? new Date(publishedDate)
         : new Date(publishedEdition.publishedDate);
       const { day, month, year } = getDate(dateObj);
-
       let pageIds;
+
       if (uuid) {
         const zipPath = renameZipFile(
           uuid,
@@ -637,7 +636,6 @@ export class PublishedEditionService {
           groupName: Edition.groupName.toString(),
         });
         const zipFile = await newZipFile.save();
-
         /**
          * this will get me {name, pdfPath, pageNumber}
          * I can update the page numers or create if they don't exist
@@ -653,6 +651,7 @@ export class PublishedEditionService {
         if (pdfFilePaths.length != noOfPages) {
           pageCheck = false;
         }
+
 
         pageIds = await this.PageService.createMultiplePages(
           dateObj,
