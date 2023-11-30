@@ -7,7 +7,7 @@ export const getFilters = (query: any) => {
   for (const key in tempQuery) {
     if (!excludedFields2.includes(key)) {
       if (regexFields.includes(key)) {
-        filters[key] = new RegExp(filters[key], 'i');
+        filters[key] = new RegExp(tempQuery[key], 'i');
       } else if (/date/i.test(key)) {
         const start = new Date(tempQuery[key]);
         start.setUTCHours(0, 0, 0, 0);

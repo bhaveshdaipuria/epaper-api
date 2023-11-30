@@ -38,6 +38,7 @@
     "decompress": "^4.2.1",
     "dotenv": "^16.3.1",
     "fxa-common-password-list": "^0.0.4",
+    "mongodb": "^6.3.0",
     "mongoose": "^7.4.3",
     "node-ssh": "^13.1.0",
     "passport": "^0.6.0",
