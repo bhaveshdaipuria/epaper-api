@@ -13,6 +13,7 @@ import { Model } from 'mongoose';
 import { Role, RoleDocument } from 'src/auth/role/role.schema';
 import { roleDTO } from '../user.dto';
 import { APIFeatures } from 'src/utils/apiFeatures';
+import { getFilters } from 'src/utils/getFilters';
 
 export class RoleService {
   private readonly logger = new Logger(RoleService.name);
@@ -49,10 +50,12 @@ export class RoleService {
     query,
   ): Promise<{ data: RoleDocument[]; total: number; results: number }> {
     try {
+      const filters = getFilters(query);
       const tempQuery = this.RoleModel.find({});
-      const total = await this.RoleModel.count();
+      const total = await this.RoleModel.count(filters);
 
       const features = new APIFeatures(tempQuery, query)
+        .filter()
         .search()
         .sort()
         .paginate();

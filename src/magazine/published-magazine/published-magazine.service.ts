@@ -9,7 +9,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import mongoose, { Model } from 'mongoose';
 import {
   PublishedMagazine,
   PublishedMagazineDocument,
@@ -52,6 +52,7 @@ export class PublishedMagazineService {
   async availablePublishedDates(
     month: string,
     slug: string = '',
+    magazineId: string = '',
   ): Promise<any> {
     const today = month ? new Date(month) : new Date();
     today.setUTCHours(0, 0, 0, 0);
@@ -66,6 +67,14 @@ export class PublishedMagazineService {
     firstDayOfMonth.setUTCHours(0, 0, 0, 0);
     firstDayOfNextMonth.setUTCHours(0, 0, 0, 0);
 
+    const filters = {};
+    if (slug.length > 0) {
+      filters['slug'] = slug;
+    }
+    if (magazineId.length > 0) {
+      filters['magazineId'] = new mongoose.Types.ObjectId(magazineId);
+    }
+
     const data = await this.PublishedMagazineModel.aggregate([
       {
         $match: {
@@ -73,7 +82,7 @@ export class PublishedMagazineService {
             $gte: firstDayOfMonth,
             $lt: firstDayOfNextMonth,
           },
-          slug: slug.length > 0 ? slug : /^[a-zA-Z'-]+$/,
+          ...filters,
         },
       },
       {

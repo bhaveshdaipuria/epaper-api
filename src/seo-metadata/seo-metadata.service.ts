@@ -8,6 +8,7 @@ import { AuditTrailDto } from 'src/audit-trail/audit-trail.dto';
 import { AuditTrailService } from 'src/audit-trail/audit-trail.service';
 import { UserService } from 'src/auth/user.service';
 import { APIFeatures } from 'src/utils/apiFeatures';
+import { getFilters } from 'src/utils/getFilters';
 
 @Injectable()
 export class SeoMetadataService {
@@ -75,10 +76,12 @@ export class SeoMetadataService {
   }
 
   async findAll(query: any): Promise<any> {
+    const filters = getFilters(query);
     const tempQuery = this.seoMetadataModel.find();
-    const total = await this.seoMetadataModel.count();
+    const total = await this.seoMetadataModel.count(filters);
 
     const features = new APIFeatures(tempQuery, query)
+      .filter()
       .search()
       .sort()
       .paginate();
