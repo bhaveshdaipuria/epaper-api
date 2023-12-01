@@ -11,7 +11,7 @@ import { EditionGroupService } from '../edition-group/edition-group.service';
 import { PageService } from 'src/page/page.service';
 import { InjectModel } from '@nestjs/mongoose';
 import { Edition } from '../edition/edition.schema';
-import { Model } from 'mongoose';
+import mongoose, { Model } from 'mongoose';
 import { PublishedEdition } from './publishedEdition.schema';
 import { ZipFile } from 'src/file-processing/zipFile.schema';
 import { APIFeatures } from 'src/utils/apiFeatures';
@@ -330,6 +330,7 @@ export class PublishedEditionService {
   async availablePublishedDates(
     month: string,
     slug: string = '',
+    editionId: string = '',
   ): Promise<any> {
     const today = month ? new Date(month) : new Date();
     today.setUTCHours(0, 0, 0, 0);
@@ -344,6 +345,14 @@ export class PublishedEditionService {
     firstDayOfMonth.setUTCHours(0, 0, 0, 0);
     firstDayOfNextMonth.setUTCHours(0, 0, 0, 0);
 
+    const filters = {};
+    if (slug.length > 0) {
+      filters['slug'] = slug;
+    }
+    if (editionId.length > 0) {
+      filters['editionId'] = new mongoose.Types.ObjectId(editionId);
+    }
+
     const data = await this.PublishedEditionModel.aggregate([
       {
         $match: {
@@ -351,7 +360,7 @@ export class PublishedEditionService {
             $gte: firstDayOfMonth,
             $lt: firstDayOfNextMonth,
           },
-          slug: slug.length > 0 ? slug : /^[a-zA-Z'-]+$/,
+          ...filters,
         },
       },
       {
