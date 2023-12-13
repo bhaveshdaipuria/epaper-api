@@ -63,6 +63,41 @@ export class PageService {
     }
   }
 
+  async getPagesByUserPermissions(query : any, user : any) : Promise<any>{
+    try {
+      const userEditions = (await this.UserService.getUserbyId(user.sub)).editionPermissions;
+      const editionIds = userEditions.map((item) => item.editionId);
+
+      const filters = getFilters(query);
+      const total = await this.PageModel.count(filters);
+      const tempQuery = this.PageModel.find({ editionId: { $in: editionIds } });
+
+      const features = new APIFeatures(tempQuery, query)
+      .filter()
+      .limitFields()
+      .search()
+      .sort()
+      .paginate();
+
+    const doc = await features.query;
+
+    return { results: doc.length, total, data: doc };
+
+
+    } catch (error) {
+      if (
+        error instanceof ConflictException ||
+        error instanceof BadRequestException ||
+        error instanceof NotFoundException
+      ) {
+        throw error;
+      }
+      throw new InternalServerErrorException(
+        `Error while creating page: ${error.message}`,
+      );
+    }
+  }
+
   async getClips(query: any): Promise<any> {
     try {
       const tempQuery = this.ClipModel.find({});
