@@ -66,6 +66,7 @@ export class AuthService {
         email: user.email,
         role: user.role,
         permissions: user.permissions,
+        editionPermissions: user.editionPermissions,
       };
 
       return { tokens, userData };
