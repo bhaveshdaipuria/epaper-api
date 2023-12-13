@@ -82,6 +82,34 @@ export class EditionService {
       );
     }
   }
+  async getEditionsByUserPermission(query, user){
+    try {
+
+      const userEditions = (await this.UserService.getUserbyId(user.sub)).editionPermissions;
+      const editionIds = userEditions.map((item) => item.editionId);
+
+      const temp = {...query,  editionId: { $in: editionIds }}
+
+      const filters = getFilters(temp);
+      const total = await this.EditionModel.count(filters);
+      const tempQuery = this.EditionModel.find({editionId: { $in: editionIds }});
+
+      const features = new APIFeatures(tempQuery, query)
+        .filter()
+        .search()
+        .sort()
+        .limitFields()
+        .paginate();
+
+      const doc = await features.query;
+
+      return { results: doc.length, total, data: doc };
+    } catch (error) {
+      throw new InternalServerErrorException(
+        `Error while fetching editions : ${error.message}`,
+      );
+    }
+  }
 
   async getEditionCodeAndName() {
     return await this.EditionModel.find().select('name code -_id');

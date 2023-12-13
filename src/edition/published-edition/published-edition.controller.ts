@@ -32,10 +32,18 @@ export class PublishedEditionController {
   @Get()
   getPublishedEditions(
     @Query() query: any,
+  ) {    
+    return this.PublishedEditionService.getPublishedEditions(query);
+  }
+
+
+  @Get()
+  getPublishedEditionsByUserPermission(
+    @Query() query: any,
     @GetCurrentUser() user: any
     
   ) {    
-    return this.PublishedEditionService.getPublishedEditions(query);
+    return this.PublishedEditionService.getPublishedEditionsByUserPermission(query, user);
   }
 
   @Public()

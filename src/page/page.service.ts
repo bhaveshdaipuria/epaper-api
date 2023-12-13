@@ -68,7 +68,9 @@ export class PageService {
       const userEditions = (await this.UserService.getUserbyId(user.sub)).editionPermissions;
       const editionIds = userEditions.map((item) => item.editionId);
 
-      const filters = getFilters(query);
+      const temp = {...query,  editionId: { $in: editionIds }}
+
+      const filters = getFilters(temp);
       const total = await this.PageModel.count(filters);
       const tempQuery = this.PageModel.find({ editionId: { $in: editionIds } });
 
@@ -82,8 +84,6 @@ export class PageService {
     const doc = await features.query;
 
     return { results: doc.length, total, data: doc };
-
-
     } catch (error) {
       if (
         error instanceof ConflictException ||

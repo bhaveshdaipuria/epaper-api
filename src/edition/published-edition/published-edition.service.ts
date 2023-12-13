@@ -421,6 +421,33 @@ export class PublishedEditionService {
     }
   }
 
+  async getPublishedEditionsByUserPermission(query, user){
+    try {
+      const userEditions = (await this.UserService.getUserbyId(user.sub)).editionPermissions;
+      const editionIds = userEditions.map((item) => item.editionId);
+
+      const temp = {...query,  editionId: { $in: editionIds }}
+
+      const filters = getFilters(temp);
+      const total = await this.PublishedEditionModel.count(filters);
+      const tempQuery = this.PublishedEditionModel.find({editionId: { $in: editionIds }});
+
+      const features = new APIFeatures(tempQuery, query)
+        .filter()
+        .search()
+        .sort()
+        .paginate();
+
+      const doc = await features.query;
+
+      return { results: doc.length, total, data: doc };
+    } catch (error) {
+      throw new InternalServerErrorException(
+        `Error while fetching published editions : ${error.message}`,
+      );
+    }
+  }
+
   async createPublishedEdition(
     publishedEditionDto: createPublishedEditionDto,
     userId: string,
