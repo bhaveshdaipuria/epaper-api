@@ -35,9 +35,15 @@ export class PublishedMagazineController {
 
   @Public()
   @Get('availableDates')
-  getAvailablePublishedDates(@Query() query: { date: string; slug?: string }) {
-    const { date, slug } = query;
-    return this.PublishedMagazineService.availablePublishedDates(date, slug);
+  getAvailablePublishedDates(
+    @Query() query: { date: string; slug?: string; magazineId: string },
+  ) {
+    const { date, slug, magazineId } = query;
+    return this.PublishedMagazineService.availablePublishedDates(
+      date,
+      slug,
+      magazineId,
+    );
   }
 
   @Public()
