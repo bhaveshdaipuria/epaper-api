@@ -37,7 +37,7 @@ export class PageController {
     return this.PageService.getPages(query);
   }
 
-  @Get()
+  @Get('/user')
   getPagesByUserPermissions(
     @Query() query: any,
     @GetCurrentUser() user: any
