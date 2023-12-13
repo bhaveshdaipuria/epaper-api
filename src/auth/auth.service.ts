@@ -19,7 +19,7 @@ import { JwtService } from '@nestjs/jwt/dist';
 import * as bcrypt from 'bcrypt';
 import { Role } from 'src/auth/role/role.schema';
 import { RoleService } from './role/role.service';
-import { UsertDto, loginDTO, registerDTO, roleDTO } from 'src/auth/user.dto';
+import { UsertDto, loginDTO, roleDTO } from 'src/auth/user.dto';
 
 const commonPassworList = require('fxa-common-password-list');
 
@@ -56,7 +56,6 @@ export class AuthService {
         user.id,
         user.email,
         user.role,
-        user.permissions,
       );
       this.updateRefreshToken(user.id, tokens.refresh_token);
 
@@ -67,6 +66,7 @@ export class AuthService {
         email: user.email,
         role: user.role,
         permissions: user.permissions,
+        editionPermissions: user.editionPermissions,
       };
 
       return { tokens, userData };
@@ -90,6 +90,7 @@ export class AuthService {
       password,
       role: roleName,
       permissions,
+      editionPermissions,
       editionId,
       managerId,
     } = UsertDto;
@@ -99,15 +100,6 @@ export class AuthService {
       const existingUser = await this.userService.getUserbyEmail(email);
       if (existingUser) {
         throw new ConflictException('User with the same email already exists');
-      }
-
-      if (managerId) {
-        const manager = await this.userService.getUserbyId(managerId);
-        if (manager.role == 'USER') {
-          throw new ConflictException(
-            `Manager assigned should be Adming or a Super-admin`,
-          );
-        }
       }
 
       //check if the given role is valid
@@ -123,9 +115,9 @@ export class AuthService {
           password: hashedPassword,
           role: role.name,
           permissions,
+          editionPermissions,
           editionId: editionId ? editionId : null,
           managerId: managerId ? managerId : null,
-          createdBy: userId,
         },
         userId,
       );
@@ -134,8 +126,7 @@ export class AuthService {
       const tokens = await this.getTokens(
         user.id,
         email,
-        role.name,
-        user.permissions,
+        role.name
       );
 
       await this.updateRefreshToken(user.id, tokens.refresh_token);
@@ -180,8 +171,7 @@ export class AuthService {
       const tokens = await this.getTokens(
         user.id,
         user.email,
-        user.role,
-        user.permissions,
+        user.role
       );
       this.updateRefreshToken(user.id, tokens.refresh_token);
 
@@ -210,8 +200,7 @@ export class AuthService {
   async getTokens(
     userId: string,
     email: string,
-    role: string,
-    permissions: any,
+    role: string
   ): Promise<Tokens> {
     const [at, rt] = await Promise.all([
       //Signing access token

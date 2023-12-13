@@ -88,8 +88,8 @@ export class UserService {
   }
 
   //creates a new user
-  async createUser(createUserDto: any, userId: string): Promise<UserDocument> {
-    const { name, email, password, role, permissions, createdBy } =
+  async createUser(createUserDto: UsertDto, userId: string): Promise<UserDocument> {
+    const { name, email, password, role, permissions, editionPermissions } =
       createUserDto;
     try {
       const existingUser = await this.getUserbyEmail(email);
@@ -111,6 +111,7 @@ export class UserService {
         },
         updatedBy: null,
         permissions,
+        editionPermissions
       };
       const user = new this.UserModel(newUser);
       await user.save();
@@ -147,7 +148,7 @@ export class UserService {
     userDto: updateUserDto,
     userId: string,
   ): Promise<UserDocument> {
-    const { name, role, permissions, email, status, password } = userDto;
+    const { name, role, permissions,editionPermissions, email, status, password } = userDto;
     try {
       // fetch user who perform this operation
       const existUser = await this.getUserbyId(userId);
@@ -166,6 +167,7 @@ export class UserService {
         password: password ? hashedPassword : user.password,
         role: role ? role : user.role,
         permissions: permissions ? permissions : user.permissions,
+        editionPermissions: editionPermissions ? editionPermissions : user.editionPermissions,
         email: email ? email : user.email,
         status: status ? status : user.status,
         updatedBy: {
@@ -177,7 +179,7 @@ export class UserService {
       const updatedUser = await this.UserModel.findOneAndUpdate(
         { _id: userId },
         { $set: userFields },
-        { new: true, upsert: true, setDefaultsOnInsert: true },
+        { new: true, upsert: true, setDefaultsOnInsert: true, select: '-password' },
       );
 
       this.logger.log(`User with id ${userId} updated`);

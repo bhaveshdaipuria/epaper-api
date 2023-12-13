@@ -82,6 +82,39 @@ export class EditionService {
       );
     }
   }
+  async getEditionsByUserPermission(query, user) {
+    try {
+      const tempUser = await this.UserService.getUserbyId(user.sub);
+      const userEditions = tempUser.editionPermissions;
+      const role = tempUser.role;
+
+      let findFilters = {};
+      if (role !== 'SUPERADMIN') {
+        const editionIds = userEditions.map((item) => item.editionId);
+        findFilters = { _id: { $in: editionIds } };
+      }
+      const temp = { ...findFilters, ...query };
+
+      const countFilters = getFilters(temp);
+      const total = await this.EditionModel.count(countFilters);
+      const tempQuery = this.EditionModel.find(findFilters);
+
+      const features = new APIFeatures(tempQuery, query)
+        .filter()
+        .search()
+        .sort()
+        .limitFields()
+        .paginate();
+
+      const doc = await features.query;
+
+      return { results: doc.length, total, data: doc };
+    } catch (error) {
+      throw new InternalServerErrorException(
+        `Error while fetching editions : ${error.message}`,
+      );
+    }
+  }
 
   async getEditionCodeAndName() {
     return await this.EditionModel.find().select('name code -_id');
@@ -299,7 +332,7 @@ export class EditionService {
     const { groupId, name, parentId, noOfPages, slug, rank, publishingTime } =
       editionDto;
 
-      console.log(editionDto)
+    console.log(editionDto);
 
     try {
       // fetch user
@@ -308,7 +341,6 @@ export class EditionService {
       // Fetch the existing edition
       let existingEdition = await this.getEditionById(id);
       let parentEdition = await this.getEditionById(parentId);
-
 
       if (!existingEdition)
         throw new NotFoundException(`Edition ${id} does not exist`);
@@ -319,12 +351,9 @@ export class EditionService {
         ? await this.EditionGroupService.getEditionGroupById(groupId)
         : null;
 
-
-
       // Check if groupId and parentId are being updated
       // Both groupId and parentId are being updated
       if (groupId && parentId) {
-
         // Fetch the new parent edition
         const newParentEdition = await this.EditionModel.findById(parentId);
         // Ensure the new parent and the new groupId have the same groupId
@@ -333,9 +362,7 @@ export class EditionService {
             'New parent and new groupId must have the same groupId',
           );
         }
-
       } else if (groupId) {
-
         // Only groupId is being updated
         // Ensure the existing parent has the same groupId
         if (existingEdition.parentId) {
@@ -351,9 +378,7 @@ export class EditionService {
             );
           }
         }
-
       } else if (parentId) {
-
         // Only parentId is being updated
         // Ensure the groupId remains the same
         const newParentEdition = await this.EditionModel.findById(parentId);
@@ -366,7 +391,6 @@ export class EditionService {
             'If parentId is being updated, groupId must remain the same',
           );
         }
-
       }
 
       const updatedFields = {
@@ -384,13 +408,11 @@ export class EditionService {
         updatedBy: { userId, userName: existUser.name },
       };
 
-
       const updatedEdition = await this.EditionModel.findOneAndUpdate(
         { _id: id },
         { $set: updatedFields },
         { new: true, upsert: true, setDefaultsOnInsert: true },
       );
-
 
       this.logger.log(`Edition with id: ${id} updated`);
 

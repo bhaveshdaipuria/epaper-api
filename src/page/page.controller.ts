@@ -9,9 +9,7 @@ import {
   Param,
   Req,
   ParseFilePipeBuilder,
-  MaxFileSizeValidator,
   HttpStatus,
-  HttpException,
   Query,
   Delete,
 } from '@nestjs/common';
@@ -23,10 +21,8 @@ import { Request } from 'express';
 import { GetCurrentUser, Public } from 'src/auth/common/decorators';
 import {
   ensureDirectoryPath,
-  generateFileNameWithTimestamp,
 } from 'src/utils/fileProcessing';
-import * as fs from 'fs';
-import path from 'path';
+
 import { v4 as uuidv4 } from 'uuid';
 import { ClipType } from 'src/page/clip.schema';
 import { Roles } from 'src/auth/common/decorators/roles.decorator';
@@ -40,6 +36,16 @@ export class PageController {
   getPages(@Query() query: any) {
     return this.PageService.getPages(query);
   }
+
+  @Get('/user')
+  getPagesByUserPermissions(
+    @Query() query: any,
+    @GetCurrentUser() user: any
+  ) {
+    return this.PageService.getPagesByUserPermissions(query,user);
+  }
+
+
 
   @Public()
   @Get('clips')

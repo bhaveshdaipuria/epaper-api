@@ -20,6 +20,7 @@ import { diskStorage } from 'multer';
 import { GetCurrentUser, Public } from 'src/auth/common/decorators';
 import { Roles } from 'src/auth/common/decorators/roles.decorator';
 import { PublishedEditionService } from './published-edition.service';
+import { EditionPermissionInterceptor } from 'src/middleware/edition-permission.interceptor';
 
 @Controller('published-editions')
 export class PublishedEditionController {
@@ -29,8 +30,20 @@ export class PublishedEditionController {
 
   @Public()
   @Get()
-  getPublishedEditions(@Query() query: any) {
+  getPublishedEditions(
+    @Query() query: any,
+  ) {    
     return this.PublishedEditionService.getPublishedEditions(query);
+  }
+
+
+  @Get('user')
+  getPublishedEditionsByUserPermission(
+    @Query() query: any,
+    @GetCurrentUser() user: any
+    
+  ) {    
+    return this.PublishedEditionService.getPublishedEditionsByUserPermission(query, user);
   }
 
   @Public()
@@ -89,7 +102,9 @@ export class PublishedEditionController {
 
   /************************************POST REQUESTS*************************************************/
 
+  
   @Roles()
+  @UseInterceptors(EditionPermissionInterceptor)
   @Post()
   createPublishedEdition(
     @Body() publishedEdition: any,
@@ -101,27 +116,30 @@ export class PublishedEditionController {
     );
   }
   /************************************UPDATE REQUESTS*************************************************/
-  @Roles()
-  @Put(':id')
-  updatePublishedEdtions(
-    @Body() publishedEdition: any,
-    @Param('id') id: string,
-    @GetCurrentUser() user: any,
-  ) {
-    return this.PublishedEditionService.updatePublishedEdition(
-      id,
-      publishedEdition,
-      user.sub,
-    );
-  }
+// NOT IN USE
+  // @Roles()
+  // @Put(':id')
+  // updatePublishedEdtions(
+  //   @Body() publishedEdition: any,
+  //   @Param('id') id: string,
+  //   @GetCurrentUser() user: any,
+  // ) {
+  //   return this.PublishedEditionService.updatePublishedEdition(
+  //     id,
+  //     publishedEdition,
+  //     user.sub,
+  //   );
+  // }
   /************************************DELETE REQUESTS*************************************************/
 
   @Roles()
+  @UseInterceptors(EditionPermissionInterceptor)
   @Delete('/published/:id')
   deletePublishedEdition(@Param('id') id: string, @GetCurrentUser() user: any) {
     this.PublishedEditionService.deletePublishedEdition(id, user.sub);
   }
 
+  /************************************UPLOAD REQUESTS************************************************ */
   @Roles()
   @HttpCode(HttpStatus.OK)
   @Post('uploadChunks')
@@ -137,9 +155,4 @@ export class PublishedEditionController {
     return this.PublishedEditionService.uploadComplete(totalChunks, uuid);
   }
 
-  // @Public()
-  // @Get('migrate')
-  // migrateOldFiles() {
-  //   return this.PublishedEditionService.migrateOldFiles();
-  // }
 }
