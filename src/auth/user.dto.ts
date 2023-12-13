@@ -73,6 +73,9 @@ export class updateUserDto {
   @IsString()
   name?: string;
 
+
+
+
   @IsOptional()
   @IsStrongPassword()
   password: string;
@@ -84,6 +87,10 @@ export class updateUserDto {
   @IsOptional()
   @IsArray()
   permissions?: any
+
+  @IsOptional()
+  @IsArray()
+  editionPermissions? : any
 
   @IsOptional()
   @IsEmail()
