@@ -37,7 +37,7 @@ export class PublishedEditionController {
   }
 
 
-  @Get()
+  @Get('user')
   getPublishedEditionsByUserPermission(
     @Query() query: any,
     @GetCurrentUser() user: any

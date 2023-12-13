@@ -41,7 +41,7 @@ export class EditionController {
     return this.EditionService.getEditions(query);
   }
 
-  @Get()
+  @Get('user')
   getEditionsByUserPermission(@Query() query: any, @GetCurrentUser() user : any) {
     return this.EditionService.getEditionsByUserPermission(query,user);
   }
