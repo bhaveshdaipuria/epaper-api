@@ -63,27 +63,33 @@ export class PageService {
     }
   }
 
-  async getPagesByUserPermissions(query : any, user : any) : Promise<any>{
+  async getPagesByUserPermissions(query: any, user: any): Promise<any> {
     try {
-      const userEditions = (await this.UserService.getUserbyId(user.sub)).editionPermissions;
-      const editionIds = userEditions.map((item) => item.editionId);
+      const tempUser = await this.UserService.getUserbyId(user.sub);
+      const userEditions = tempUser.editionPermissions;
+      const role = tempUser.role;
 
-      const temp = {...query,  editionId: { $in: editionIds }}
+      let findFilters = {};
+      if (role !== 'SUPERADMIN') {
+        const editionIds = userEditions.map((item) => item.editionId);
+        findFilters = { editionId: { $in: editionIds } };
+      }
+      const temp = { ...findFilters, ...query };
 
-      const filters = getFilters(temp);
-      const total = await this.PageModel.count(filters);
-      const tempQuery = this.PageModel.find({ editionId: { $in: editionIds } });
+      const countFilters = getFilters(temp);
+      const total = await this.PageModel.count(countFilters);
+      const tempQuery = this.PageModel.find({ ...findFilters });
 
       const features = new APIFeatures(tempQuery, query)
-      .filter()
-      .limitFields()
-      .search()
-      .sort()
-      .paginate();
+        .filter()
+        .limitFields()
+        .search()
+        .sort()
+        .paginate();
 
-    const doc = await features.query;
+      const doc = await features.query;
 
-    return { results: doc.length, total, data: doc };
+      return { results: doc.length, total, data: doc };
     } catch (error) {
       if (
         error instanceof ConflictException ||
@@ -649,23 +655,19 @@ export class PageService {
     return pattern.test(videoId);
   }
 
-   checkDate(date: Date): boolean {
+  checkDate(date: Date): boolean {
     const changeDateUrl = process.env.CHANGE_DATE_URL || '2023-11-13';
-  
+
     return isBefore(date, parseISO(changeDateUrl));
-  };
+  }
 
   async cropImage(page, x, y, width, height) {
-
-    
-
     let imageDirectory: string = process.env.SSH_SERVER_IMAGE_PATH;
     if (this.checkDate(page.publishedDate)) {
       imageDirectory = process.env.CDN_URL_2;
     }
 
-    
-    console.log(this.checkDate(page.publishedDate))
+    console.log(this.checkDate(page.publishedDate));
 
     const inputImagePath = imageDirectory + page.currentImage.image;
     const outputClipPath = process.env.SSH_SERVER_CLIP_PATH + page.folderPath;
@@ -676,39 +678,39 @@ export class PageService {
     const command = `convert ${inputImagePath} -crop ${width}x${height}+${x}+${y} ${
       outputClipPath + clipName
     }`;
-    const {stdout, stderr} = await exec(command);
+    const { stdout, stderr } = await exec(command);
     return clipName;
   }
 
-  
-
   async createClip(clipDto: createClipDto, userId, images?: string[]) {
-    const { pageId, folderPath, type, coordinates, video, link, image, isCrop } =
-      clipDto;
+    const {
+      pageId,
+      folderPath,
+      type,
+      coordinates,
+      video,
+      link,
+      image,
+      isCrop,
+    } = clipDto;
     try {
       const page = await this.getPageById(pageId);
       if (!page) throw new NotFoundException(`Page ${pageId} not found`);
 
       let clipPath, imageObj;
 
-      
-
       //CROP CLIPPING
       if (isCrop || type === ClipType.CROPCLIP) {
-
         const clipName = await this.cropImage(
           page,
           coordinates.x,
           coordinates.y,
           coordinates.width,
           coordinates.height,
-        )
+        );
 
-        clipPath = 
-          process.env.NODE_ENV === 'local'
-            ? 'test'
-            : folderPath + clipName;
-
+        clipPath =
+          process.env.NODE_ENV === 'local' ? 'test' : folderPath + clipName;
       }
       //MARKED CLIPPING
       if (type === ClipType.MARKEDCLIP) {
@@ -721,9 +723,6 @@ export class PageService {
             altText: image.altText,
           };
         }
-
-
-
       }
 
       const createdClip = new this.ClipModel({
@@ -756,18 +755,17 @@ export class PageService {
         coordinates.width,
         coordinates.height,
       )
-      .then(async(clipName)=>{
-        const createdClip = new this.ClipModel({
-          pageId,
-          type,
-          path : folderPath+clipName,
-          folderPath,
-          coordinates,
-        });
-        return await createdClip.save();
-      })
-      .catch((error)=>error)
-
+        .then(async (clipName) => {
+          const createdClip = new this.ClipModel({
+            pageId,
+            type,
+            path: folderPath + clipName,
+            folderPath,
+            coordinates,
+          });
+          return await createdClip.save();
+        })
+        .catch((error) => error);
     } catch (error) {
       throw new InternalServerErrorException(
         `Error while creating new clip  : ${error}`,
