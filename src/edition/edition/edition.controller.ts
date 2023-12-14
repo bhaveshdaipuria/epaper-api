@@ -37,9 +37,15 @@ export class EditionController {
   /************************************GET REQUESTS*************************************************/
   @Public()
   @Get()
-  getEditions(@Query() query: any, @GetCurrentUser() user : any) {
+  getEditions(@Query() query: any) {
     return this.EditionService.getEditions(query);
   }
+
+  @Get('user')
+  getEditionsByUserPermission(@Query() query: any, @GetCurrentUser() user : any) {
+    return this.EditionService.getEditionsByUserPermission(query,user);
+  }
+
   @Public()
   @Get('subEditions')
   getSubEditions(@Query() query: any) {

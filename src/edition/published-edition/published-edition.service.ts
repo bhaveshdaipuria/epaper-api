@@ -334,11 +334,14 @@ export class PublishedEditionService {
   ): Promise<any> {
     const today = month ? new Date(month) : new Date();
     today.setUTCHours(0, 0, 0, 0);
-    const currMonthFirstDay = `${today.getFullYear()}-${
-      today.getMonth() + 1
+    const currMonth = today.getMonth() + 1;
+    const currYear = today.getFullYear();
+    const nextMonth = currMonth === 12 ? 1 : currMonth + 1;
+    const currMonthFirstDay = `${currYear}-${
+      currMonth < 10 ? `0${currMonth}` : currMonth
     }-01`;
-    const nextMonthFirstDay = `${today.getFullYear()}-${
-      today.getMonth() + 2
+    const nextMonthFirstDay = `${currMonth === 12 ? currYear + 1 : currYear}-${
+      nextMonth < 10 ? `0${nextMonth}` : nextMonth
     }-01`;
     const firstDayOfMonth = new Date(currMonthFirstDay);
     const firstDayOfNextMonth = new Date(nextMonthFirstDay);
@@ -417,6 +420,40 @@ export class PublishedEditionService {
       }
       throw new InternalServerErrorException(
         `Error while fetching published edition with id ${id} : ${error.message}`,
+      );
+    }
+  }
+
+  async getPublishedEditionsByUserPermission(query, user) {
+    try {
+      const tempUser = await this.UserService.getUserbyId(user.sub);
+      const userEditions = tempUser.editionPermissions;
+      const role = tempUser.role;
+
+      let findFilters = {};
+      if (role !== 'SUPERADMIN') {
+        const editionIds = userEditions.map((item) => item.editionId);
+        findFilters = { editionId: { $in: editionIds } };
+      }
+      const temp = { ...findFilters, ...query };
+
+      const countFilters = getFilters(temp);
+      const total = await this.PublishedEditionModel.count(countFilters);
+      const tempQuery = this.PublishedEditionModel.find(findFilters);
+
+      const features = new APIFeatures(tempQuery, query)
+        .filter()
+        .search()
+        .sort()
+        .limitFields()
+        .paginate();
+
+      const doc = await features.query;
+
+      return { results: doc.length, total, data: doc };
+    } catch (error) {
+      throw new InternalServerErrorException(
+        `Error while fetching published editions : ${error.message}`,
       );
     }
   }
@@ -588,7 +625,11 @@ export class PublishedEditionService {
     }
   }
 
-  async updatePublishedEdition(publishedEditionId: string, publishedEditiodto: any, userId: string) {
+  async updatePublishedEdition(
+    publishedEditionId: string,
+    publishedEditiodto: any,
+    userId: string,
+  ) {
     try {
       // fetch user
 
@@ -599,12 +640,13 @@ export class PublishedEditionService {
         name,
         publishedDate, //date object
         publishingTime,
-        uuid ,
+        UUID,
       } = publishedEditiodto;
-
+      let uuid = UUID;
       let pageCheck = true;
 
-      let publishedEdition = await this.getPublishedEditionById(publishedEditionId);
+      let publishedEdition =
+        await this.getPublishedEditionById(publishedEditionId);
       // let existPublishedEdition = publishedEdition;
       //validate edition Id
       const Edition = await this.EditionService.getEditionById(
@@ -618,13 +660,12 @@ export class PublishedEditionService {
         const id = Edition.parentId.toString();
         parentEdition = await this.EditionService.getEditionById(id);
       }
-
       const dateObj = publishedDate
         ? new Date(publishedDate)
         : new Date(publishedEdition.publishedDate);
       const { day, month, year } = getDate(dateObj);
-
       let pageIds;
+
       if (uuid) {
         const zipPath = renameZipFile(
           uuid,
@@ -646,7 +687,6 @@ export class PublishedEditionService {
           groupName: Edition.groupName.toString(),
         });
         const zipFile = await newZipFile.save();
-
         /**
          * this will get me {name, pdfPath, pageNumber}
          * I can update the page numers or create if they don't exist
@@ -711,7 +751,9 @@ export class PublishedEditionService {
         publishedEditionFields,
       );
 
-      this.logger.log(`Published Edition with id : ${publishedEditionId} updated`);
+      this.logger.log(
+        `Published Edition with id : ${publishedEditionId} updated`,
+      );
       return {
         data: updatedPublishedEdition,
         message: pageCheck

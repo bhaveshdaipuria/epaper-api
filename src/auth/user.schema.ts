@@ -41,7 +41,7 @@ export class User {
   permissions: { module: ModuleType; actions: ActionType[] }[];
 
   @Prop([{
-    editionId: mongoose.Schema.Types.ObjectId,
+    editionId: String,
     editionName: String,
     editionCode: String,
     groupName: String,

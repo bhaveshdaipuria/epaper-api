@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { MongodbModule } from './utils/mongodb.module';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
@@ -54,3 +54,5 @@ import { PublishedMagazineModule } from './magazine/published-magazine/published
   ]
 })
 export class AppModule {}
+
+
