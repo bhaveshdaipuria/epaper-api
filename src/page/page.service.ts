@@ -694,6 +694,7 @@ export class PageService {
       const createdClip = new this.ClipModel({
         pageId,
         type,
+        isCrop,
         path: clipPath,
         folderPath,
         coordinates,
