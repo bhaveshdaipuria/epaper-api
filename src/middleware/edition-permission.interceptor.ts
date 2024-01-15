@@ -13,10 +13,15 @@ export class EditionPermissionInterceptor implements NestInterceptor {
     try {
       const user = await this.userService.getUserbyId(userId);
 
+      if(user && user.role ==='SUPERADMIN'){
+        return next.handle();
+      }
+
       if (!user || !user.editionPermissions) {
         // Case where the user or editionPermissions is not found
         throw new HttpException('Permission denied: User or permissions not found', HttpStatus.FORBIDDEN);
       }
+
 
       const hasPermission = user.editionPermissions.some(
         (permission) => {

@@ -38,8 +38,12 @@ export class UserController{
 
   @Roles()
   @Put(':id')
-  async updateUser(@Body() user: updateUserDto, @Param('id') userId: string) {
-    return this.UserService.updateUser(user, userId);
+  async updateUser(
+    @Body() user: updateUserDto,
+    @Param('id') userId: string,
+    @GetCurrentUser() currentUser: any
+  ) {
+    return this.UserService.updateUser(user, userId,currentUser);
   }
 
   @Roles()
@@ -56,7 +60,6 @@ export class UserController{
     @Res() res: Response,
     @GetCurrentUser() user: any,
   ) {
-    console.log("current user: ",user);
     const userId = user.sub;
     const tokens = await this.AuthService.register(UsertDto, userId);
     return res.status(201).json({ tokens });

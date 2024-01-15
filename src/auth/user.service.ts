@@ -147,21 +147,15 @@ export class UserService {
   async updateUser(
     userDto: updateUserDto,
     userId: string,
+    currentUser: any
   ): Promise<UserDocument> {
     const { name, role, permissions,editionPermissions, email, status, password } = userDto;
     try {
-      // fetch user who perform this operation
-      const existUser = await this.getUserbyId(userId);
-
       let user = await this.getUserbyId(userId);
-
       let hashedPassword;
-
       if(password){
         hashedPassword = await bcrypt.hash(password, 10);
       }
-
-
       const userFields = {
         name: name ? name : user.name,
         password: password ? hashedPassword : user.password,
@@ -171,8 +165,8 @@ export class UserService {
         email: email ? email : user.email,
         status: status ? status : user.status,
         updatedBy: {
-          userId,
-          userName: existUser.name,
+          userId : currentUser.sub,
+          userName: currentUser.name,
         },
       };
 
@@ -183,14 +177,17 @@ export class UserService {
       );
 
       this.logger.log(`User with id ${userId} updated`);
+      if(status === 'inactive'  || permissions || editionPermissions){
+        await this.removeRefreshToken(userId)
+      }
 
       //AUDIT TRAIL
 
       await this.AuditTrailService.checkAndUpdateField(
         'Update',
         'Edition',
-        userId,
-        existUser.name,
+        currentUser.sub,
+        currentUser.name,
         user._id,
         user,
         userFields,
@@ -269,10 +266,18 @@ export class UserService {
   async removeRefreshToken(userId: string) {
     try {
       const user = await this.UserModel.findOne().where({ _id: userId });
-
-      if (user.refreshToken != null) user.refreshToken = null;
+      let userFields = {
+        refreshToken : user.refreshToken
+      }
+      // if (user.refreshToken != null) user.refreshToken = null;
+      if (user.refreshToken != null) userFields.refreshToken = null;
       this.logger.log(`User logged out with ${userId}`);
-      return await user.save();
+      const updatedUser = await this.UserModel.findOneAndUpdate(
+        { _id: userId },
+        { $set: userFields },
+        { new: true, upsert: true, setDefaultsOnInsert: true, select: '-password' },
+      );
+      return updatedUser
     } catch (error) {
       if (
         error instanceof BadRequestException ||

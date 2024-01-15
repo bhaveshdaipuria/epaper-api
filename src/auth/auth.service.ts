@@ -39,7 +39,7 @@ export class AuthService {
     try {
       //find the user by email
       const user = await this.userService.getUserbyEmail(email);
-      if (!user) {
+      if (!user || user.status!=='active') {
         throw new NotFoundException('User not found');
       }
 

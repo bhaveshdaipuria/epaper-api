@@ -76,13 +76,13 @@ export class User {
 
   @Prop({
     type: {
-      userId: mongooseSchema.Types.ObjectId,
+      userId: mongooseSchema.Types.ObjectId || String,
       userName: String,
     },
     ref: 'User',
   })
   createdBy: {
-    userId: mongooseSchema.Types.ObjectId;
+    userId: mongooseSchema.Types.ObjectId | String;
     userName: String;
   };
 }
