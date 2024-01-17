@@ -337,49 +337,39 @@ export class PublishedEditionService {
     const currMonth = today.getMonth() + 1;
     const currYear = today.getFullYear();
     const nextMonth = currMonth === 12 ? 1 : currMonth + 1;
-    const currMonthFirstDay = `${currYear}-${
-      currMonth < 10 ? `0${currMonth}` : currMonth
-    }-01`;
+    const currMonthFirstDay = `${currYear}-${currMonth.toString().padStart(2, '0')}-01`;
     const nextMonthFirstDay = `${currMonth === 12 ? currYear + 1 : currYear}-${
-      nextMonth < 10 ? `0${nextMonth}` : nextMonth
+      nextMonth.toString().padStart(2, '0')
     }-01`;
     const firstDayOfMonth = new Date(currMonthFirstDay);
     const firstDayOfNextMonth = new Date(nextMonthFirstDay);
     firstDayOfMonth.setUTCHours(0, 0, 0, 0);
     firstDayOfNextMonth.setUTCHours(0, 0, 0, 0);
-
-    const filters = {};
+  
+    const filters: any = {};
     if (slug.length > 0) {
-      filters['slug'] = slug;
+      filters.slug = slug;
     }
     if (editionId.length > 0) {
-      filters['editionId'] = new mongoose.Types.ObjectId(editionId);
+      filters.editionId = new mongoose.Types.ObjectId(editionId);
     }
-
-    const data = await this.PublishedEditionModel.aggregate([
-      {
-        $match: {
-          publishedDate: {
-            $gte: firstDayOfMonth,
-            $lt: firstDayOfNextMonth,
-          },
-          ...filters,
+  
+    const distinctDates = await this.PublishedEditionModel
+      .find({
+        publishedDate: {
+          $gte: firstDayOfMonth,
+          $lt: firstDayOfNextMonth,
         },
-      },
-      {
-        $group: {
-          _id: '$publishedDate',
-        },
-      },
-      {
-        $sort: {
-          _id: -1,
-        },
-      },
-    ]);
-
-    return { data: data };
+        ...filters,
+      })
+      .distinct('publishedDate')
+      .exec();
+  
+    const sortedDistinctDates = distinctDates.sort((a, b) => b.getTime() - a.getTime());
+  
+    return { data: sortedDistinctDates };
   }
+  
   async getPublishedEditions(query): Promise<any> {
     try {
       const filters = getFilters(query);
