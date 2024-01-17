@@ -41,6 +41,7 @@ export class PublishedEditionService {
   constructor(
     private readonly AuditTrailService: AuditTrailService,
     private readonly EditionService: EditionService,
+    private readonly EditionGroupService: EditionGroupService,
     private readonly PageService: PageService,
     private readonly UserService: UserService,
     @InjectModel('PublishedEdition')
@@ -92,7 +93,6 @@ export class PublishedEditionService {
     }
   }
   
-  
 
   async getPublishedEditionsByGroupWithPages(date: string): Promise<any> {
     const tempDate = new Date(date) || new Date();
@@ -102,124 +102,33 @@ export class PublishedEditionService {
     end.setUTCHours(23, 59, 59, 99);
 
     try {
-      const PublishedEditionsByGroupWithPages =
-        await this.PublishedEditionModel.aggregate([
-          {
-            $match: {
+        let editionWithGroup = await this.EditionService.getEditionsByGroup();
+
+        for(const group of editionWithGroup.data){
+          for(const edition of group.editions){
+            const frontPage = await this.PageModel.find({
               publishedDate: {
                 $gte: start,
                 $lte: end,
               },
-            },
-          },
-          {
-            $lookup: {
-              from: 'pages',
-              localField: '_id',
-              foreignField: 'publishedEditionId',
-              as: 'pages',
-            },
-          },
-          {
-            $addFields: {
-              pages: {
-                $arrayElemAt: [
-                  '$pages',
-                  {
-                    $indexOfArray: [
-                      '$pages.pageNumber',
-                      {
-                        $min: '$pages.pageNumber',
-                      },
-                    ],
-                  },
-                ],
-              },
-            },
-          },
-          {
-            $lookup: {
-              from: 'editiongroups',
-              localField: 'groupId',
-              foreignField: '_id',
-              as: 'editionGroup',
-            },
-          },
-          {
-            $unwind: {
-              path: '$editionGroup',
-            },
-          },
-          {
-            $lookup: {
-              from: 'editions',
-              localField: 'editionId',
-              foreignField: '_id',
-              as: 'edition',
-            },
-          },
-          {
-            $unwind: {
-              path: '$edition',
-            },
-          },
-          {
-            $project: {
-              editionId: 1,
-              groupId: 1,
-              editionName: 1,
-              name: 1,
-              publishedDate: 1,
-              slug: 1,
-              editionGroup: 1,
-              'pages.name': 1,
-              'pages.currentImage': 1,
-              'pages.pageNumber': 1,
-              'pages.folderPath': 1,
-              rank: '$edition.rank',
-            },
-          },
-          {
-            $sort: {
-              rank: 1,
-            },
-          },
-          {
-            $group: {
-              _id: {
-                groupId: '$groupId',
-                groupName: '$editionGroup.name',
-                groupCode: '$editionGroup.code',
-                groupSlug: '$editionGroup.slug',
-                rank: '$editionGroup.rank',
-              },
-              publishedEdition: {
-                $push: {
-                  editionId: '$editionId',
-                  editionName: '$editionName',
-                  name: '$name',
-                  publishedDate: '$publishedDate',
-                  slug: '$slug',
-                  rank: '$rank',
-                  pages: '$pages',
-                },
-              },
-            },
-          },
-          {
-            $sort: {
-              '_id.rank': 1,
-            },
-          },
-        ]);
+              editionId : edition._id.toString(),
+              pageNumber: 1
+            })
+            .select('name pageNumber currentImage folderPath')
+            .limit(1)
+            edition.frontPage = frontPage[0];
+          }
+        }
 
-      return { data: PublishedEditionsByGroupWithPages };
+      return {data : editionWithGroup.data};
     } catch (error) {
       throw new InternalServerErrorException(
         `Error while fetching published editions : ${error.message}`,
       );
     }
-  }
+  } 
+
+
   async getPublishedEditionByGroupIdWithPages(
     groupSlug: string,
     date: string,

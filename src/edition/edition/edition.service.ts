@@ -142,64 +142,56 @@ export class EditionService {
 
   async getEditionsByGroup(): Promise<any> {
     try {
-      const editionsByGroup = await this.EditionModel.aggregate([
-        {
-          $sort: {
-            rank: 1,
-          },
-        },
-        {
-          $lookup: {
-            from: 'editiongroups',
-            localField: 'groupId',
-            foreignField: '_id',
-            as: 'editionGroup',
-          },
-        },
-        {
-          $unwind: {
-            path: '$editionGroup',
-          },
-        },
-        {
-          $group: {
-            _id: {
-              groupId: '$groupId',
-              groupName: '$editionGroup.name',
-              groupCode: '$groupCode',
-              groupSlug: '$editionGroup.slug',
-              rank: '$editionGroup.rank',
-            },
-            editions: {
-              $push: {
-                _id: '$_id',
-                name: '$name',
-                code: '$code',
-                slug: '$slug',
-                // parentId: '$parentId',
-                // parentName: '$parentName',
-                // noOfPages: '$noOfPages',
-                // createdBy: '$createdBy',
-                // status: '$status',
-                rank: '$rank',
-              },
-            },
-          },
-        },
-        {
-          $sort: {
-            '_id.rank': 1,
-          },
-        },
-      ]);
+      const editions = await this.EditionModel.find({}).sort({ rank: 1 });
 
-      return { data: editionsByGroup };
+      const editionsByGroup = await Promise.all(editions.map(async (edition) => {
+        const editionGroup = await this.EditionGroupService.getEditionGroupById(edition.groupId);
+  
+        return {
+          groupId: edition.groupId,
+          groupName: edition.groupName,
+          groupCode: edition.groupCode,
+          groupSlug: editionGroup ? editionGroup.slug : null,
+          rank: editionGroup.rank,
+          editions: [
+            {
+              _id: edition._id,
+              name: edition.name,
+              code: edition.code,
+              slug: edition.slug,
+              rank: edition.rank,
+            },
+          ],
+        };
+      }));
+
+      // return editionsByGroup
+  
+      // Group by groupId
+      const groupedEditions: Record<string, any> = editionsByGroup.reduce((acc, edition) => {
+        const key = edition.groupId.toString();
+        if (!acc[key]) {
+          acc[key] = { ...edition, editions: [] };
+        }
+        acc[key].editions.push(...edition.editions);
+        return acc;
+      }, {});
+  
+      const result: any[] = Object.values(groupedEditions).sort(
+        (a, b) => a.rank - b.rank
+      );
+  
+      return { data: result };
     } catch (error) {
       throw new InternalServerErrorException(
-        `Error while fetching editions : ${error.message}`,
+        `Error while fetching editions: ${error.message}`,
       );
     }
   }
+  
+
+  
+  
 
   async getEditionById(id: string): Promise<EditionDocument> {
     try {

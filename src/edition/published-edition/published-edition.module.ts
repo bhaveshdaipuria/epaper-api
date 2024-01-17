@@ -10,10 +10,12 @@ import { Page, PageSchema } from 'src/page/page.schema';
 import { ZipFileSchema } from 'src/file-processing/zipFile.schema';
 import { AuditTrailModule } from 'src/audit-trail/audit-trail.module';
 import { UserModule } from 'src/auth/user.module';
+import { EditionGroupModule } from '../edition-group/edition-group.module';
 
 @Module({
   imports: [
     EditionModule,
+    EditionGroupModule,
     PageModule,
     AuditTrailModule,
     UserModule,
