@@ -26,6 +26,7 @@ import { endOfDay, isBefore, isDate, parseISO, startOfDay } from 'date-fns';
 import { AuditTrailService } from 'src/audit-trail/audit-trail.service';
 import { UserService } from 'src/auth/user.service';
 import { getFilters } from 'src/utils/getFilters';
+import { EditionService } from 'src/edition/edition/edition.service';
 const exec = util.promisify(require('child_process').exec);
 
 @Injectable()
@@ -38,6 +39,7 @@ export class PageService {
     @InjectQueue('pdf-to-image') private queue: Queue,
     private readonly AuditTrailService: AuditTrailService,
     private readonly UserService: UserService,
+    private readonly EditionService: EditionService
   ) {}
 
   async getPages(query: any): Promise<any> {
@@ -156,36 +158,18 @@ export class PageService {
   ): Promise<any> {
     const page = Number(pageNumber);
     try {
-      const pagesBySlug = await this.PageModel.aggregate([
-        {
-          $lookup: {
-            from: 'editions',
-            localField: 'editionId',
-            foreignField: '_id',
-            as: 'edition',
-          },
-        },
-        {
-          $unwind: {
-            path: '$edition',
-          },
-        },
-        {
-          $match: {
-            'edition.slug': slug,
-            publishedDate: {
-              $gte: startOfDay(new Date(date)),
-              $lt: endOfDay(new Date(date)),
-            },
-            pageNumber: page,
-          },
-        },
-        {
-          $project: {
-            edition: 0,
-          },
-        },
-      ]);
+
+      const Edition = await this.EditionService.getEditions({slug: slug})
+      const editionId = Edition.data[0].id
+      console.log("editionId: ", editionId)
+      const pagesBySlug = await this.PageModel.find({
+        editionId : editionId,
+        publishedDate: {
+        $gte: startOfDay(new Date(date)),
+        $lt: endOfDay(new Date(date)),
+      },
+      pageNumber : pageNumber
+      })
 
       return { data: pagesBySlug[0] };
     } catch (error) {

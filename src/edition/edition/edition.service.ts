@@ -51,7 +51,6 @@ export class EditionService {
   constructor(
     private readonly AuditTrailService: AuditTrailService,
     private readonly EditionGroupService: EditionGroupService,
-    private readonly PageService: PageService,
     private readonly UserService: UserService,
     @InjectModel('Edition') private EditionModel: Model<Edition>,
     @InjectModel('PublishedEdition')
@@ -205,6 +204,9 @@ export class EditionService {
         );
     }
 }
+
+
+
 
 
 
