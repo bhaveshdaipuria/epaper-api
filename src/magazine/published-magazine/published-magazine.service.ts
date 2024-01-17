@@ -34,6 +34,7 @@ const { pipeline } = require('stream');
 import { AuditTrailService } from 'src/audit-trail/audit-trail.service';
 import { endOfDay, startOfDay } from 'date-fns';
 import { getFilters } from 'src/utils/getFilters';
+import { Page } from 'src/page/page.schema';
 
 @Injectable()
 export class PublishedMagazineService {
@@ -47,6 +48,7 @@ export class PublishedMagazineService {
     private readonly PageService: PageService,
     private readonly UserService: UserService,
     private readonly AuditTrailService: AuditTrailService,
+    @InjectModel(Page.name) private PageModel: Model<Page>,
   ) {}
 
   async availablePublishedDates(
@@ -54,18 +56,35 @@ export class PublishedMagazineService {
     slug: string = '',
     magazineId: string = '',
   ): Promise<any> {
+
     const today = month ? new Date(month) : new Date();
     today.setUTCHours(0, 0, 0, 0);
-    const currMonthFirstDay = `${today.getFullYear()}-${
-      today.getMonth() + 1
-    }-01`;
-    const nextMonthFirstDay = `${today.getFullYear()}-${
-      today.getMonth() + 2
-    }-01`;
+    
+    const currYear = today.getFullYear();
+    const currMonth = today.getMonth() + 1;
+    
+    const currMonthFirstDay = `${currYear}-${currMonth}-01`;
+    
+    let nextYear, nextMonth;
+    if (currMonth === 12) {
+      // If the current month is December, set nextYear to the next year and nextMonth to 1 (January)
+      nextYear = currYear + 1;
+      nextMonth = 1;
+    } else {
+      // Otherwise, increment the nextMonth normally
+      nextYear = currYear;
+      nextMonth = currMonth + 1;
+    }
+    
+    const nextMonthFirstDay = `${nextYear}-${nextMonth}-01`;
+    
     const firstDayOfMonth = new Date(currMonthFirstDay);
     const firstDayOfNextMonth = new Date(nextMonthFirstDay);
+    
+    
     firstDayOfMonth.setUTCHours(0, 0, 0, 0);
     firstDayOfNextMonth.setUTCHours(0, 0, 0, 0);
+  
 
     const filters = {};
     if (slug.length > 0) {
@@ -75,29 +94,21 @@ export class PublishedMagazineService {
       filters['magazineId'] = new mongoose.Types.ObjectId(magazineId);
     }
 
-    const data = await this.PublishedMagazineModel.aggregate([
-      {
-        $match: {
-          publishedDate: {
-            $gte: firstDayOfMonth,
-            $lt: firstDayOfNextMonth,
-          },
-          ...filters,
-        },
+    const distinctDates = await this.PublishedMagazineModel
+    .find({
+      publishedDate: {
+        $gte: firstDayOfMonth,
+        $lt: firstDayOfNextMonth,
       },
-      {
-        $group: {
-          _id: '$publishedDate',
-        },
-      },
-      {
-        $sort: {
-          _id: -1,
-        },
-      },
-    ]);
+      ...filters,
+    })
+    .distinct('publishedDate')
+    .exec();
 
-    return { data: data };
+  const sortedDistinctDates = distinctDates.sort((a, b) => b.getTime() - a.getTime());
+
+  return { data: sortedDistinctDates };
+
   }
 
   async getPublishedMagazine(query: any): Promise<any> {
@@ -152,45 +163,40 @@ export class PublishedMagazineService {
     date: string,
   ): Promise<any> {
     try {
-      const data = await this.PublishedMagazineModel.aggregate([
-        {
-          $match: {
-            slug: slug,
-            publishedDate: {
-              $gte: startOfDay(new Date(date)),
-              $lte: endOfDay(new Date(date)),
-            },
-          },
-        },
-        {
-          $lookup: {
-            from: 'pages',
-            localField: '_id',
-            foreignField: 'publishedMagazineId',
-            as: 'pages',
-          },
-        },
-        {
-          $project: {
-            _id: 1,
-            magazineId: 1,
-            magazineName: 1,
-            name: 1,
-            publishedDate: 1,
-            slug: 1,
-            'pages._id': 1,
-            'pages.name': 1,
-            'pages.pageNumber': 1,
-            'pages.currentImage': 1,
-            'pages.folderPath': 1,
-          },
-        },
-      ]);
+      const startDate = startOfDay(new Date(date));
+      const endDate = endOfDay(new Date(date));
 
+  
+      const publishedMagazine = await this.PublishedMagazineModel
+        .findOne({
+          publishedDate: {
+            $gte: startDate,
+            $lte: endDate,
+          },
+          slug,
+        })
+        .select('name publishedDate slug')
+
+        const pages = await this.PageModel
+        .find({
+          parentType:'Magazine',
+          publishedMagazineId : publishedMagazine.id
+        })
+        .select('_id name pageNumber currentImage folderPath')
+        
+  
       let resData = null;
-      if (data.length > 0) {
-        resData = data[0];
+  
+      if (publishedMagazine) {
+        resData = {
+          _id: publishedMagazine._id,
+          name: publishedMagazine.name,
+          publishedDate: publishedMagazine.publishedDate,
+          slug: publishedMagazine.slug,
+          pages,
+        };
       }
+  
       return { data: resData };
     } catch (error) {
       throw new InternalServerErrorException(

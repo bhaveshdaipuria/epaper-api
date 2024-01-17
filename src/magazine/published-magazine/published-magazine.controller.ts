@@ -52,7 +52,7 @@ export class PublishedMagazineController {
     @Param() params: { slug: string; date: string },
   ) {
     const { slug, date } = params;
-
+console.log('hello, ', params)
     return this.PublishedMagazineService.getPublishedMagazineWithPagesByDate(
       slug,
       date,
