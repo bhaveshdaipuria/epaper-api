@@ -6,7 +6,7 @@ import { PageModule } from 'src/page/page.module';
 import { MongooseModule } from '@nestjs/mongoose';
 import { EditionSchema } from '../edition/edition.schema';
 import { PublishedEditionSchema } from './publishedEdition.schema';
-import { PageSchema } from 'src/page/page.schema';
+import { Page, PageSchema } from 'src/page/page.schema';
 import { ZipFileSchema } from 'src/file-processing/zipFile.schema';
 import { AuditTrailModule } from 'src/audit-trail/audit-trail.module';
 import { UserModule } from 'src/auth/user.module';
@@ -20,6 +20,7 @@ import { UserModule } from 'src/auth/user.module';
     MongooseModule.forFeature([
       { name: 'PublishedEdition', schema: PublishedEditionSchema },
       { name: 'ZipFile', schema: ZipFileSchema },
+      {name : Page.name, schema: PageSchema}
     ]),
   ],
   controllers: [PublishedEditionController],

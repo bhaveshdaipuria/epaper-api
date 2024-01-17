@@ -32,6 +32,7 @@ import { AuditTrailDto } from 'src/audit-trail/audit-trail.dto';
 import { EditionService } from '../edition/edition.service';
 import { UserService } from 'src/auth/user.service';
 import { getFilters } from 'src/utils/getFilters';
+import { Page } from 'src/page/page.schema';
 const { pipeline } = require('stream');
 
 @Injectable()
@@ -45,55 +46,53 @@ export class PublishedEditionService {
     @InjectModel('PublishedEdition')
     private PublishedEditionModel: Model<PublishedEdition>,
     @InjectModel('ZipFile') private ZipFileModel: Model<ZipFile>,
+    @InjectModel(Page.name) private PageModel: Model<Page>,
   ) {}
 
-  async getPublishedEditionByDateWithPages(
-    date: string,
-    slug: string,
-  ): Promise<any> {
+  async getPublishedEditionByDateWithPages(date: string, slug: string): Promise<any> {
     try {
-      const data = await this.PublishedEditionModel.aggregate([
-        {
-          $match: {
-            publishedDate: {
-              $gte: startOfDay(new Date(date)),
-              $lte: endOfDay(new Date(date)),
-            },
-            slug,
+      const startDate = startOfDay(new Date(date));
+      const endDate = endOfDay(new Date(date));
+
+  
+      const publishedEdition = await this.PublishedEditionModel
+        .findOne({
+          publishedDate: {
+            $gte: startDate,
+            $lte: endDate,
           },
-        },
-        {
-          $lookup: {
-            from: 'pages',
-            localField: '_id',
-            foreignField: 'publishedEditionId',
-            as: 'pages',
-          },
-        },
-        {
-          $project: {
-            name: 1,
-            publishedDate: 1,
-            slug: 1,
-            'pages._id': 1,
-            'pages.name': 1,
-            'pages.pageNumber': 1,
-            'pages.currentImage': 1,
-            'pages.folderPath': 1,
-          },
-        },
-      ]);
+          slug,
+        })
+        .select('name publishedDate slug')
+
+        const pages = await this.PageModel
+        .find({
+          publishedEditionId : publishedEdition.id
+        })
+        .select('_id name pageNumber currentImage folderPath')
+        
+  
       let resData = null;
-      if (data.length > 0) {
-        resData = data[0];
+  
+      if (publishedEdition) {
+        resData = {
+          _id: publishedEdition._id,
+          name: publishedEdition.name,
+          publishedDate: publishedEdition.publishedDate,
+          slug: publishedEdition.slug,
+          pages,
+        };
       }
+  
       return { data: resData };
     } catch (error) {
       throw new InternalServerErrorException(
-        `Error while fetching published editions : ${error.message}`,
+        `Error while fetching published editions: ${error.message}`,
       );
     }
   }
+  
+  
 
   async getPublishedEditionsByGroupWithPages(date: string): Promise<any> {
     const tempDate = new Date(date) || new Date();
