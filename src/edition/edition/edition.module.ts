@@ -25,7 +25,6 @@ import { UserModule } from 'src/auth/user.module';
       { name: 'ZipFile', schema: ZipFileSchema },
     ]),
     EditionGroupModule,
-    PageModule,
     AuditTrailModule,
     UserModule,
   ],

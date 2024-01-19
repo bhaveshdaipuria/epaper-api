@@ -65,7 +65,6 @@ export class PublishedEditionController {
     @Param() params: { date: string; slug: string },
   ) {
     const { date, slug } = params;
-
     return this.PublishedEditionService.getPublishedEditionByDateWithPages(
       date,
       slug,
@@ -82,13 +81,13 @@ export class PublishedEditionController {
   }
 
   @Public()
-  @Get('grouped/:id')
-  getPublishedEditionByGroupIdWithPages(
+  @Get('grouped/:slug')
+  getPublishedEditionByGroupSlugWithPages(
     @Query() query,
-    @Param('id') id: string,
+    @Param('slug') id: string,
   ) {
     const { date } = query;
-    return this.PublishedEditionService.getPublishedEditionByGroupIdWithPages(
+    return this.PublishedEditionService.getPublishedEditionByGroupSlugWithPages(
       id,
       date,
     );

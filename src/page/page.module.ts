@@ -9,9 +9,11 @@ import { PdfConversionProcessor } from 'src/file-processing/file-processing.proc
 import { ClipSchema } from 'src/page/clip.schema';
 import { AuditTrailModule } from 'src/audit-trail/audit-trail.module';
 import { UserModule } from 'src/auth/user.module';
+import { EditionModule } from 'src/edition/edition/edition.module';
 
 @Module({
   imports: [
+    EditionModule,
     MongooseModule.forFeature([
       { name: 'Page', schema: PageSchema },
       { name: 'Clip', schema: ClipSchema },

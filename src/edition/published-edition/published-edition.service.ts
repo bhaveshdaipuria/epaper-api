@@ -32,6 +32,7 @@ import { AuditTrailDto } from 'src/audit-trail/audit-trail.dto';
 import { EditionService } from '../edition/edition.service';
 import { UserService } from 'src/auth/user.service';
 import { getFilters } from 'src/utils/getFilters';
+import { Page } from 'src/page/page.schema';
 const { pipeline } = require('stream');
 
 @Injectable()
@@ -40,60 +41,58 @@ export class PublishedEditionService {
   constructor(
     private readonly AuditTrailService: AuditTrailService,
     private readonly EditionService: EditionService,
+    private readonly EditionGroupService: EditionGroupService,
     private readonly PageService: PageService,
     private readonly UserService: UserService,
     @InjectModel('PublishedEdition')
     private PublishedEditionModel: Model<PublishedEdition>,
     @InjectModel('ZipFile') private ZipFileModel: Model<ZipFile>,
+    @InjectModel(Page.name) private PageModel: Model<Page>,
   ) {}
 
-  async getPublishedEditionByDateWithPages(
-    date: string,
-    slug: string,
-  ): Promise<any> {
+  async getPublishedEditionByDateWithPages(date: string, slug: string): Promise<any> {
     try {
-      const data = await this.PublishedEditionModel.aggregate([
-        {
-          $match: {
-            publishedDate: {
-              $gte: startOfDay(new Date(date)),
-              $lte: endOfDay(new Date(date)),
-            },
-            slug,
+      const startDate = startOfDay(new Date(date));
+      const endDate = endOfDay(new Date(date));
+
+  
+      const publishedEdition = await this.PublishedEditionModel
+        .findOne({
+          publishedDate: {
+            $gte: startDate,
+            $lte: endDate,
           },
-        },
-        {
-          $lookup: {
-            from: 'pages',
-            localField: '_id',
-            foreignField: 'publishedEditionId',
-            as: 'pages',
-          },
-        },
-        {
-          $project: {
-            name: 1,
-            publishedDate: 1,
-            slug: 1,
-            'pages._id': 1,
-            'pages.name': 1,
-            'pages.pageNumber': 1,
-            'pages.currentImage': 1,
-            'pages.folderPath': 1,
-          },
-        },
-      ]);
+          slug,
+        })
+        .select('name publishedDate slug')
+
+        const pages = await this.PageModel
+        .find({
+          publishedEditionId : publishedEdition.id
+        })
+        .select('_id name pageNumber currentImage folderPath')
+        
+  
       let resData = null;
-      if (data.length > 0) {
-        resData = data[0];
+  
+      if (publishedEdition) {
+        resData = {
+          _id: publishedEdition._id,
+          name: publishedEdition.name,
+          publishedDate: publishedEdition.publishedDate,
+          slug: publishedEdition.slug,
+          pages,
+        };
       }
+  
       return { data: resData };
     } catch (error) {
       throw new InternalServerErrorException(
-        `Error while fetching published editions : ${error.message}`,
+        `Error while fetching published editions: ${error.message}`,
       );
     }
   }
+  
 
   async getPublishedEditionsByGroupWithPages(date: string): Promise<any> {
     const tempDate = new Date(date) || new Date();
@@ -101,127 +100,44 @@ export class PublishedEditionService {
     start.setUTCHours(0, 0, 0, 0);
     const end = new Date(tempDate);
     end.setUTCHours(23, 59, 59, 99);
-
+  
     try {
-      const PublishedEditionsByGroupWithPages =
-        await this.PublishedEditionModel.aggregate([
-          {
-            $match: {
-              publishedDate: {
-                $gte: start,
-                $lte: end,
-              },
+      let editionWithGroup = await this.EditionService.getEditionsByGroup();
+  
+      // Create an array of promises
+      const promises = editionWithGroup.data.map(async (group) => {
+        for (const edition of group.editions) {
+          const frontPage = await this.PageModel.find({
+            publishedDate: {
+              $gte: start,
+              $lte: end,
             },
-          },
-          {
-            $lookup: {
-              from: 'pages',
-              localField: '_id',
-              foreignField: 'publishedEditionId',
-              as: 'pages',
-            },
-          },
-          {
-            $addFields: {
-              pages: {
-                $arrayElemAt: [
-                  '$pages',
-                  {
-                    $indexOfArray: [
-                      '$pages.pageNumber',
-                      {
-                        $min: '$pages.pageNumber',
-                      },
-                    ],
-                  },
-                ],
-              },
-            },
-          },
-          {
-            $lookup: {
-              from: 'editiongroups',
-              localField: 'groupId',
-              foreignField: '_id',
-              as: 'editionGroup',
-            },
-          },
-          {
-            $unwind: {
-              path: '$editionGroup',
-            },
-          },
-          {
-            $lookup: {
-              from: 'editions',
-              localField: 'editionId',
-              foreignField: '_id',
-              as: 'edition',
-            },
-          },
-          {
-            $unwind: {
-              path: '$edition',
-            },
-          },
-          {
-            $project: {
-              editionId: 1,
-              groupId: 1,
-              editionName: 1,
-              name: 1,
-              publishedDate: 1,
-              slug: 1,
-              editionGroup: 1,
-              'pages.name': 1,
-              'pages.currentImage': 1,
-              'pages.pageNumber': 1,
-              'pages.folderPath': 1,
-              rank: '$edition.rank',
-            },
-          },
-          {
-            $sort: {
-              rank: 1,
-            },
-          },
-          {
-            $group: {
-              _id: {
-                groupId: '$groupId',
-                groupName: '$editionGroup.name',
-                groupCode: '$editionGroup.code',
-                groupSlug: '$editionGroup.slug',
-                rank: '$editionGroup.rank',
-              },
-              publishedEdition: {
-                $push: {
-                  editionId: '$editionId',
-                  editionName: '$editionName',
-                  name: '$name',
-                  publishedDate: '$publishedDate',
-                  slug: '$slug',
-                  rank: '$rank',
-                  pages: '$pages',
-                },
-              },
-            },
-          },
-          {
-            $sort: {
-              '_id.rank': 1,
-            },
-          },
-        ]);
-
-      return { data: PublishedEditionsByGroupWithPages };
+            editionId: edition._id.toString(),
+          })
+            .select('name pageNumber currentImage folderPath')
+            .limit(1);
+  
+          edition.frontPage = frontPage[0];
+        }
+  
+        return group;
+      });
+  
+      // Use Promise.all to wait for all promises to resolve
+      const updatedEditionWithGroup = await Promise.all(promises);
+  
+      return { data: updatedEditionWithGroup };
     } catch (error) {
       throw new InternalServerErrorException(
-        `Error while fetching published editions : ${error.message}`,
+        `Error while fetching published editions: ${error.message}`,
       );
     }
   }
-  async getPublishedEditionByGroupIdWithPages(
+  
+
+
+  
+  async getPublishedEditionByGroupSlugWithPages(
     groupSlug: string,
     date: string,
   ): Promise<any> {
@@ -230,102 +146,39 @@ export class PublishedEditionService {
     start.setUTCHours(0, 0, 0, 0);
     const end = new Date(tempDate);
     end.setUTCHours(23, 59, 59, 99);
-
+  
     try {
-      const PublishedEditionByGroupIdWithPages =
-        await this.PublishedEditionModel.aggregate([
-          {
-            $lookup: {
-              from: 'editiongroups',
-              localField: 'groupId',
-              foreignField: '_id',
-              as: 'editionGroup',
-            },
+      let EditionsWithGroupSlug = await this.EditionService.getEditionsByGroupSlug(groupSlug);
+  
+      // Create an array of promises
+      const promises = EditionsWithGroupSlug.data.map(async (edition) => {
+        const frontPage = await this.PageModel.findOne({
+          publishedDate: {
+            $gte: start,
+            $lte: end,
           },
-          {
-            $unwind: {
-              path: '$editionGroup',
-            },
-          },
-          {
-            $match: {
-              'editionGroup.slug': groupSlug,
-              publishedDate: {
-                $gte: start,
-                $lte: end,
-              },
-            },
-          },
-          {
-            $lookup: {
-              from: 'pages',
-              localField: '_id',
-              foreignField: 'publishedEditionId',
-              as: 'pages',
-            },
-          },
-          {
-            $addFields: {
-              pages: {
-                $arrayElemAt: [
-                  '$pages',
-                  {
-                    $indexOfArray: [
-                      '$pages.pageNumber',
-                      {
-                        $min: '$pages.pageNumber',
-                      },
-                    ],
-                  },
-                ],
-              },
-            },
-          },
-          {
-            $lookup: {
-              from: 'editions',
-              localField: 'editionId',
-              foreignField: '_id',
-              as: 'edition',
-            },
-          },
-          {
-            $unwind: {
-              path: '$edition',
-            },
-          },
-          {
-            $project: {
-              editionId: 1,
-              groupId: 1,
-              editionName: 1,
-              name: 1,
-              noOfPages: 1,
-              publishedDate: 1,
-              slug: 1,
-              createdBy: 1,
-              'editionGroup.name': 1,
-              'editionGroup.slug': 1,
-              'pages.currentImage': 1,
-              'pages.name': 1,
-              'pages.pageNumber': 1,
-              rank: '$edition.rank',
-            },
-          },
-          {
-            $sort: {
-              rank: 1,
-            },
-          },
-        ]);
-
-      return { data: PublishedEditionByGroupIdWithPages };
+          editionId: edition._id.toString(),
+        })
+          .select('name pageNumber currentImage folderPath')
+          .lean(); // Using lean() to get a plain JavaScript object
+  
+        return {
+          ...edition._doc,
+          frontPage,
+        };
+      });
+  
+      // Use Promise.all to wait for all promises to resolve
+      const res = await Promise.all(promises);
+  
+      return { data: res };
     } catch (error) {
       throw new InternalServerErrorException(
-        `Error while fetching published editions : ${error.message}`,
+        `Error while fetching published editions: ${error.message}`,
       );
     }
   }
+  
 
   async availablePublishedDates(
     month: string,
@@ -337,49 +190,39 @@ export class PublishedEditionService {
     const currMonth = today.getMonth() + 1;
     const currYear = today.getFullYear();
     const nextMonth = currMonth === 12 ? 1 : currMonth + 1;
-    const currMonthFirstDay = `${currYear}-${
-      currMonth < 10 ? `0${currMonth}` : currMonth
-    }-01`;
+    const currMonthFirstDay = `${currYear}-${currMonth.toString().padStart(2, '0')}-01`;
     const nextMonthFirstDay = `${currMonth === 12 ? currYear + 1 : currYear}-${
-      nextMonth < 10 ? `0${nextMonth}` : nextMonth
+      nextMonth.toString().padStart(2, '0')
     }-01`;
     const firstDayOfMonth = new Date(currMonthFirstDay);
     const firstDayOfNextMonth = new Date(nextMonthFirstDay);
     firstDayOfMonth.setUTCHours(0, 0, 0, 0);
     firstDayOfNextMonth.setUTCHours(0, 0, 0, 0);
-
-    const filters = {};
+  
+    const filters: any = {};
     if (slug.length > 0) {
-      filters['slug'] = slug;
+      filters.slug = slug;
     }
     if (editionId.length > 0) {
-      filters['editionId'] = new mongoose.Types.ObjectId(editionId);
+      filters.editionId = new mongoose.Types.ObjectId(editionId);
     }
-
-    const data = await this.PublishedEditionModel.aggregate([
-      {
-        $match: {
-          publishedDate: {
-            $gte: firstDayOfMonth,
-            $lt: firstDayOfNextMonth,
-          },
-          ...filters,
+  
+    const distinctDates = await this.PublishedEditionModel
+      .find({
+        publishedDate: {
+          $gte: firstDayOfMonth,
+          $lt: firstDayOfNextMonth,
         },
-      },
-      {
-        $group: {
-          _id: '$publishedDate',
-        },
-      },
-      {
-        $sort: {
-          _id: -1,
-        },
-      },
-    ]);
-
-    return { data: data };
+        ...filters,
+      })
+      .distinct('publishedDate')
+      .exec();
+  
+    const sortedDistinctDates = distinctDates.sort((a, b) => b.getTime() - a.getTime());
+  
+    return { data: sortedDistinctDates };
   }
+  
   async getPublishedEditions(query): Promise<any> {
     try {
       const filters = getFilters(query);

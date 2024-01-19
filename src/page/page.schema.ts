@@ -38,6 +38,9 @@ export class Page {
   @Prop({ type: mongooseSchema.Types.ObjectId, ref: 'Magazine' })
   magazineId: mongooseSchema.Types.ObjectId;
 
+  @Prop({ type: String })
+  magazineName: String;
+
   @Prop({ type: mongooseSchema.Types.ObjectId, ref: 'PublishedMagazine' })
   publishedMagazineId: mongooseSchema.Types.ObjectId;
 

@@ -113,6 +113,27 @@ export class EditionGroupService {
     }
   }
 
+  async getEditionGroupBySlug(slug: string): Promise<EditionGroupDocument> {
+    try {
+      const group = await this.EditionGroupModel.findOne({
+        slug: slug,
+      });
+      // this.logger.log(`Edition Group with group-code : ${code} fetched`)
+      return group;
+    } catch (error) {
+      if (
+        error instanceof ConflictException ||
+        error instanceof BadRequestException ||
+        error instanceof NotFoundException
+      ) {
+        throw error;
+      }
+      throw new InternalServerErrorException(
+        `Error while fetching EditionGroup with group-code ${slug} : ${error.message}`,
+      );
+    }
+  }
+
   async createEditionGroup(
     CreateEditionGroupDto: CreateEditionGroupDto,
     userId: string,
