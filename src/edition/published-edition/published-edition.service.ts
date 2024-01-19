@@ -100,34 +100,43 @@ export class PublishedEditionService {
     start.setUTCHours(0, 0, 0, 0);
     const end = new Date(tempDate);
     end.setUTCHours(23, 59, 59, 99);
-
+  
     try {
-        let editionWithGroup = await this.EditionService.getEditionsByGroup();
-
-        for(const group of editionWithGroup.data){
-          for(const edition of group.editions){
-            const frontPage = await this.PageModel.find({
-              publishedDate: {
-                $gte: start,
-                $lte: end,
-              },
-              editionId : edition._id.toString()
-            })
+      let editionWithGroup = await this.EditionService.getEditionsByGroup();
+  
+      // Create an array of promises
+      const promises = editionWithGroup.data.map(async (group) => {
+        for (const edition of group.editions) {
+          const frontPage = await this.PageModel.find({
+            publishedDate: {
+              $gte: start,
+              $lte: end,
+            },
+            editionId: edition._id.toString(),
+          })
             .select('name pageNumber currentImage folderPath')
-            .limit(1)
-            edition.frontPage = frontPage[0];
-          }
+            .limit(1);
+  
+          edition.frontPage = frontPage[0];
         }
-
-      return {data : editionWithGroup.data};
+  
+        return group;
+      });
+  
+      // Use Promise.all to wait for all promises to resolve
+      const updatedEditionWithGroup = await Promise.all(promises);
+  
+      return { data: updatedEditionWithGroup };
     } catch (error) {
       throw new InternalServerErrorException(
-        `Error while fetching published editions : ${error.message}`,
+        `Error while fetching published editions: ${error.message}`,
       );
     }
-  } 
+  }
+  
 
 
+  
   async getPublishedEditionByGroupSlugWithPages(
     groupSlug: string,
     date: string,
@@ -141,10 +150,8 @@ export class PublishedEditionService {
     try {
       let EditionsWithGroupSlug = await this.EditionService.getEditionsByGroupSlug(groupSlug);
   
-      const res = [];
-  
-      for (const edition of EditionsWithGroupSlug.data) {
-        let temp = {}
+      // Create an array of promises
+      const promises = EditionsWithGroupSlug.data.map(async (edition) => {
         const frontPage = await this.PageModel.findOne({
           publishedDate: {
             $gte: start,
@@ -152,11 +159,17 @@ export class PublishedEditionService {
           },
           editionId: edition._id.toString(),
         })
-          .select('name pageNumber currentImage folderPath');
+          .select('name pageNumber currentImage folderPath')
+          .lean(); // Using lean() to get a plain JavaScript object
   
-        temp = {...edition._doc, frontPage}
-        res.push(temp);
-      }
+        return {
+          ...edition._doc,
+          frontPage,
+        };
+      });
+  
+      // Use Promise.all to wait for all promises to resolve
+      const res = await Promise.all(promises);
   
       return { data: res };
     } catch (error) {
