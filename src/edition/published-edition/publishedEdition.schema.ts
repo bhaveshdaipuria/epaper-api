@@ -35,7 +35,7 @@ export class PublishedEdition {
   @Prop({ type: String, required: true })
   name: String;
 
-  @Prop({ type: String, required: true })
+  @Prop({ type: Number, required: true })
   noOfPages: Number;
 
   @Prop({ type: Number, required: true })
