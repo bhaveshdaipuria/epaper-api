@@ -6,17 +6,21 @@ import {
   ConflictException,
   Logger,
 } from '@nestjs/common';
+import mongoose, { Model } from 'mongoose';
 import { AuditTrailService } from 'src/audit-trail/audit-trail.service';
 import { EditionGroupService } from '../edition-group/edition-group.service';
 import { PageService } from 'src/page/page.service';
 import { InjectModel } from '@nestjs/mongoose';
-import { Edition } from '../edition/edition.schema';
-import mongoose, { Model } from 'mongoose';
 import { PublishedEdition } from './publishedEdition.schema';
 import { ZipFile } from 'src/file-processing/zipFile.schema';
 import { APIFeatures } from 'src/utils/apiFeatures';
 import { endOfDay, startOfDay } from 'date-fns';
-
+import { createPublishedEditionDto } from '../edition/edition.dto';
+import { EditionService } from '../edition/edition.service';
+import { UserService } from 'src/auth/user.service';
+import { getFilters } from 'src/utils/getFilters';
+import { Page } from 'src/page/page.schema';
+import { pipeline } from 'stream';
 import {
   ensureDirectoryPath,
   extractZipAndSavePdfs,
@@ -27,14 +31,8 @@ import {
 } from 'src/utils/fileProcessing';
 import * as path from 'path';
 import * as fs from 'fs';
-import { createPublishedEditionDto } from '../edition/edition.dto';
-import { AuditTrailDto } from 'src/audit-trail/audit-trail.dto';
-import { EditionService } from '../edition/edition.service';
-import { UserService } from 'src/auth/user.service';
-import { getFilters } from 'src/utils/getFilters';
-import { Page } from 'src/page/page.schema';
-const { pipeline } = require('stream');
 
+// Your code here
 @Injectable()
 export class PublishedEditionService {
   private readonly logger = new Logger(PublishedEditionService.name);
@@ -50,6 +48,7 @@ export class PublishedEditionService {
     @InjectModel(Page.name) private PageModel: Model<Page>,
   ) {}
 
+  /***********************************GET****************************************************************** */
   async getPublishedEditionByDateWithPages(date: string, slug: string): Promise<any> {
     try {
       const startDate = startOfDay(new Date(date));
@@ -92,8 +91,6 @@ export class PublishedEditionService {
       );
     }
   }
-  
-
   async getPublishedEditionsByGroupWithPages(date: string): Promise<any> {
     const tempDate = new Date(date) || new Date();
     const start = new Date(tempDate);
@@ -133,9 +130,6 @@ export class PublishedEditionService {
       );
     }
   }
-  
-
-
   
   async getPublishedEditionByGroupSlugWithPages(
     groupSlug: string,
@@ -178,8 +172,6 @@ export class PublishedEditionService {
       );
     }
   }
-  
-
   async availablePublishedDates(
     month: string,
     slug: string = '',
@@ -300,6 +292,7 @@ export class PublishedEditionService {
       );
     }
   }
+/************POST**************************************************************************************************** */
 
   async createPublishedEdition(
     publishedEditionDto: createPublishedEditionDto,
@@ -324,7 +317,6 @@ export class PublishedEditionService {
 
       const editionPublished = await this.PublishedEditionModel.findOne({
         editionId: editionId,
-
         publishedDate: {
           $gte: startOfDay,
           $lt: endOfDay,
@@ -347,6 +339,7 @@ export class PublishedEditionService {
           },
           userId,
         );
+
       } else {
         console.log(
           `This edition has not been published for the date ${publishedDate}`,
@@ -490,7 +483,6 @@ export class PublishedEditionService {
 
       let publishedEdition =
         await this.getPublishedEditionById(publishedEditionId);
-      // let existPublishedEdition = publishedEdition;
       //validate edition Id
       const Edition = await this.EditionService.getEditionById(
         publishedEdition.editionId.toString(),
@@ -583,7 +575,6 @@ export class PublishedEditionService {
         );
 
       // Audit Trail
-
       await this.AuditTrailService.checkAndUpdateField(
         'Update',
         'PublishedEdition',
@@ -603,41 +594,6 @@ export class PublishedEditionService {
           ? 'Edition published successfully'
           : 'warning : Inconistent page count!',
       };
-    } catch (error) {
-      if (
-        error instanceof ConflictException ||
-        error instanceof BadRequestException ||
-        error instanceof NotFoundException
-      ) {
-        throw error;
-      }
-      throw new InternalServerErrorException(
-        `Error while updating published edition ${error.message}`,
-      );
-    }
-  }
-  async deletePublishedEdition(id: string, userId: string) {
-    try {
-      const existPublishedEdition = await this.getPublishedEditionById(id);
-
-      // fetch user
-      const existUser = await this.UserService.getUserbyId(userId);
-
-      this.PageService.deletePages(id).then(async (res) => {
-        const deletePublishedEdition =
-          await this.PublishedEditionModel.findByIdAndRemove(id);
-        // Audit Trail
-        await this.AuditTrailService.checkAndUpdateField(
-          'Delete',
-          'PublishedEdition',
-          userId,
-          existUser.name,
-          deletePublishedEdition._id,
-          existPublishedEdition,
-        );
-      });
-
-      return 'Published edition deleted successfully';
     } catch (error) {
       if (
         error instanceof ConflictException ||
@@ -706,5 +662,42 @@ export class PublishedEditionService {
         reject(error);
       }
     });
+  }
+
+/**********************DELETE******************************************************************************************************** */
+  async deletePublishedEdition(id: string, userId: string) {
+    try {
+      const existPublishedEdition = await this.getPublishedEditionById(id);
+
+      // fetch user
+      const existUser = await this.UserService.getUserbyId(userId);
+
+      this.PageService.deletePages(id).then(async (res) => {
+        const deletePublishedEdition =
+          await this.PublishedEditionModel.findByIdAndRemove(id);
+        // Audit Trail
+        await this.AuditTrailService.checkAndUpdateField(
+          'Delete',
+          'PublishedEdition',
+          userId,
+          existUser.name,
+          deletePublishedEdition._id,
+          existPublishedEdition,
+        );
+      });
+
+      return 'Published edition deleted successfully';
+    } catch (error) {
+      if (
+        error instanceof ConflictException ||
+        error instanceof BadRequestException ||
+        error instanceof NotFoundException
+      ) {
+        throw error;
+      }
+      throw new InternalServerErrorException(
+        `Error while updating published edition ${error.message}`,
+      );
+    }
   }
 }

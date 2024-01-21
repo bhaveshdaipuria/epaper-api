@@ -42,6 +42,7 @@ export class PageService {
     private readonly EditionService: EditionService
   ) {}
 
+  /**************************************************************************************** */
   async getPages(query: any): Promise<any> {
     try {
       const filters = getFilters(query);
@@ -135,18 +136,6 @@ export class PageService {
     } catch (error) {
       throw new InternalServerErrorException(
         `Error while fetching clips: ${error.message}`,
-      );
-    }
-  }
-
-  async deleteClipById(clipId: string): Promise<any> {
-    try {
-      await this.ClipModel.deleteOne({ _id: clipId });
-
-      return { message: 'delete success!' };
-    } catch (error) {
-      throw new InternalServerErrorException(
-        `Error while deleting clip: ${error.message}`,
       );
     }
   }
@@ -378,7 +367,7 @@ export class PageService {
         pageCheck.currentImage.pdf = page.pdfFile;
         pageCheck.name = page.name;
         pageCheck.folderPath = page.folderPath;
-        if (process.env.NODE_ENV != 'local') await this.processPage(pageCheck);
+        await this.processPage(pageCheck);
 
         return pageId;
       } else {
@@ -427,7 +416,7 @@ export class PageService {
         );
 
         //Add page to the queue to process
-        if (process.env.NODE_ENV != 'local') await this.processPage(page);
+        await this.processPage(page);
         return page.id;
       }
     } catch (error) {
@@ -451,6 +440,7 @@ export class PageService {
     userName,
   ) {
     try {
+      console.log("updating page...")
       //In file processing utils
       archivePage(page.folderPath, page.name);
 
@@ -516,77 +506,6 @@ export class PageService {
     } catch (error) {
       this.logger.log(`error in page serice : ${error}`);
     }
-  }
-
-  async updateMultiplePages(
-    publishedEditionId,
-    publishedMagazineId,
-    pages: [
-      { name: string; folderPath: string; pdfFile: string; pageNo: string },
-    ],
-    parentType: string,
-    editionId: string,
-    editionCode: string,
-    editionName: string,
-    groupId: string,
-    groupCode: string,
-    groupName: string,
-    magazineName: string,
-    magazineId: string,
-    publishedDate: Date,
-    userId: string,
-  ) {
-    // fetch user
-    const existUser = await this.UserService.getUserbyId(userId);
-
-    /**for every page check if it exists, if not create else update */
-    pages.map(async (page) => {
-      const pageCheck = await this.PageModel.findOne({
-        pageNumber: page.pageNo,
-        publishedEditionId: publishedEditionId,
-      });
-
-      if (!pageCheck) {
-        console.log(
-          `This page does not exist for published edition ${editionId}`,
-        );
-        const pageDto = {
-          publishedEditionId,
-          parentType: parentType,
-          name: page.name,
-          editionId: editionId,
-          editionCode: editionCode,
-          editionName: editionName,
-          groupId: groupId,
-          groupCode: groupCode,
-          groupName: groupName,
-          pageNumber: page.pageNo,
-          category: 'unknown',
-          isJacket: false,
-          publishedDate: publishedDate,
-          pdfFile: page.pdfFile,
-          imageFile: null,
-          folderPath: page.folderPath,
-        };
-
-        await this.createPage(pageDto, userId);
-      } else {
-        // console.log(`This page exists for published edition ${editionId}`);
-        const updatePageDto = {
-          pageId: pageCheck.id,
-          name: page.name,
-          pdfFile: page.pdfFile,
-          publishedDate,
-        };
-
-        await this.updatePage(pageCheck, updatePageDto, userId, existUser.name);
-
-        pageCheck.currentImage.pdf = page.pdfFile;
-        pageCheck.name = page.name;
-        pageCheck.folderPath = page.folderPath;
-        await this.processPage(pageCheck);
-      }
-    });
   }
 
   async deletePages(publishedEditionId: string) {
@@ -754,6 +673,18 @@ export class PageService {
     } catch (error) {
       throw new InternalServerErrorException(
         `Error while creating new clip  : ${error}`,
+      );
+    }
+  }
+
+  async deleteClipById(clipId: string): Promise<any> {
+    try {
+      await this.ClipModel.deleteOne({ _id: clipId });
+
+      return { message: 'delete success!' };
+    } catch (error) {
+      throw new InternalServerErrorException(
+        `Error while deleting clip: ${error.message}`,
       );
     }
   }

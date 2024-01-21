@@ -136,7 +136,6 @@ export const extractAdmLocal = (
           //so extract the zip folder name from the entry name
           let extractedEntryName = entry.entryName.split(`/`)[1] ? entry.entryName.split(`/`)[1] : entry.entryName
           pageNo = extractPageNumber(extractedEntryName)
-          console.log("extracted page No", pageNo)
           let fileName = generateFileNameWithTimestamp(extractedEntryName.split('.pdf')[0]).toLowerCase();
         
           zip.extractEntryTo(
@@ -253,46 +252,45 @@ export const deleteFile = (path: string): void => {
 
 export const archivePage = (pageFolder, pageName) => {
   try {
-    let pdfSourceFolderPath,imageFolderPath, targetFolderPath;
-   
-    const pdfHome = process.env.SSH_SERVER_PDF_PATH;
-    const imageHome = process.env.SSH_SERVER_IMAGE_HOME;
-    const archiveHome =  process.env.SSH_SERVER_ARCHIVE_PATH;
+    let pdfSourceFolderPath, imageFolderPath, targetFolderPath;
 
+    const pdfHome = process.env.SSH_SERVER_PDF_PATH;
+    const imageHome = process.env.SSH_SERVER_IMAGE_PATH;
+    const archiveHome = process.env.SSH_SERVER_ARCHIVE_PATH;
 
 
     if (process.env.NODE_ENV === 'local') {
       let dir = path.resolve(__dirname, '../../'); //resolving dirname because dirname points to dist folder
-      imageFolderPath =  path.join(dir, imageHome, pageFolder)
+      imageFolderPath = path.join(dir, imageHome, pageFolder);
       pdfSourceFolderPath = path.join(dir, pdfHome, pageFolder);
       targetFolderPath = path.join(dir, archiveHome, pageFolder);
-    }
-    else{
-      imageFolderPath = path.join(imageHome, pageFolder)
-      pdfSourceFolderPath = path.join( pdfHome, pageFolder);
+    } else {
+      imageFolderPath = path.join(imageHome, pageFolder);
+      pdfSourceFolderPath = path.join(pdfHome, pageFolder);
       targetFolderPath = path.join(archiveHome, pageFolder);
-      
     }
-      ensureDirectoryPath(targetFolderPath);
 
-   
-      const sourceItemPath = path.join(pdfSourceFolderPath, pageName+'.pdf');
-      const targetItemPath = path.join(targetFolderPath, pageName+'.pdf');
-      const imagePath = path.join(imageFolderPath, pageName+'.jpg');
-      const thumbnailPath = path.join(imageFolderPath, pageName+'_thumbnail.jpg');
+    ensureDirectoryPath(targetFolderPath);
+
+    const sourceItemPath = path.join(pdfSourceFolderPath, pageName + '.pdf');
+    const targetItemPath = path.join(targetFolderPath, pageName + '.pdf');
+    const imagePath = path.join(imageFolderPath, pageName + '.jpg');
+    const thumbnailPath = path.join(imageFolderPath, pageName + '_thumbnail.jpg');
 
 
-      try {
-        fs.renameSync(sourceItemPath, targetItemPath);
 
-        deleteFile(imagePath);
-        deleteFile(thumbnailPath);
+    try {
+      fs.renameSync(sourceItemPath, targetItemPath);
 
-        console.log(`Moved ${sourceItemPath} to ${targetItemPath}`);
-      } catch (moveError) {
-        console.error(`Error archiving moving ${sourceItemPath} to ${targetItemPath}: ${moveError}`);
-      }
+      deleteFile(imagePath);
+      deleteFile(thumbnailPath);
+
+      console.log(`Moved ${sourceItemPath} to ${targetItemPath}`);
+    } catch (moveError) {
+      console.error(`Error archiving moving ${sourceItemPath} to ${targetItemPath}: ${moveError}`);
+    }
   } catch (error) {
     console.error(`An error occurred: ${error}`);
   }
 };
+
