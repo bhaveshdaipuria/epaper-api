@@ -111,7 +111,7 @@ export class PublishedEditionController {
   ) {
     return this.PublishedEditionService.createPublishedEdition(
       publishedEdition,
-      user.sub,
+      user,
     );
   }
   /************************************UPDATE REQUESTS*************************************************/

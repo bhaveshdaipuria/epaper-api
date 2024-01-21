@@ -296,14 +296,12 @@ export class PublishedEditionService {
 
   async createPublishedEdition(
     publishedEditionDto: createPublishedEditionDto,
-    userId: string,
+    currentUser: any,
   ) {
     const { editionId, noOfPages, publishedDate, UUID, publishingTime } =
       publishedEditionDto;
+    const  userId = currentUser.sub, userName = currentUser.email;
     try {
-      // fetch user
-      const existUser = await this.UserService.getUserbyId(userId);
-
       console.log('published date chosen is ', publishedDate);
 
       //get date object
@@ -368,7 +366,7 @@ export class PublishedEditionService {
         const newZipFile = new this.ZipFileModel({
           name: uuid + '.zip',
           path: zipPath,
-          createdBy: { userId, userName: existUser.name },
+          createdBy: { userId, userName },
           status: 'pending',
           editionId: editionId,
           editionCode: Edition.code.toString(),
@@ -405,7 +403,7 @@ export class PublishedEditionService {
           publishedDate,
           publishingTime,
           slug: Edition.slug,
-          createdBy: { userId, userName: existUser.name },
+          createdBy: { userId, userName },
           updatedBy: null,
         };
 
@@ -434,7 +432,7 @@ export class PublishedEditionService {
           'Create',
           'PublishedEdition',
           userId,
-          existUser.name,
+          userName,
           publishedEdition._id,
           undefined,
           newPublishedEdition,
@@ -464,13 +462,11 @@ export class PublishedEditionService {
   async updatePublishedEdition(
     publishedEditionId: string,
     publishedEditiodto: any,
-    userId: string,
+    currentUser : any
   ) {
     try {
       // fetch user
-
-      const existUser = await this.UserService.getUserbyId(userId);
-
+      const userId = currentUser.sub, userName = currentUser.email;
       let {
         noOfPages,
         name,
@@ -512,7 +508,7 @@ export class PublishedEditionService {
         const newZipFile = new this.ZipFileModel({
           name: uuid + '.zip',
           path: zipPath,
-          createdBy: { userId, userName: existUser.name },
+          createdBy: { userId, userName },
           status: 'pending',
           editionId: Edition.id,
           editionGroupId: Edition.groupId.toString(),
@@ -564,7 +560,7 @@ export class PublishedEditionService {
           ? publishingTime
           : publishedEdition.publishingTime,
         slug: publishedEdition.slug,
-        updatedBy: { userId, userName: existUser.name },
+        updatedBy: { userId, userName },
       };
 
       const updatedPublishedEdition =
@@ -579,7 +575,7 @@ export class PublishedEditionService {
         'Update',
         'PublishedEdition',
         userId,
-        existUser.name,
+        userName,
         updatedPublishedEdition._id,
         publishedEdition,
         publishedEditionFields,
