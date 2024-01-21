@@ -27,6 +27,7 @@ import { AuditTrailService } from 'src/audit-trail/audit-trail.service';
 import { UserService } from 'src/auth/user.service';
 import { getFilters } from 'src/utils/getFilters';
 import { EditionService } from 'src/edition/edition/edition.service';
+import { PublishedEdition } from 'src/edition/published-edition/publishedEdition.schema';
 const exec = util.promisify(require('child_process').exec);
 
 @Injectable()
@@ -34,14 +35,16 @@ export class PageService {
   private readonly logger = new Logger(PageService.name);
 
   constructor(
-    @InjectModel('Page') private PageModel: Model<Page>,
-    @InjectModel('Clip') private ClipModel: Model<Clip>,
+    @InjectModel(Page.name) private PageModel: Model<Page>,
+    @InjectModel(Clip.name) private ClipModel: Model<Clip>,
+    @InjectModel(PublishedEdition.name) private PublishedEditionModel: Model<PublishedEdition>,
     @InjectQueue('pdf-to-image') private queue: Queue,
     private readonly AuditTrailService: AuditTrailService,
     private readonly UserService: UserService,
     private readonly EditionService: EditionService
   ) {}
 
+  /**************************************************************************************** */
   async getPages(query: any): Promise<any> {
     try {
       const filters = getFilters(query);
@@ -139,18 +142,6 @@ export class PageService {
     }
   }
 
-  async deleteClipById(clipId: string): Promise<any> {
-    try {
-      await this.ClipModel.deleteOne({ _id: clipId });
-
-      return { message: 'delete success!' };
-    } catch (error) {
-      throw new InternalServerErrorException(
-        `Error while deleting clip: ${error.message}`,
-      );
-    }
-  }
-
   async getPagesBySlug(
     date: string,
     slug: string,
@@ -214,7 +205,7 @@ export class PageService {
   async createMultiplePages(
     publishedDate: Date,
     parentType: string,
-    userId: string,
+    currentUser: any,
     pages: [
       { name: string; folderPath: string; pdfFile: string; pageNo: string },
     ],
@@ -256,7 +247,7 @@ export class PageService {
             folderPath: page.folderPath,
           };
 
-          const pageId = await this.createPage(pageDto, userId);
+          const pageId = await this.createPage(pageDto, currentUser);
           return pageId;
         }),
       );
@@ -321,7 +312,7 @@ export class PageService {
       );
     }
   }
-  async createPage(page: createPageDto, userId: string) {
+  async createPage(page: createPageDto, currentUser: any) {
     const {
       publishedEditionId,
       name,
@@ -344,8 +335,7 @@ export class PageService {
     } = page;
     try {
       // fetch user
-      const existUser = await this.UserService.getUserbyId(userId);
-
+      const userId = currentUser.sub, userName = currentUser.name;
       let pageCheck;
       //Check if the page already exists for the published edition, if yes just update the image and pdf path
       if (publishedEditionId)
@@ -372,13 +362,13 @@ export class PageService {
           pageCheck,
           updatePageDto,
           userId,
-          existUser.name,
+          userName,
         );
 
         pageCheck.currentImage.pdf = page.pdfFile;
         pageCheck.name = page.name;
         pageCheck.folderPath = page.folderPath;
-        if (process.env.NODE_ENV != 'local') await this.processPage(pageCheck);
+        await this.processPage(pageCheck);
 
         return pageId;
       } else {
@@ -420,14 +410,14 @@ export class PageService {
           'Create',
           'Page',
           userId,
-          existUser.name,
+          userName,
           page._id,
           undefined,
           newPage,
         );
 
         //Add page to the queue to process
-        if (process.env.NODE_ENV != 'local') await this.processPage(page);
+        await this.processPage(page);
         return page.id;
       }
     } catch (error) {
@@ -451,6 +441,7 @@ export class PageService {
     userName,
   ) {
     try {
+      console.log("updating page...")
       //In file processing utils
       archivePage(page.folderPath, page.name);
 
@@ -495,10 +486,11 @@ export class PageService {
     }
   }
 
-  async pageProcessed(pageId, image, thumbnail) {
+  async pageProcessed(pageId,publishedEditionId, image, thumbnail) {
     try {
+      console.log("marking page as processed")
       const page = await this.getPageById(pageId);
-      const newPage = await this.PageModel.findOneAndUpdate(
+      const updatedPage = await this.PageModel.findOneAndUpdate(
         { _id: pageId },
         {
           $set: {
@@ -512,81 +504,20 @@ export class PageService {
         },
         { new: true },
       );
-      return newPage;
+
+      console.log("page is processed successfully", updatedPage.status)
+
+      
+      const updatedPublishedEdition = await this.PublishedEditionModel.findOneAndUpdate(
+        {_id : publishedEditionId},
+        { $inc: { processedPages: 1 } }
+      )
+
+      console.log("updated publishedEdition", updatedPublishedEdition.processedPages)
+      return updatedPage;
     } catch (error) {
       this.logger.log(`error in page serice : ${error}`);
     }
-  }
-
-  async updateMultiplePages(
-    publishedEditionId,
-    publishedMagazineId,
-    pages: [
-      { name: string; folderPath: string; pdfFile: string; pageNo: string },
-    ],
-    parentType: string,
-    editionId: string,
-    editionCode: string,
-    editionName: string,
-    groupId: string,
-    groupCode: string,
-    groupName: string,
-    magazineName: string,
-    magazineId: string,
-    publishedDate: Date,
-    userId: string,
-  ) {
-    // fetch user
-    const existUser = await this.UserService.getUserbyId(userId);
-
-    /**for every page check if it exists, if not create else update */
-    pages.map(async (page) => {
-      const pageCheck = await this.PageModel.findOne({
-        pageNumber: page.pageNo,
-        publishedEditionId: publishedEditionId,
-      });
-
-      if (!pageCheck) {
-        console.log(
-          `This page does not exist for published edition ${editionId}`,
-        );
-        const pageDto = {
-          publishedEditionId,
-          parentType: parentType,
-          name: page.name,
-          editionId: editionId,
-          editionCode: editionCode,
-          editionName: editionName,
-          groupId: groupId,
-          groupCode: groupCode,
-          groupName: groupName,
-          pageNumber: page.pageNo,
-          category: 'unknown',
-          isJacket: false,
-          publishedDate: publishedDate,
-          pdfFile: page.pdfFile,
-          imageFile: null,
-          folderPath: page.folderPath,
-        };
-
-        await this.createPage(pageDto, userId);
-      } else {
-        // console.log(`This page exists for published edition ${editionId}`);
-        const updatePageDto = {
-          pageId: pageCheck.id,
-          name: page.name,
-          pdfFile: page.pdfFile,
-          publishedDate,
-        };
-
-        await this.updatePage(pageCheck, updatePageDto, userId, existUser.name);
-
-        pageCheck.currentImage.pdf = page.pdfFile;
-        pageCheck.name = page.name;
-        pageCheck.folderPath = page.folderPath;
-        await this.processPage(pageCheck);
-      }
-    });
   }
 
   async deletePages(publishedEditionId: string) {
@@ -754,6 +685,18 @@ export class PageService {
     } catch (error) {
       throw new InternalServerErrorException(
         `Error while creating new clip  : ${error}`,
+      );
+    }
+  }
+
+  async deleteClipById(clipId: string): Promise<any> {
+    try {
+      await this.ClipModel.deleteOne({ _id: clipId });
+
+      return { message: 'delete success!' };
+    } catch (error) {
+      throw new InternalServerErrorException(
+        `Error while deleting clip: ${error.message}`,
       );
     }
   }

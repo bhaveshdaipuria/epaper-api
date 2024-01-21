@@ -350,8 +350,9 @@ export class PublishedMagazineService {
     }
   }
 
-  async updatePublishedMagazine(id: string, magazineDto: any, user: any) {
+  async updatePublishedMagazine(id: string, magazineDto: any, currentUser: any) {
     try {
+      const userId = currentUser.sub, userName = currentUser.name;
       const { name, noOfPages, publishedDate, uuid } = magazineDto;
       let pageCheck = true;
       //fetch group to update and throw error if not found
@@ -377,7 +378,7 @@ export class PublishedMagazineService {
         const newZipFile = new this.ZipFileModel({
           name: uuid + '.zip',
           path: zipPath,
-          createdBy: { userId: user.sub, userName: user.name },
+          createdBy: { userId: currentUser.sub, userName: currentUser.name },
           status: 'pending',
           magazineId: Magazine.id,
           magazineName: Magazine.name,
@@ -404,7 +405,7 @@ export class PublishedMagazineService {
         pageIds = await this.PageService.createMultiplePages(
           dateObj,
           'Magazine',
-          user.sub,
+          currentUser,
           pdfFilePaths,
           null,
           null,
@@ -427,7 +428,7 @@ export class PublishedMagazineService {
         processedPages: pageIds.length,
         publishedDate: dateObj,
         slug: publishedMagazine.slug,
-        updatedBy: { userId: user.sub, userName: user.name },
+        updatedBy: { userId, userName },
       };
 
       publishedMagazine = await this.PublishedMagazineModel.findOneAndUpdate(
@@ -442,8 +443,8 @@ export class PublishedMagazineService {
       await this.AuditTrailService.checkAndUpdateField(
         'Update',
         'PublishedMagazine',
-        user.sub,
-        user.name,
+        userId,
+        userName,
         publishedMagazine._id,
         publishedMagazine,
         publishedMagazineFields,
@@ -468,15 +469,15 @@ export class PublishedMagazineService {
       );
     }
   }
-  async deletePublishedMagazine(id: string, user: any) {
+  async deletePublishedMagazine(id: string, currentUser: any) {
     try {
       const magazinePublished = await this.PublishedMagazineModel.findById(id);
       // Audit Trail
       await this.AuditTrailService.checkAndUpdateField(
         'Delete',
         'PublishedMagazine',
-        user.sub,
-        user.name,
+        currentUser.sub,
+        currentUser.name,
         magazinePublished._id,
         magazinePublished,
       );
@@ -495,13 +496,3 @@ export class PublishedMagazineService {
     }
   }
 }
-// 12Oct23_AWSAR_1.pdf  12Oct23_AWSAR_8.pdf  19Oct23_AWSAR_7.pdf  26Oct23_AWSAR_6.pdf  5Oct23_AWSAR_5.pdf
-// 12Oct23_AWSAR_2.pdf  19Oct23_AWSAR_1.pdf  19Oct23_AWSAR_8.pdf  26Oct23_AWSAR_7.pdf  5Oct23_AWSAR_6.pdf
-// 12Oct23_AWSAR_3.pdf  19Oct23_AWSAR_2.pdf  26Oct23_AWSAR_1.pdf  26Oct23_AWSAR_8.pdf  5Oct23_AWSAR_7.pdf
-// 12Oct23_AWSAR_4.pdf  19Oct23_AWSAR_3.pdf  26Oct23_AWSAR_2.pdf  5Oct23_AWSAR_1.pdf   5Oct23_AWSAR_8.pdf
-// 12Oct23_AWSAR_5.pdf  19Oct23_AWSAR_4.pdf  26Oct23_AWSAR_3.pdf  5Oct23_AWSAR_2.pdf
-// 12Oct23_AWSAR_6.pdf  19Oct23_AWSAR_5.pdf  26Oct23_AWSAR_4.pdf  5Oct23_AWSAR_3.pdf
-// 12Oct23_AWSAR_7.pdf  19Oct23_AWSAR_6.pdf  26Oct23_AWSAR_5.pdf  5Oct23_AWSAR_4.pdf
-
-//date_magazineName_pageNo
-//magazine/year/month/date/magazine_name/pageNo

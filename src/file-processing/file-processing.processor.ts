@@ -20,7 +20,7 @@ export class PdfConversionProcessor {
 
     try {
       //PDF TO IMAGE
-      const command1 = `pdftocairo -r 200 -jpeg ${inputPdfPath} ${outputImagePath}`;
+      const command1 = process.env.NODE_ENV ==='local'? `wsl pdftocairo -r 200 -jpeg ${inputPdfPath} ${outputImagePath}` : `pdftocairo -r 200 -jpeg ${inputPdfPath} ${outputImagePath}`;
       exec(command1, async (error, stdout, stderr) => {
         if (error) {
           this.logger.error('Error converting PDF to image:', error);
@@ -33,7 +33,7 @@ export class PdfConversionProcessor {
           
     
           //RESISZING THE IMAGE
-          const command2 = `convert -interlace line ${outputImagePath} -resize 1932x -quality 70 ${outputImagePath}`;
+          const command2 = process.env.NODE_ENV ==='local'?`wsl convert -interlace line ${outputImagePath} -resize 1932x -quality 70 ${outputImagePath}` : `convert -interlace line ${outputImagePath} -resize 1932x -quality 70 ${outputImagePath}`;
           exec(command2, (error2, stdout2, stderr2) => {
             if (error2) {
               this.logger.error('Error resizing the image:', error2);
@@ -41,7 +41,7 @@ export class PdfConversionProcessor {
 
               //THUMBNAIL CREATION
               const format = 'jpeg';
-              const command3 = `convert ${outputImagePath} -thumbnail 400x400 ${outputImageThumbnailPath}`;
+              const command3 = process.env.NODE_ENV ==='local'? `wsl convert ${outputImagePath} -thumbnail 400x400 ${outputImageThumbnailPath}` : `convert ${outputImagePath} -thumbnail 400x400 ${outputImageThumbnailPath}`;
               exec(command3, async (error, stdout, stderr) => {
                 if (error) {
                   this.logger.error('Error converting Image to thumbnail:', error);
@@ -51,7 +51,7 @@ export class PdfConversionProcessor {
                 }
                 else {
                   try {
-                    await this.PageService.pageProcessed(page._id, outputImagePath.split("image/")[1], outputImageThumbnailPath.split("image/")[1])
+                    await this.PageService.pageProcessed(page._id,page.publishedEditionId, outputImagePath.split("image/")[1], outputImageThumbnailPath.split("image/")[1])
                   } catch (error) {
                     this.logger.error(`error updating page with id ${page._id} : ${error}`)
                   }
@@ -108,22 +108,22 @@ export class PdfConversionProcessor {
     });
   }
   
-convertPdfToThumbnail(outputImagePath, outputThumbnailPath, page, resolution = 72, size = '200x200') {
-  const format = 'jpeg';
-  const command3 = `convert ${outputImagePath} -thumbnail 400x400 ${outputThumbnailPath}`
-  exec(command3, async (error, stdout, stderr) => {
-    if (error) {
-      this.logger.error('Error converting Image to thumbnail:', error);
-    } 
-    else if(stderr){
-      this.logger.error('Error converting Image to thumbnail:', stderr);
-    }
-    else {
-      page.status = 'processed';
-      page.currentImage.image = outputImagePath.split("image/")[1]
-      page.currentImage.thumbnail =  outputThumbnailPath.split("image/")[1]
-      await page.save();
-    }
-  });
-}
+  convertPdfToThumbnail(outputImagePath, outputThumbnailPath, page, resolution = 72, size = '200x200') {
+    const format = 'jpeg';
+    const command3 = `convert ${outputImagePath} -thumbnail 400x400 ${outputThumbnailPath}`
+    exec(command3, async (error, stdout, stderr) => {
+      if (error) {
+        this.logger.error('Error converting Image to thumbnail:', error);
+      } 
+      else if(stderr){
+        this.logger.error('Error converting Image to thumbnail:', stderr);
+      }
+      else {
+        page.status = 'processed';
+        page.currentImage.image = outputImagePath.split("image/")[1]
+        page.currentImage.thumbnail =  outputThumbnailPath.split("image/")[1]
+        await page.save();
+      }
+    });
+  }
 }

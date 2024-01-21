@@ -111,31 +111,30 @@ export class PublishedEditionController {
   ) {
     return this.PublishedEditionService.createPublishedEdition(
       publishedEdition,
-      user.sub,
+      user,
     );
   }
   /************************************UPDATE REQUESTS*************************************************/
-// NOT IN USE
-  // @Roles()
-  // @Put(':id')
-  // updatePublishedEdtions(
-  //   @Body() publishedEdition: any,
-  //   @Param('id') id: string,
-  //   @GetCurrentUser() user: any,
-  // ) {
-  //   return this.PublishedEditionService.updatePublishedEdition(
-  //     id,
-  //     publishedEdition,
-  //     user.sub,
-  //   );
-  // }
+  @Roles()
+  @Put(':id')
+  updatePublishedEdtions(
+    @Body() publishedEdition: any,
+    @Param('id') id: string,
+    @GetCurrentUser() user: any,
+  ) {
+    return this.PublishedEditionService.updatePublishedEdition(
+      id,
+      publishedEdition,
+      user,
+    );
+  }
   /************************************DELETE REQUESTS*************************************************/
 
   @Roles()
   @UseInterceptors(EditionPermissionInterceptor)
   @Delete('/published/:id')
   deletePublishedEdition(@Param('id') id: string, @GetCurrentUser() user: any) {
-    this.PublishedEditionService.deletePublishedEdition(id, user.sub);
+    this.PublishedEditionService.deletePublishedEdition(id, user);
   }
 
   /************************************UPLOAD REQUESTS************************************************ */
