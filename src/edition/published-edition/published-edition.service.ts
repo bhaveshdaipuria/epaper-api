@@ -335,7 +335,7 @@ export class PublishedEditionService {
             publishingTime,
             UUID,
           },
-          userId,
+          currentUser,
         );
 
       } else {
@@ -361,6 +361,8 @@ export class PublishedEditionService {
           Edition.groupCode.toString(),
           new Date(publishedDate),
         );
+
+        // Error while updating published edition ZipFile validation failed: createdBy.userId: Cast to ObjectId failed for value "[Function: sub]" (type function) at path "userId" because of "BSONError"
 
         //save zip file in database
         const newZipFile = new this.ZipFileModel({
@@ -415,7 +417,7 @@ export class PublishedEditionService {
         const pageIds = await this.PageService.createMultiplePages(
           dateObj,
           'Edition',
-          userId,
+          currentUser,
           pdfFilePaths,
           publishedEdition.id,
           Edition.id,
@@ -536,7 +538,7 @@ export class PublishedEditionService {
         pageIds = await this.PageService.createMultiplePages(
           dateObj,
           'Edition',
-          userId,
+          currentUser,
           pdfFilePaths,
           publishedEditionId,
           Edition.id,

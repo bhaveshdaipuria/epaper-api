@@ -294,7 +294,7 @@ export class PublishedMagazineService {
           publishedDate,
           slug: Magazine.slug,
           createdBy: { userId: user.sub, userName: user.name },
-          updatedBy: null,
+          updatedBy: { userId: user.sub, userName: user.name },
         };
         const publishedMagazine = new this.PublishedMagazineModel(
           newPublishedMagazine,
@@ -315,7 +315,7 @@ export class PublishedMagazineService {
         const pageIds = await this.PageService.createMultiplePages(
           dateObj,
           'Magazine',
-          user.sub,
+          user,
           pdfFilePaths,
           null,
           null,
