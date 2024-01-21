@@ -300,7 +300,7 @@ export class PublishedEditionService {
   ) {
     const { editionId, noOfPages, publishedDate, UUID, publishingTime } =
       publishedEditionDto;
-    const  userId = currentUser.sub, userName = currentUser.email;
+    const  userId = currentUser.sub, userName = currentUser.name;
     try {
       console.log('published date chosen is ', publishedDate);
 
@@ -399,7 +399,6 @@ export class PublishedEditionService {
           groupCode: Edition.groupCode,
           name: `${Edition.name}_${month}_${day}_${year}`,
           noOfPages,
-          processedPages: pdfFilePaths.length,
           publishedDate,
           publishingTime,
           slug: Edition.slug,
@@ -466,7 +465,7 @@ export class PublishedEditionService {
   ) {
     try {
       // fetch user
-      const userId = currentUser.sub, userName = currentUser.email;
+      const userId = currentUser.sub, userName = currentUser.name;
       let {
         noOfPages,
         name,
@@ -554,7 +553,6 @@ export class PublishedEditionService {
         editionName: publishedEdition.editionName,
         name: name ? name : publishedEdition.name,
         noOfPages: noOfPages ? noOfPages : publishedEdition.noOfPages,
-        processedPages: pageIds.length,
         publishedDate: dateObj,
         publishingTime: publishingTime
           ? publishingTime
@@ -661,12 +659,10 @@ export class PublishedEditionService {
   }
 
 /**********************DELETE******************************************************************************************************** */
-  async deletePublishedEdition(id: string, userId: string) {
+  async deletePublishedEdition(id: string, currentUser: any) {
     try {
+      const userId= currentUser.sub, userName = currentUser.name
       const existPublishedEdition = await this.getPublishedEditionById(id);
-
-      // fetch user
-      const existUser = await this.UserService.getUserbyId(userId);
 
       this.PageService.deletePages(id).then(async (res) => {
         const deletePublishedEdition =
@@ -676,7 +672,7 @@ export class PublishedEditionService {
           'Delete',
           'PublishedEdition',
           userId,
-          existUser.name,
+          userName,
           deletePublishedEdition._id,
           existPublishedEdition,
         );

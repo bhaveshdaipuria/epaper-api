@@ -85,13 +85,14 @@ console.log('hello, ', params)
     );
   }
 
-  // @Put(':id')
-  // updatePublishedMagazine(
-  //   @Param('id') id: string,
-  //   @Body() magazineDto: updatePublishedMagazineDto,
-  // ) {
-  //   return this.PublishedMagazineService.updatePublishedMagazine(id, magazineDto);
-  // }
+  @Put(':id')
+  updatePublishedMagazine(
+    @Param('id') id: string,
+    @Body() magazineDto: updatePublishedMagazineDto,
+    @GetCurrentUser() user: any
+  ) {
+    return this.PublishedMagazineService.updatePublishedMagazine(id, magazineDto,user);
+  }
 
   @Delete(':id')
   deletePublishedMagazine(

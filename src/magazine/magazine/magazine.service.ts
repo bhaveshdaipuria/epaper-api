@@ -44,8 +44,7 @@ export class MagazineService {
   constructor(
     @InjectModel('Magazine') private MagazineModel: Model<Magazine>,
     private readonly AuditTrailService: AuditTrailService,
-    private readonly PageService: PageService,
-    private readonly UserService: UserService,
+    private readonly PageService: PageService
   ) {}
 
   @Public()
@@ -94,11 +93,9 @@ export class MagazineService {
     }
   }
 
-  async createMagzine(createMagazineDto: createMagazineDto, userId: string) {
+  async createMagzine(createMagazineDto: createMagazineDto, currentUser: any) {
     try {
-      // fetch user
-      const existUser = await this.UserService.getUserbyId(userId);
-
+      const userId = currentUser.sub, userName = currentUser.name;
       const { name, publicationDays, noOfPages, slug, rank } =
         createMagazineDto;
 
@@ -109,7 +106,7 @@ export class MagazineService {
         noOfPages,
         slug,
         rank,
-        createdBy: { userId, userName: existUser.name },
+        createdBy: { userId, userName},
         updatedBy: null,
       };
 
@@ -123,7 +120,7 @@ export class MagazineService {
         'Create',
         'Magazine',
         userId,
-        existUser.name,
+        userName,
         Magazine._id,
         undefined,
         newMagazine,
@@ -147,13 +144,11 @@ export class MagazineService {
   async updateMagazine(
     id: string,
     magazineDto: updateMagazineDto,
-    userId: string,
+    currentUser: any,
   ) {
+    const userId = currentUser.sub, userName = currentUser.name;
     const { name, noOfPages, publicationDays, slug, rank } = magazineDto;
     try {
-      // fetch user
-      const existUser = await this.UserService.getUserbyId(userId);
-
       let magazine = await this.getMagazineById(id);
 
       const magazineField = {
@@ -164,7 +159,7 @@ export class MagazineService {
           : magazine.publicationDays,
         slug: slug ? slug : magazine.slug,
         rank: rank || magazine.rank,
-        updatedBy: { userId, userName: existUser.name },
+        updatedBy: { userId, userName },
       };
 
       const updatedMagazine = await this.MagazineModel.findOneAndUpdate(
@@ -181,7 +176,7 @@ export class MagazineService {
         'Update',
         'Magazine',
         userId,
-        existUser.name,
+        userName,
         magazine._id,
         magazine,
         magazineField,
@@ -202,11 +197,9 @@ export class MagazineService {
     }
   }
 
-  async deleteMagazine(id: string, userId: string) {
+  async deleteMagazine(id: string, currentUser) {
     try {
-      // fetch user
-      const existUser = await this.UserService.getUserbyId(userId);
-
+      const userId = currentUser.sub, userName = currentUser.name;
       let magazine = await this.getMagazineById(id);
 
       // Audit Trail
@@ -214,7 +207,7 @@ export class MagazineService {
         'Delete',
         'Magazine',
         userId,
-        existUser.name,
+        userName,
         magazine._id,
         magazine,
       );

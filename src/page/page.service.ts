@@ -27,6 +27,7 @@ import { AuditTrailService } from 'src/audit-trail/audit-trail.service';
 import { UserService } from 'src/auth/user.service';
 import { getFilters } from 'src/utils/getFilters';
 import { EditionService } from 'src/edition/edition/edition.service';
+import { PublishedEdition } from 'src/edition/published-edition/publishedEdition.schema';
 const exec = util.promisify(require('child_process').exec);
 
 @Injectable()
@@ -34,8 +35,9 @@ export class PageService {
   private readonly logger = new Logger(PageService.name);
 
   constructor(
-    @InjectModel('Page') private PageModel: Model<Page>,
-    @InjectModel('Clip') private ClipModel: Model<Clip>,
+    @InjectModel(Page.name) private PageModel: Model<Page>,
+    @InjectModel(Clip.name) private ClipModel: Model<Clip>,
+    @InjectModel(PublishedEdition.name) private PublishedEditionModel: Model<PublishedEdition>,
     @InjectQueue('pdf-to-image') private queue: Queue,
     private readonly AuditTrailService: AuditTrailService,
     private readonly UserService: UserService,
@@ -203,7 +205,7 @@ export class PageService {
   async createMultiplePages(
     publishedDate: Date,
     parentType: string,
-    userId: string,
+    currentUser: any,
     pages: [
       { name: string; folderPath: string; pdfFile: string; pageNo: string },
     ],
@@ -245,7 +247,7 @@ export class PageService {
             folderPath: page.folderPath,
           };
 
-          const pageId = await this.createPage(pageDto, userId);
+          const pageId = await this.createPage(pageDto, currentUser);
           return pageId;
         }),
       );
@@ -310,7 +312,7 @@ export class PageService {
       );
     }
   }
-  async createPage(page: createPageDto, userId: string) {
+  async createPage(page: createPageDto, currentUser: any) {
     const {
       publishedEditionId,
       name,
@@ -333,8 +335,7 @@ export class PageService {
     } = page;
     try {
       // fetch user
-      const existUser = await this.UserService.getUserbyId(userId);
-
+      const userId = currentUser.sub, userName = currentUser.name;
       let pageCheck;
       //Check if the page already exists for the published edition, if yes just update the image and pdf path
       if (publishedEditionId)
@@ -361,7 +362,7 @@ export class PageService {
           pageCheck,
           updatePageDto,
           userId,
-          existUser.name,
+          userName,
         );
 
         pageCheck.currentImage.pdf = page.pdfFile;
@@ -409,7 +410,7 @@ export class PageService {
           'Create',
           'Page',
           userId,
-          existUser.name,
+          userName,
           page._id,
           undefined,
           newPage,
@@ -485,10 +486,11 @@ export class PageService {
     }
   }
 
-  async pageProcessed(pageId, image, thumbnail) {
+  async pageProcessed(pageId,publishedEditionId, image, thumbnail) {
     try {
+      console.log("marking page as processed")
       const page = await this.getPageById(pageId);
-      const newPage = await this.PageModel.findOneAndUpdate(
+      const updatedPage = await this.PageModel.findOneAndUpdate(
         { _id: pageId },
         {
           $set: {
@@ -502,7 +504,17 @@ export class PageService {
         },
         { new: true },
       );
-      return newPage;
+
+      console.log("page is processed successfully", updatedPage.status)
+
+      
+      const updatedPublishedEdition = await this.PublishedEditionModel.findOneAndUpdate(
+        {_id : publishedEditionId},
+        { $inc: { processedPages: 1 } }
+      )
+
+      console.log("updated publishedEdition", updatedPublishedEdition.processedPages)
+      return updatedPage;
     } catch (error) {
       this.logger.log(`error in page serice : ${error}`);
     }

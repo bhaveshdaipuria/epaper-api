@@ -40,7 +40,7 @@ export class MagazineController {
     @Body() magazineDto: createMagazineDto,
     @GetCurrentUser() user: any,
   ) {
-    return this.MagazineServive.createMagzine(magazineDto, user.sub);
+    return this.MagazineServive.createMagzine(magazineDto, user);
   }
 
   @Put('/:id')
@@ -49,12 +49,12 @@ export class MagazineController {
     @Body() magazineDto: updateMagazineDto,
     @GetCurrentUser() user: any,
   ) {
-    return this.MagazineServive.updateMagazine(id, magazineDto, user.sub);
+    return this.MagazineServive.updateMagazine(id, magazineDto, user);
   }
 
   @Delete('/:id')
   deleteMagazine(@Param('id') id: string, @GetCurrentUser() user: any) {
     console.log('deleting magazine', id);
-    return this.MagazineServive.deleteMagazine(id, user.sub);
+    return this.MagazineServive.deleteMagazine(id, user);
   }
 }

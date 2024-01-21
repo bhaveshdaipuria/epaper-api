@@ -38,7 +38,7 @@ export class PublishedEdition {
   @Prop({ type: Number, required: true })
   noOfPages: Number;
 
-  @Prop({ type: Number, required: true })
+  @Prop({ type: Number, default:0 })
   processedPages: Number;
 
   @Prop({ type: Date, required: true })

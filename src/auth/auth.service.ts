@@ -54,7 +54,7 @@ export class AuthService {
       //generate new tokens
       const tokens = await this.getTokens(
         user.id,
-        user.email,
+        user.name,
         user.role,
       );
       this.updateRefreshToken(user.id, tokens.refresh_token);
@@ -125,7 +125,7 @@ export class AuthService {
       //get the tokens and save them in db
       const tokens = await this.getTokens(
         user.id,
-        email,
+        user.name,
         role.name
       );
 
@@ -170,7 +170,7 @@ export class AuthService {
       //generate new tokens
       const tokens = await this.getTokens(
         user.id,
-        user.email,
+        user.name,
         user.role
       );
       this.updateRefreshToken(user.id, tokens.refresh_token);
@@ -199,7 +199,7 @@ export class AuthService {
 
   async getTokens(
     userId: string,
-    email: string,
+    name: string,
     role: string
   ): Promise<Tokens> {
     const [at, rt] = await Promise.all([
@@ -207,7 +207,7 @@ export class AuthService {
       this.jwtService.signAsync(
         {
           sub: userId,
-          email,
+          name,
           role,
         },
         {
@@ -219,7 +219,7 @@ export class AuthService {
       this.jwtService.signAsync(
         {
           sub: userId,
-          email,
+          name,
           role,
         },
         {
