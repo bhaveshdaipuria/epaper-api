@@ -316,10 +316,8 @@ export class PublishedEditionService {
     const { editionId, noOfPages, publishedDate, UUID, publishingTime } =
       publishedEditionDto;
 
-    console.log("publishing time :", publishingTime)
     const  userId = currentUser.sub, userName = currentUser.name;
     try {
-      console.log('published date chosen is ', publishedDate);
 
       //get date object
       const dateObj = new Date(publishedDate);
@@ -409,7 +407,6 @@ export class PublishedEditionService {
           pageCheck = false;
         }
 
-        console.log("publishing time :", publishingTime)
         const newPublishedEdition = {
           editionId: editionId,
           editionName: Edition.name,
@@ -426,12 +423,9 @@ export class PublishedEditionService {
           updatedBy: null,
         };
 
-        console.log(newPublishedEdition)
         const publishedEdition = new this.PublishedEditionModel(
           newPublishedEdition,
         );
-
-        console.log(publishedEdition)
         await publishedEdition.save();
 
         const pageIds = await this.PageService.createMultiplePages(
