@@ -12,7 +12,6 @@ import { EditionGroupService } from '../edition-group/edition-group.service';
 import { PageService } from 'src/page/page.service';
 import { InjectModel } from '@nestjs/mongoose';
 import { PublishedEdition } from './publishedEdition.schema';
-import { ZipFile } from 'src/file-processing/zipFile.schema';
 import { APIFeatures } from 'src/utils/apiFeatures';
 import { endOfDay, startOfDay } from 'date-fns';
 import { createPublishedEditionDto } from '../edition/edition.dto';
@@ -31,6 +30,8 @@ import {
 } from 'src/utils/fileProcessing';
 import * as path from 'path';
 import * as fs from 'fs';
+import { ZipFile } from 'src/file-processing/zipFile.schema';
+import { getStartAndEndOfDay } from 'src/utils/dateProcessing';
 
 // Your code here
 @Injectable()
@@ -307,6 +308,33 @@ export class PublishedEditionService {
       );
     }
   }
+
+  async getPublishedEditionZipFile(publishedEditionId: string, publishedDate: string){
+    try{
+      const { startOfDay, endOfDay } = getStartAndEndOfDay(publishedDate);
+      const zipFile = await this.ZipFileModel.findOne({ 
+        publishedEditionId,
+        publishedDate : {
+          $gte: startOfDay,
+          $lt: endOfDay,
+        }
+      })
+      .sort({ _id: -1 }) 
+      .limit(1);
+      return zipFile;
+    }catch(error){
+      if (
+        error instanceof ConflictException ||
+        error instanceof BadRequestException ||
+        error instanceof NotFoundException
+      ) {
+        throw error;
+      }
+      throw new InternalServerErrorException(
+        `Error while fetching zip file for published edition with id ${publishedEditionId} : ${error.message}`,
+      );
+    }
+  }
 /************POST**************************************************************************************************** */
 
   async createPublishedEdition(
@@ -323,10 +351,7 @@ export class PublishedEditionService {
       const dateObj = new Date(publishedDate);
       const { day, month, year } = getDate(dateObj);
 
-      const startOfDay = new Date(publishedDate); // Convert the input date to a JavaScript Date object
-      startOfDay.setUTCHours(0, 0, 0, 0); // Set the time to the start of the day (midnight in UTC)
-      const endOfDay = new Date(startOfDay); // Create a copy of the start date
-      endOfDay.setUTCDate(startOfDay.getUTCDate() + 1); // Set the time to the end of the day (just before midnight on the next day in UTC)
+      const { startOfDay, endOfDay } = getStartAndEndOfDay(publishedDate);
 
       const editionPublished = await this.PublishedEditionModel.findOne({
         editionId: editionId,
@@ -391,6 +416,7 @@ export class PublishedEditionService {
           editionGroupId: Edition.groupId.toString(),
           groupCode: Edition.groupCode.toString(),
           groupName: Edition.groupName.toString(),
+          publishedDate 
         });
         const zipFile = await newZipFile.save();
 

@@ -27,34 +27,32 @@ export class ZipFile {
   @Prop({ required: true })
   status: string;
 
-  @Prop({ required: true, default: Date.now })
-  createdAt: Date;
-
-  @Prop({ required: true, default: Date.now })
-  updatedAt: Date;
-
   @Prop()
   editionId: string;
 
-  @Prop()
+  @Prop({type: String})
   editionGroupId: string;
 
-  @Prop()
+  @Prop({type: String})
   editionCode: string;
 
-  @Prop()
+  @Prop({type: String})
   editionName: string;
 
-  @Prop()
+  @Prop({type: String})
   groupCode: string;
 
+  @Prop({type: String})
   @Prop()
   groupName: string;
 
   @Prop()
   magazineId: string;
 
-  @Prop()
+  @Prop({type: String})
   magazineName: string;
+
+  @Prop({type: Date, required: true})
+  publishedDate: Date;
 }
 export const ZipFileSchema = SchemaFactory.createForClass(ZipFile);

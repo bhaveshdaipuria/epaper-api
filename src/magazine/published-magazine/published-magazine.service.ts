@@ -35,6 +35,7 @@ import { AuditTrailService } from 'src/audit-trail/audit-trail.service';
 import { endOfDay, startOfDay } from 'date-fns';
 import { getFilters } from 'src/utils/getFilters';
 import { Page } from 'src/page/page.schema';
+import { getStartAndEndOfDay } from 'src/utils/dateProcessing';
 
 @Injectable()
 export class PublishedMagazineService {
@@ -214,12 +215,7 @@ export class PublishedMagazineService {
       //get date object
       const dateObj = new Date(publishedDate);
       const { day, month, year } = getDate(dateObj);
-
-      const startOfDay = new Date(publishedDate); // Convert the input date to a JavaScript Date object
-      startOfDay.setUTCHours(0, 0, 0, 0); // Set the time to the start of the day (midnight in UTC)
-      const endOfDay = new Date(startOfDay); // Create a copy of the start date
-      endOfDay.setUTCDate(startOfDay.getUTCDate() + 1); // Set the time to the end of the day (just before midnight on the next day in UTC)
-
+      const { startOfDay, endOfDay } = getStartAndEndOfDay(publishedDate);
       const magazinePublished = await this.PublishedMagazineModel.findOne({
         magazineId,
         publishedDate: {
