@@ -69,8 +69,6 @@ export class PublishedEditionService {
         })
         .select('name publishedDate slug')
 
-        console.log("after publishing time check",publishedEdition)
-
         const pages = await this.PageModel
         .find({
           publishedEditionId : publishedEdition?.id
