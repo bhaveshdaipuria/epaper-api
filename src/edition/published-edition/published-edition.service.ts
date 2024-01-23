@@ -55,6 +55,20 @@ export class PublishedEditionService {
       const startDate = startOfDay(new Date(date));
       const endDate = endOfDay(new Date(date));
 
+      console.log("slug", slug)
+
+      const test = await this.PublishedEditionModel
+      .findOne({
+        publishedDate: {
+          $gte: startDate,
+          $lte: endDate,
+        },
+        slug,
+      })
+      .select('name publishedDate slug')
+
+      console.log("without publishing time check", test)
+
   
       const publishedEdition = await this.PublishedEditionModel
         .findOne({
@@ -70,9 +84,11 @@ export class PublishedEditionService {
         })
         .select('name publishedDate slug')
 
+        console.log("after publishing time check",publishedEdition)
+
         const pages = await this.PageModel
         .find({
-          publishedEditionId : publishedEdition.id
+          publishedEditionId : publishedEdition?.id
         })
         .select('_id name pageNumber currentImage folderPath')
         

@@ -64,6 +64,7 @@ export class PublishedEditionController {
   getPublishedEditionByDateWithPages(
     @Param() params: { date: string; slug: string },
   ) {
+    console.log("getPublishedEditionByDateWithPages")
     const { date, slug } = params;
     return this.PublishedEditionService.getPublishedEditionByDateWithPages(
       date,
