@@ -44,8 +44,8 @@ export class PublishedEdition {
   @Prop({ type: Date, required: true })
   publishedDate: Date;
 
-  @Prop({ type: String })
-  publishingTime: String;
+  @Prop({ type: Date })
+  publishingTime: Date;
 
   @Prop({ type: String, required: true })
   slug: String;
