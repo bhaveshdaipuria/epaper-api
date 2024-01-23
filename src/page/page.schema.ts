@@ -86,6 +86,9 @@ export class Page {
 
   @Prop({ type: Date, isRequired: true })
   publishedDate: Date;
+
+  @Prop({type : Date, required: true})
+  publishingTime : Date;
 }
 
 export const PageSchema = SchemaFactory.createForClass(Page);

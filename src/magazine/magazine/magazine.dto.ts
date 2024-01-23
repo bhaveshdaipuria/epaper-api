@@ -1,5 +1,6 @@
 import {
   IsArray,
+  IsDate,
   IsNotEmpty,
   IsNumber,
   IsOptional,
@@ -44,6 +45,11 @@ export class createPublishedMagazineDto {
   @IsNotEmpty()
   @IsString()
   publishedDate: string;
+
+  @IsNotEmpty()
+  @IsDate()
+  publishingTime: Date;
+
 
   @IsNotEmpty()
   @IsString()

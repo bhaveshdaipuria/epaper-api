@@ -206,7 +206,7 @@ export class PublishedMagazineService {
   }
 
   async createPublishedMagazine(magazineDto: createPublishedMagazineDto, user) {
-    const { magazineId, noOfPages, publishedDate, UUID } = magazineDto;
+    const { magazineId, noOfPages, publishedDate,publishingTime, UUID } = magazineDto;
 
     try {
       console.log('published date chosen is ', publishedDate);
@@ -239,6 +239,7 @@ export class PublishedMagazineService {
             noOfPages,
             name: magazinePublished.name,
             publishedDate,
+            publishingTime,
             uuid: UUID,
           },
           user,
@@ -292,6 +293,7 @@ export class PublishedMagazineService {
           noOfPages,
           processedPages: pdfFilePaths.length,
           publishedDate,
+          publishingTime,
           slug: Magazine.slug,
           createdBy: { userId: user.sub, userName: user.name },
           updatedBy: { userId: user.sub, userName: user.name },
@@ -314,6 +316,7 @@ export class PublishedMagazineService {
 
         const pageIds = await this.PageService.createMultiplePages(
           dateObj,
+          publishingTime,
           'Magazine',
           user,
           pdfFilePaths,
@@ -353,7 +356,7 @@ export class PublishedMagazineService {
   async updatePublishedMagazine(id: string, magazineDto: any, currentUser: any) {
     try {
       const userId = currentUser.sub, userName = currentUser.name;
-      const { name, noOfPages, publishedDate, uuid } = magazineDto;
+      const { name, noOfPages, publishedDate,publishingTime, uuid } = magazineDto;
       let pageCheck = true;
       //fetch group to update and throw error if not found
       let publishedMagazine = await this.getPublishedMagazineById(id);
@@ -404,6 +407,7 @@ export class PublishedMagazineService {
 
         pageIds = await this.PageService.createMultiplePages(
           dateObj,
+          publishingTime,
           'Magazine',
           currentUser,
           pdfFilePaths,
@@ -427,6 +431,7 @@ export class PublishedMagazineService {
         noOfPages: noOfPages ? noOfPages : publishedMagazine.noOfPages,
         processedPages: pageIds.length,
         publishedDate: dateObj,
+        publishingTime,
         slug: publishedMagazine.slug,
         updatedBy: { userId, userName },
       };

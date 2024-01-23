@@ -204,6 +204,7 @@ export class PageService {
 
   async createMultiplePages(
     publishedDate: Date,
+    publishingTime: Date,
     parentType: string,
     currentUser: any,
     pages: [
@@ -242,6 +243,7 @@ export class PageService {
             category: 'unknown',
             isJacket: false,
             publishedDate: publishedDate,
+            publishingTime,
             pdfFile: page.pdfFile,
             imageFile: null,
             folderPath: page.folderPath,
@@ -265,53 +267,54 @@ export class PageService {
     }
   }
 
-  async createMultipleMagazinePages(
-    publishedMagazineId: string,
-    pages: [
-      { name: string; folderPath: string; pdfFile: string; pageNo: string },
-    ],
-    parentType: string,
-    MagazineId: string,
-    MagazineName: string,
-    dateObj: Date,
-    userId: string,
-  ) {
-    try {
-      // console.log("creating multiple pages", pages)
-      return Promise.all(
-        pages.map(async (page) => {
-          const pageDto = {
-            parentType: parentType,
-            name: page.name,
-            MagazineId,
-            publishedMagazineId,
-            MagazineName,
-            pageNumber: page.pageNo,
-            category: 'unknown',
-            isJacket: false,
-            publishedDate: dateObj,
-            pdfFile: page.pdfFile,
-            imageFile: null,
-            folderPath: page.folderPath,
-          };
+  // async createMultipleMagazinePages(
+  //   publishedMagazineId: string,
+  //   pages: [
+  //     { name: string; folderPath: string; pdfFile: string; pageNo: string },
+  //   ],
+  //   parentType: string,
+  //   MagazineId: string,
+  //   MagazineName: string,
+  //   dateObj: Date,
+  //   userId: string,
+  // ) {
+  //   try {
+  //     // console.log("creating multiple pages", pages)
+  //     return Promise.all(
+  //       pages.map(async (page) => {
+  //         const pageDto = {
+  //           parentType: parentType,
+  //           name: page.name,
+  //           MagazineId,
+  //           publishedMagazineId,
+  //           MagazineName,
+  //           pageNumber: page.pageNo,
+  //           category: 'unknown',
+  //           isJacket: false,
+  //           publishedDate: dateObj,
+  //           publishingTime,
+  //           pdfFile: page.pdfFile,
+  //           imageFile: null,
+  //           folderPath: page.folderPath,
+  //         };
 
-          const pageId = await this.createPage(pageDto, userId);
-          return pageId;
-        }),
-      );
-    } catch (error) {
-      if (
-        error instanceof ConflictException ||
-        error instanceof BadRequestException ||
-        error instanceof NotFoundException
-      ) {
-        throw error;
-      }
-      throw new InternalServerErrorException(
-        `Error while creating page: ${error.message}`,
-      );
-    }
-  }
+  //         const pageId = await this.createPage(pageDto, userId);
+  //         return pageId;
+  //       }),
+  //     );
+  //   } catch (error) {
+  //     if (
+  //       error instanceof ConflictException ||
+  //       error instanceof BadRequestException ||
+  //       error instanceof NotFoundException
+  //     ) {
+  //       throw error;
+  //     }
+  //     throw new InternalServerErrorException(
+  //       `Error while creating page: ${error.message}`,
+  //     );
+  //   }
+  // }
   async createPage(page: createPageDto, currentUser: any) {
     const {
       publishedEditionId,
@@ -323,6 +326,7 @@ export class PageService {
       category,
       isJacket,
       publishedDate,
+      publishingTime,
       groupId,
       groupCode,
       groupName,
@@ -387,6 +391,7 @@ export class PageService {
           category,
           isJacket,
           publishedDate: date,
+          publishingTime,
           folderPath,
           currentImage,
           history: [],
@@ -488,7 +493,6 @@ export class PageService {
 
   async pageProcessed(pageId,publishedEditionId, image, thumbnail) {
     try {
-      console.log("marking page as processed")
       const page = await this.getPageById(pageId);
       const updatedPage = await this.PageModel.findOneAndUpdate(
         { _id: pageId },
@@ -503,17 +507,12 @@ export class PageService {
           },
         },
         { new: true },
-      );
-
-      console.log("page is processed successfully", updatedPage.status)
-
+      )
       
       const updatedPublishedEdition = await this.PublishedEditionModel.findOneAndUpdate(
         {_id : publishedEditionId},
         { $inc: { processedPages: 1 } }
       )
-
-      console.log("updated publishedEdition", updatedPublishedEdition.processedPages)
       return updatedPage;
     } catch (error) {
       this.logger.log(`error in page serice : ${error}`);

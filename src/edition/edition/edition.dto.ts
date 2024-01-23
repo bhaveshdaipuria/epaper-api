@@ -1,5 +1,6 @@
 import {
   IsArray,
+  IsDate,
   IsNotEmpty,
   IsNumber,
   IsOptional,
@@ -63,9 +64,9 @@ export class createPublishedEditionDto {
   @IsString()
   UUID: string;
 
-  @IsOptional()
-  @IsString()
-  publishingTime: string;
+  @IsNotEmpty()
+  @IsDate()
+  publishingTime: Date;
 }
 
 export class updateEditionDto {

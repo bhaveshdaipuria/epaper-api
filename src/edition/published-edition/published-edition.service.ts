@@ -49,25 +49,29 @@ export class PublishedEditionService {
   ) {}
 
   /***********************************GET****************************************************************** */
+  /*****************CONSUMER APIs************************ */
   async getPublishedEditionByDateWithPages(date: string, slug: string): Promise<any> {
     try {
       const startDate = startOfDay(new Date(date));
       const endDate = endOfDay(new Date(date));
 
-  
       const publishedEdition = await this.PublishedEditionModel
         .findOne({
           publishedDate: {
             $gte: startDate,
             $lte: endDate,
           },
+          $or: [
+            { publishingTime: { $lte: new Date() } },
+            { publishingTime: { $exists: false } },
+          ],
           slug,
         })
         .select('name publishedDate slug')
 
         const pages = await this.PageModel
         .find({
-          publishedEditionId : publishedEdition.id
+          publishedEditionId : publishedEdition?.id
         })
         .select('_id name pageNumber currentImage folderPath')
         
@@ -109,10 +113,15 @@ export class PublishedEditionService {
               $gte: start,
               $lte: end,
             },
+            $or: [
+              { publishingTime: { $lte: new Date() } },
+              { publishingTime: { $exists: false } },
+            ],
             editionId: edition._id.toString(),
           })
-            .select('name pageNumber currentImage folderPath')
-            .limit(1);
+          .sort({ pageNo: 1 })
+          .select('name pageNumber currentImage folderPath')
+          .limit(1);
   
           edition.frontPage = frontPage[0];
         }
@@ -151,10 +160,15 @@ export class PublishedEditionService {
             $gte: start,
             $lte: end,
           },
+          $or: [
+            { publishingTime: { $lte: new Date() } },
+            { publishingTime: { $exists: false } },
+          ],
           editionId: edition._id.toString(),
         })
-          .select('name pageNumber currentImage folderPath')
-          .lean(); // Using lean() to get a plain JavaScript object
+        .sort({ pageNo: 1 })
+        .select('name pageNumber currentImage folderPath')
+        .lean(); // Using lean() to get a plain JavaScript object
   
         return {
           ...edition._doc,
@@ -172,6 +186,7 @@ export class PublishedEditionService {
       );
     }
   }
+  /***************ADMIN APIs**********************/
   async availablePublishedDates(
     month: string,
     slug: string = '',
@@ -300,9 +315,9 @@ export class PublishedEditionService {
   ) {
     const { editionId, noOfPages, publishedDate, UUID, publishingTime } =
       publishedEditionDto;
+
     const  userId = currentUser.sub, userName = currentUser.name;
     try {
-      console.log('published date chosen is ', publishedDate);
 
       //get date object
       const dateObj = new Date(publishedDate);
@@ -411,11 +426,11 @@ export class PublishedEditionService {
         const publishedEdition = new this.PublishedEditionModel(
           newPublishedEdition,
         );
-
         await publishedEdition.save();
 
         const pageIds = await this.PageService.createMultiplePages(
           dateObj,
+          publishingTime,
           'Edition',
           currentUser,
           pdfFilePaths,
@@ -537,6 +552,7 @@ export class PublishedEditionService {
 
         pageIds = await this.PageService.createMultiplePages(
           dateObj,
+          publishingTime,
           'Edition',
           currentUser,
           pdfFilePaths,

@@ -39,6 +39,10 @@ export class createPageDto {
   @IsString()
   publishedDate: Date;
 
+  @IsDate()
+  @IsNotEmpty()
+  publishingTime: Date
+
   @IsOptional()
   @IsString()
   folderPath: string;
