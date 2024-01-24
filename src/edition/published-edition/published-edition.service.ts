@@ -12,7 +12,6 @@ import { EditionGroupService } from '../edition-group/edition-group.service';
 import { PageService } from 'src/page/page.service';
 import { InjectModel } from '@nestjs/mongoose';
 import { PublishedEdition } from './publishedEdition.schema';
-import { ZipFile } from 'src/file-processing/zipFile.schema';
 import { APIFeatures } from 'src/utils/apiFeatures';
 import { endOfDay, startOfDay } from 'date-fns';
 import { createPublishedEditionDto } from '../edition/edition.dto';
@@ -31,6 +30,8 @@ import {
 } from 'src/utils/fileProcessing';
 import * as path from 'path';
 import * as fs from 'fs';
+import { ZipFile } from 'src/file-processing/zipFile.schema';
+import { getStartAndEndOfDay } from 'src/utils/dateProcessing';
 
 // Your code here
 @Injectable()
@@ -50,34 +51,36 @@ export class PublishedEditionService {
 
   /***********************************GET****************************************************************** */
   /*****************CONSUMER APIs************************ */
-  async getPublishedEditionByDateWithPages(date: string, slug: string): Promise<any> {
+  async getPublishedEditionByDateWithPages(
+    date: string,
+    slug: string,
+  ): Promise<any> {
     try {
       const startDate = startOfDay(new Date(date));
       const endDate = endOfDay(new Date(date));
 
-      const publishedEdition = await this.PublishedEditionModel
-        .findOne({
-          publishedDate: {
-            $gte: startDate,
-            $lte: endDate,
-          },
-          $or: [
-            { publishingTime: { $lte: new Date() } },
-            { publishingTime: { $exists: false } },
-          ],
-          slug,
-        })
-        .select('name publishedDate slug')
+      const publishedEdition = await this.PublishedEditionModel.findOne({
+        publishedDate: {
+          $gte: startDate,
+          $lte: endDate,
+        },
+        $or: [
+          { publishingTime: { $lte: new Date().toISOString() } },
+          { publishingTime: { $exists: false } },
+          { publishingTime: { $not: { $type: 'date' } } },
+        ],
+        slug,
+      }).select('name publishedDate slug');
 
-        const pages = await this.PageModel
-        .find({
-          publishedEditionId : publishedEdition?.id
-        })
-        .select('_id name pageNumber currentImage folderPath')
-        
-  
+      const pages = await this.PageModel.find({
+        publishedEditionId: publishedEdition?.id,
+      })
+        .sort({ pageNumber: 1 })
+        .select('_id name pageNumber currentImage folderPath');
+
       let resData = null;
-  
+      console.log(publishedEdition);
+
       if (publishedEdition) {
         resData = {
           _id: publishedEdition._id,
@@ -87,7 +90,7 @@ export class PublishedEditionService {
           pages,
         };
       }
-  
+
       return { data: resData };
     } catch (error) {
       throw new InternalServerErrorException(
@@ -101,10 +104,10 @@ export class PublishedEditionService {
     start.setUTCHours(0, 0, 0, 0);
     const end = new Date(tempDate);
     end.setUTCHours(23, 59, 59, 99);
-  
+
     try {
       let editionWithGroup = await this.EditionService.getEditionsByGroup();
-  
+
       // Create an array of promises
       const promises = editionWithGroup.data.map(async (group) => {
         for (const edition of group.editions) {
@@ -116,22 +119,23 @@ export class PublishedEditionService {
             $or: [
               { publishingTime: { $lte: new Date() } },
               { publishingTime: { $exists: false } },
+              { publishingTime: { $not: { $type: 'date' } } },
             ],
             editionId: edition._id.toString(),
           })
-          .sort({ pageNo: 1 })
-          .select('name pageNumber currentImage folderPath')
-          .limit(1);
-  
+            .sort({ pageNumber: 1 })
+            .select('name pageNumber currentImage folderPath')
+            .limit(1);
+
           edition.frontPage = frontPage[0];
         }
-  
+
         return group;
       });
-  
+
       // Use Promise.all to wait for all promises to resolve
       const updatedEditionWithGroup = await Promise.all(promises);
-  
+
       return { data: updatedEditionWithGroup };
     } catch (error) {
       throw new InternalServerErrorException(
@@ -139,7 +143,7 @@ export class PublishedEditionService {
       );
     }
   }
-  
+
   async getPublishedEditionByGroupSlugWithPages(
     groupSlug: string,
     date: string,
@@ -149,10 +153,11 @@ export class PublishedEditionService {
     start.setUTCHours(0, 0, 0, 0);
     const end = new Date(tempDate);
     end.setUTCHours(23, 59, 59, 99);
-  
+
     try {
-      let EditionsWithGroupSlug = await this.EditionService.getEditionsByGroupSlug(groupSlug);
-  
+      let EditionsWithGroupSlug =
+        await this.EditionService.getEditionsByGroupSlug(groupSlug);
+
       // Create an array of promises
       const promises = EditionsWithGroupSlug.data.map(async (edition) => {
         const frontPage = await this.PageModel.findOne({
@@ -163,22 +168,23 @@ export class PublishedEditionService {
           $or: [
             { publishingTime: { $lte: new Date() } },
             { publishingTime: { $exists: false } },
+            { publishingTime: { $not: { $type: 'date' } } },
           ],
           editionId: edition._id.toString(),
         })
-        .sort({ pageNo: 1 })
-        .select('name pageNumber currentImage folderPath')
-        .lean(); // Using lean() to get a plain JavaScript object
-  
+          .sort({ pageNumber: 1 })
+          .select('name pageNumber currentImage folderPath')
+          .lean(); // Using lean() to get a plain JavaScript object
+
         return {
           ...edition._doc,
           frontPage,
         };
       });
-  
+
       // Use Promise.all to wait for all promises to resolve
       const res = await Promise.all(promises);
-  
+
       return { data: res };
     } catch (error) {
       throw new InternalServerErrorException(
@@ -197,15 +203,17 @@ export class PublishedEditionService {
     const currMonth = today.getMonth() + 1;
     const currYear = today.getFullYear();
     const nextMonth = currMonth === 12 ? 1 : currMonth + 1;
-    const currMonthFirstDay = `${currYear}-${currMonth.toString().padStart(2, '0')}-01`;
-    const nextMonthFirstDay = `${currMonth === 12 ? currYear + 1 : currYear}-${
-      nextMonth.toString().padStart(2, '0')
-    }-01`;
+    const currMonthFirstDay = `${currYear}-${currMonth
+      .toString()
+      .padStart(2, '0')}-01`;
+    const nextMonthFirstDay = `${
+      currMonth === 12 ? currYear + 1 : currYear
+    }-${nextMonth.toString().padStart(2, '0')}-01`;
     const firstDayOfMonth = new Date(currMonthFirstDay);
     const firstDayOfNextMonth = new Date(nextMonthFirstDay);
     firstDayOfMonth.setUTCHours(0, 0, 0, 0);
     firstDayOfNextMonth.setUTCHours(0, 0, 0, 0);
-  
+
     const filters: any = {};
     if (slug.length > 0) {
       filters.slug = slug;
@@ -213,23 +221,24 @@ export class PublishedEditionService {
     if (editionId.length > 0) {
       filters.editionId = new mongoose.Types.ObjectId(editionId);
     }
-  
-    const distinctDates = await this.PublishedEditionModel
-      .find({
-        publishedDate: {
-          $gte: firstDayOfMonth,
-          $lt: firstDayOfNextMonth,
-        },
-        ...filters,
-      })
+
+    const distinctDates = await this.PublishedEditionModel.find({
+      publishedDate: {
+        $gte: firstDayOfMonth,
+        $lt: firstDayOfNextMonth,
+      },
+      ...filters,
+    })
       .distinct('publishedDate')
       .exec();
-  
-    const sortedDistinctDates = distinctDates.sort((a, b) => b.getTime() - a.getTime());
-  
+
+    const sortedDistinctDates = distinctDates.sort(
+      (a, b) => b.getTime() - a.getTime(),
+    );
+
     return { data: sortedDistinctDates };
   }
-  
+
   async getPublishedEditions(query): Promise<any> {
     try {
       const filters = getFilters(query);
@@ -307,7 +316,37 @@ export class PublishedEditionService {
       );
     }
   }
-/************POST**************************************************************************************************** */
+
+  async getPublishedEditionZipFile(
+    publishedEditionId: string,
+    publishedDate: string,
+  ) {
+    try {
+      const { startOfDay, endOfDay } = getStartAndEndOfDay(publishedDate);
+      const zipFile = await this.ZipFileModel.findOne({
+        publishedEditionId,
+        publishedDate: {
+          $gte: startOfDay,
+          $lt: endOfDay,
+        },
+      })
+        .sort({ _id: -1 })
+        .limit(1);
+      return zipFile;
+    } catch (error) {
+      if (
+        error instanceof ConflictException ||
+        error instanceof BadRequestException ||
+        error instanceof NotFoundException
+      ) {
+        throw error;
+      }
+      throw new InternalServerErrorException(
+        `Error while fetching zip file for published edition with id ${publishedEditionId} : ${error.message}`,
+      );
+    }
+  }
+  /************POST**************************************************************************************************** */
 
   async createPublishedEdition(
     publishedEditionDto: createPublishedEditionDto,
@@ -316,17 +355,14 @@ export class PublishedEditionService {
     const { editionId, noOfPages, publishedDate, UUID, publishingTime } =
       publishedEditionDto;
 
-    const  userId = currentUser.sub, userName = currentUser.name;
+    const userId = currentUser.sub,
+      userName = currentUser.name;
     try {
-
       //get date object
       const dateObj = new Date(publishedDate);
       const { day, month, year } = getDate(dateObj);
 
-      const startOfDay = new Date(publishedDate); // Convert the input date to a JavaScript Date object
-      startOfDay.setUTCHours(0, 0, 0, 0); // Set the time to the start of the day (midnight in UTC)
-      const endOfDay = new Date(startOfDay); // Create a copy of the start date
-      endOfDay.setUTCDate(startOfDay.getUTCDate() + 1); // Set the time to the end of the day (just before midnight on the next day in UTC)
+      const { startOfDay, endOfDay } = getStartAndEndOfDay(publishedDate);
 
       const editionPublished = await this.PublishedEditionModel.findOne({
         editionId: editionId,
@@ -352,7 +388,6 @@ export class PublishedEditionService {
           },
           currentUser,
         );
-
       } else {
         console.log(
           `This edition has not been published for the date ${publishedDate}`,
@@ -391,6 +426,7 @@ export class PublishedEditionService {
           editionGroupId: Edition.groupId.toString(),
           groupCode: Edition.groupCode.toString(),
           groupName: Edition.groupName.toString(),
+          publishedDate,
         });
         const zipFile = await newZipFile.save();
 
@@ -478,11 +514,12 @@ export class PublishedEditionService {
   async updatePublishedEdition(
     publishedEditionId: string,
     publishedEditiodto: any,
-    currentUser : any
+    currentUser: any,
   ) {
     try {
       // fetch user
-      const userId = currentUser.sub, userName = currentUser.name;
+      const userId = currentUser.sub,
+        userName = currentUser.name;
       let {
         noOfPages,
         name,
@@ -676,10 +713,11 @@ export class PublishedEditionService {
     });
   }
 
-/**********************DELETE******************************************************************************************************** */
+  /**********************DELETE******************************************************************************************************** */
   async deletePublishedEdition(id: string, currentUser: any) {
     try {
-      const userId= currentUser.sub, userName = currentUser.name
+      const userId = currentUser.sub,
+        userName = currentUser.name;
       const existPublishedEdition = await this.getPublishedEditionById(id);
 
       this.PageService.deletePages(id).then(async (res) => {
