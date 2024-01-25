@@ -28,8 +28,8 @@ import {
   renameZipFile,
 } from 'src/utils/fileProcessing';
 import { ZipFile } from 'src/file-processing/zipFile.schema';
-import * as path from 'path';
-import * as fs from 'fs';
+
+
 const { pipeline } = require('stream');
 import { AuditTrailService } from 'src/audit-trail/audit-trail.service';
 import { endOfDay, startOfDay } from 'date-fns';
@@ -260,7 +260,7 @@ export class PublishedMagazineService {
         //save zip file in database
         const newZipFile = new this.ZipFileModel({
           name: uuid + '.zip',
-          path: zipPath,
+          path: zipPath.split(process.env.SSH_SERVER_ZIP_PATH)[1],
           createdBy: { userId: user.sub, userName: user.name },
           status: 'pending',
           magazineId: magazineId,
@@ -376,7 +376,7 @@ export class PublishedMagazineService {
         //save zip file in database
         const newZipFile = new this.ZipFileModel({
           name: uuid + '.zip',
-          path: zipPath,
+          path: zipPath.split(process.env.SSH_SERVER_ZIP_PATH)[1],
           createdBy: { userId: currentUser.sub, userName: currentUser.name },
           status: 'pending',
           magazineId: Magazine.id,

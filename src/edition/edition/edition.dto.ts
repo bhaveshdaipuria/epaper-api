@@ -65,8 +65,8 @@ export class createPublishedEditionDto {
   UUID: string;
 
   @IsNotEmpty()
-  @IsDate()
-  publishingTime: Date;
+  @IsString()
+  publishingTime: string;
 }
 
 export class updateEditionDto {
