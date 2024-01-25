@@ -79,7 +79,6 @@ export class PublishedEditionService {
         .select('_id name pageNumber currentImage folderPath');
 
       let resData = null;
-      console.log(publishedEdition);
 
       if (publishedEdition) {
         resData = {
@@ -101,8 +100,8 @@ export class PublishedEditionService {
   async getPublishedEditionsByGroupWithPages(date: string): Promise<any> {
     const tempDate = new Date(date) || new Date();
     const start = new Date(tempDate);
-    start.setUTCHours(0, 0, 0, 0);
     const end = new Date(tempDate);
+    start.setUTCHours(0, 0, 0, 0);
     end.setUTCHours(23, 59, 59, 99);
 
     try {
@@ -353,13 +352,14 @@ export class PublishedEditionService {
     currentUser: any,
   ) {
     const { editionId, noOfPages, publishedDate, UUID, publishingTime } =
-      publishedEditionDto;
+      publishedEditionDto;    
 
     const userId = currentUser.sub,
       userName = currentUser.name;
     try {
       //get date object
       const dateObj = new Date(publishedDate);
+      const publishingTimeDate = new Date(publishingTime)
       const { day, month, year } = getDate(dateObj);
 
       const { startOfDay, endOfDay } = getStartAndEndOfDay(publishedDate);
@@ -383,7 +383,7 @@ export class PublishedEditionService {
             noOfPages,
             name: editionPublished.name.toString(),
             publishedDate,
-            publishingTime,
+            publishingTime : publishingTimeDate,
             UUID,
           },
           currentUser,
@@ -417,7 +417,7 @@ export class PublishedEditionService {
         //save zip file in database
         const newZipFile = new this.ZipFileModel({
           name: uuid + '.zip',
-          path: zipPath,
+          path: zipPath.split(process.env.SSH_SERVER_ZIP_PATH)[1],
           createdBy: { userId, userName },
           status: 'pending',
           editionId: editionId,
@@ -453,7 +453,7 @@ export class PublishedEditionService {
           name: `${Edition.name}_${month}_${day}_${year}`,
           noOfPages,
           publishedDate,
-          publishingTime,
+          publishingTime : publishingTimeDate,
           slug: Edition.slug,
           createdBy: { userId, userName },
           updatedBy: null,
@@ -466,7 +466,7 @@ export class PublishedEditionService {
 
         const pageIds = await this.PageService.createMultiplePages(
           dateObj,
-          publishingTime,
+          publishingTimeDate,
           'Edition',
           currentUser,
           pdfFilePaths,
@@ -560,7 +560,7 @@ export class PublishedEditionService {
         //save zip file in database
         const newZipFile = new this.ZipFileModel({
           name: uuid + '.zip',
-          path: zipPath,
+          path: zipPath.split(process.env.SSH_SERVER_ZIP_PATH)[1],
           createdBy: { userId, userName },
           status: 'pending',
           editionId: Edition.id,
@@ -569,6 +569,7 @@ export class PublishedEditionService {
           editionName: Edition.name.toString(),
           groupCode: Edition.groupCode.toString(),
           groupName: Edition.groupName.toString(),
+          publishedDate,
         });
         const zipFile = await newZipFile.save();
         /**

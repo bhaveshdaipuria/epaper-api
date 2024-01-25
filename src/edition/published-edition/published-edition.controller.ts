@@ -21,6 +21,7 @@ import { GetCurrentUser, Public } from 'src/auth/common/decorators';
 import { Roles } from 'src/auth/common/decorators/roles.decorator';
 import { PublishedEditionService } from './published-edition.service';
 import { EditionPermissionInterceptor } from 'src/middleware/edition-permission.interceptor';
+import { createPublishedEditionDto } from '../edition/edition.dto';
 
 @Controller('published-editions')
 export class PublishedEditionController {
@@ -113,7 +114,7 @@ export class PublishedEditionController {
   @UseInterceptors(EditionPermissionInterceptor)
   @Post()
   createPublishedEdition(
-    @Body() publishedEdition: any,
+    @Body() publishedEdition: createPublishedEditionDto,
     @GetCurrentUser() user: any,
   ) {
     return this.PublishedEditionService.createPublishedEdition(
