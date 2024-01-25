@@ -97,7 +97,6 @@ export class PublishedEditionController {
   @Get('zip/:editionId/date/:date')
   getPublishedEditionZipFile(@Param() params : { editionId: string; date: string}){
     const {editionId, date} =  params;
-    console.log(editionId, date)
     return this.PublishedEditionService.getPublishedEditionZipFile(editionId,date);
   }
 

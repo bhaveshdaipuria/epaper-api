@@ -321,7 +321,6 @@ export class PublishedEditionService {
     publishedDate: string,
   ) {
     try {
-      console.log("publishedDate")
       const dateObj = new Date(publishedDate)
       const { startOfDay, endOfDay } = getStartAndEndOfDay(dateObj);
       const zipFile = await this.ZipFileModel.findOne({
