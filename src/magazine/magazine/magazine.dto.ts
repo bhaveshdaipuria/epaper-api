@@ -41,14 +41,14 @@ export class createPublishedMagazineDto {
 
   @IsNotEmpty()
   noOfPages: string;
-
+  
   @IsNotEmpty()
   @IsString()
   publishedDate: string;
 
   @IsNotEmpty()
-  @IsDate()
-  publishingTime: Date;
+  @IsString()
+  publishingTime: string;
 
 
   @IsNotEmpty()

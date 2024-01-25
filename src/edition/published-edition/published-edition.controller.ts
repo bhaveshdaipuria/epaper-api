@@ -114,7 +114,7 @@ export class PublishedEditionController {
   @UseInterceptors(EditionPermissionInterceptor)
   @Post()
   createPublishedEdition(
-    @Body() publishedEdition: createPublishedEditionDto,
+    @Body() publishedEdition: any,
     @GetCurrentUser() user: any,
   ) {
     return this.PublishedEditionService.createPublishedEdition(

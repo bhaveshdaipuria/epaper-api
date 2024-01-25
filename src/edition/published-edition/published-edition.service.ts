@@ -428,7 +428,7 @@ export class PublishedEditionService {
           groupName: Edition.groupName.toString(),
           publishedDate,
         });
-        const zipFile = await newZipFile.save();
+        const zipFile = await newZipFile.save();        
 
         const pdfFilePaths = await extractZipAndSavePdfs(
           zipFile,
@@ -436,7 +436,7 @@ export class PublishedEditionService {
           Edition.groupCode.toString(),
           dateObj,
           null,
-        );
+        );        
 
         if (pdfFilePaths.length != noOfPages) {
           // throw new BadRequestException("Inconsistent Page Count")
@@ -462,7 +462,7 @@ export class PublishedEditionService {
         const publishedEdition = new this.PublishedEditionModel(
           newPublishedEdition,
         );
-        await publishedEdition.save();
+        await publishedEdition.save();        
 
         const pageIds = await this.PageService.createMultiplePages(
           dateObj,
@@ -518,6 +518,7 @@ export class PublishedEditionService {
   ) {
     try {
       // fetch user
+
       const userId = currentUser.sub,
         userName = currentUser.name;
       let {
@@ -536,6 +537,7 @@ export class PublishedEditionService {
       const Edition = await this.EditionService.getEditionById(
         publishedEdition.editionId.toString(),
       );
+
       //fetch parent edition
       let parentEdition;
       if (Edition.parentId === null) {
