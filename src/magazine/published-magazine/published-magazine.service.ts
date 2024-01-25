@@ -211,6 +211,7 @@ export class PublishedMagazineService {
 
     try {
       console.log('published date chosen is ', publishedDate);
+      const publishingTimeDate = new Date(publishingTime)
 
       //get date object
       const dateObj = new Date(publishedDate);
@@ -235,7 +236,7 @@ export class PublishedMagazineService {
             noOfPages,
             name: magazinePublished.name,
             publishedDate,
-            publishingTime,
+            publishingTimeDate,
             uuid: UUID,
           },
           user,
@@ -266,6 +267,7 @@ export class PublishedMagazineService {
           magazineId: magazineId,
           magazineName: Magazine.name,
           slug: Magazine.slug,
+          publishedDate
         });
         const zipFile = await newZipFile.save();
 
@@ -312,7 +314,7 @@ export class PublishedMagazineService {
 
         const pageIds = await this.PageService.createMultiplePages(
           dateObj,
-          publishingTime,
+          publishingTimeDate,
           'Magazine',
           user,
           pdfFilePaths,
@@ -382,6 +384,7 @@ export class PublishedMagazineService {
           magazineId: Magazine.id,
           magazineName: Magazine.name,
           slug: Magazine.slug,
+          publishedDate
         });
         const zipFile = await newZipFile.save();
 

@@ -112,7 +112,7 @@ export const extractAdmLocal = (
   zipFile: any,
   folder: string
 ) => {
-  let zipFilePath = zipFile.path
+  let zipFilePath =process.env.SSH_SERVER_ZIP_PATH + zipFile.path
   let pageNo = 1;
   let pages = [];
 
