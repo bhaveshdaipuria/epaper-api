@@ -317,20 +317,22 @@ export class PublishedEditionService {
   }
 
   async getPublishedEditionZipFile(
-    publishedEditionId: string,
+    editionId: string,
     publishedDate: string,
   ) {
     try {
-      const { startOfDay, endOfDay } = getStartAndEndOfDay(publishedDate);
+      const dateObj = new Date(publishedDate)
+      const { startOfDay, endOfDay } = getStartAndEndOfDay(dateObj);
       const zipFile = await this.ZipFileModel.findOne({
-        publishedEditionId,
+        editionId,
         publishedDate: {
           $gte: startOfDay,
           $lt: endOfDay,
         },
       })
         .sort({ _id: -1 })
-        .limit(1);
+        .limit(1)
+        .select('path');
       return zipFile;
     } catch (error) {
       if (
@@ -341,7 +343,7 @@ export class PublishedEditionService {
         throw error;
       }
       throw new InternalServerErrorException(
-        `Error while fetching zip file for published edition with id ${publishedEditionId} : ${error.message}`,
+        `Error while fetching zip file for published edition with id ${editionId} : ${error.message}`,
       );
     }
   }
