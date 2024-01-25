@@ -24,15 +24,6 @@ import {
 import { PageService } from 'src/page/page.service';
 
 import { APIFeatures } from 'src/utils/apiFeatures';
-import {
-  ensureDirectoryPath,
-  extractZipAndSavePdfs,
-  buildZipFile,
-  getDate,
-  renameZipFile,
-  deleteFile,
-} from 'src/utils/fileProcessing';
-import { UserService } from 'src/auth/user.service';
 import { AuditTrailService } from 'src/audit-trail/audit-trail.service';
 import { Public } from 'src/auth/common/decorators';
 import { getFilters } from 'src/utils/getFilters';
