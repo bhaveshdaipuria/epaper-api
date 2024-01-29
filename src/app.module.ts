@@ -20,6 +20,7 @@ import { AuditTrailModule } from './audit-trail/audit-trail.module';
 import { SeoMetadataModule } from './seo-metadata/seo-metadata.module';
 import { PublishedEditionModule } from './edition/published-edition/published-edition.module';
 import { PublishedMagazineModule } from './magazine/published-magazine/published-magazine.module';
+import { VersionHistoryModule } from './mobile/version-history/version-history.module';
 
 
 
@@ -37,7 +38,8 @@ import { PublishedMagazineModule } from './magazine/published-magazine/published
     ScheduleModule,
     SchedulerModule,
     AuditTrailModule,
-    SeoMetadataModule
+    SeoMetadataModule,
+    VersionHistoryModule
 
 
   ],
