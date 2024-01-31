@@ -94,10 +94,10 @@ export class PublishedEditionController {
     );
   }
 
-  @Get('zip/:publishedEditionId/date/:date')
-  getPublishedEditionZipFile(@Param() params : { publishedEditionId: string; publishedDate: string}){
-    const {publishedEditionId, publishedDate} =  params;
-    return this.PublishedEditionService.getPublishedEditionZipFile(publishedEditionId,publishedDate);
+  @Get('zip/:editionId/date/:date')
+  getPublishedEditionZipFile(@Param() params : { editionId: string; date: string}){
+    const {editionId, date} =  params;
+    return this.PublishedEditionService.getPublishedEditionZipFile(editionId,date);
   }
 
   @Public()

@@ -174,6 +174,11 @@ export class PublishedMagazineService {
             $gte: startDate,
             $lte: endDate,
           },
+          $or: [
+            { publishingTime: { $lte: new Date().toISOString() } },
+            { publishingTime: { $exists: false } },
+            { publishingTime: { $not: { $type: 'date' } } },
+          ],
           slug,
         })
         .select('name publishedDate slug')
@@ -181,7 +186,7 @@ export class PublishedMagazineService {
         const pages = await this.PageModel
         .find({
           parentType:'Magazine',
-          publishedMagazineId : publishedMagazine.id
+          publishedMagazineId : publishedMagazine?.id
         })
         .select('_id name pageNumber currentImage folderPath')
         
