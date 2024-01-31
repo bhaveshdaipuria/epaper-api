@@ -582,11 +582,9 @@ export class PageService {
   async cropImage(page, x, y, width, height) {
     let imageDirectory: string = process.env.SSH_SERVER_IMAGE_PATH;
     if (this.checkDate(page.publishedDate)) {
+
       imageDirectory = process.env.CDN_URL_2;
     }
-
-    console.log(this.checkDate(page.publishedDate));
-
     const inputImagePath = imageDirectory + page.currentImage.image;
     const outputClipPath = process.env.SSH_SERVER_CLIP_PATH + page.folderPath;
     ensureDirectoryPath(outputClipPath);
@@ -665,10 +663,13 @@ export class PageService {
   }
 
   async cropClip(clipDto: cropClipDto) {
-    const { pageId, type, coordinates } = clipDto;
+    const { pageId, folderPath, type, coordinates } = clipDto;
     try {
-      const page = await this.PageModel.findById(pageId).select('_id name folderPath currentImage publishedDate groupName editionName')
-      const {folderPath} = page;
+      const page = await this.PageModel.findOne({_id : pageId}).select('_id name folderPath publishedDate currentImage groupName editionName')
+      if(!page){
+        throw new NotFoundException('Page not found')
+      }
+
       return this.cropImage(
         page,
         coordinates.x,
@@ -689,7 +690,7 @@ export class PageService {
         .catch((error) => error);
     } catch (error) {
       throw new InternalServerErrorException(
-        `Error while creating new clip  : ${error}`,
+        `Error while creating new clip, ${error}`,
       );
     }
   }
@@ -723,3 +724,11 @@ async addGroupNameToPages() {
   }
 }
 }
+/***
+ * qrencode -o qr_code.png -s 10 'https://epaperdev.prabhatkhabar.com/ranchi/ranchi-city/2024-01-30/1' && \
+convert cropped_page.jpg -background white -gravity south -splice 0x60 \
+\( pk_logo.svg -resize 50x30 \) -gravity southwest -geometry +5+20 -composite \
+\( qr_code.png -resize 60x \) -gravity southeast -geometry +5+0 -composite \
+-gravity southwest -geometry +5+0 -size 600x200 -font DejaVu-Sans-Mono-Bold -pointsize 8 -fill black \
+-annotate +65+15 'Tue 30 January 2024\nRanchi City\nhttps://epcdndev.astconsulting.in/clip/2023/11/11/pat/ptn/01/06195820240130105116.jpg' with_logo_qr_and_text.jpg
+ */

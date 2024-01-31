@@ -18,7 +18,23 @@ export const ensureDirectoryPath = (directory: string) => {
   }
 };
 
-
+export const executeLinuxCommand = (linuxCommand) => {
+  return new Promise((resolve, reject) => {
+    // Execute the Linux command using WSL
+    if(process.env.NODE_ENV === 'local') linuxCommand =  'wsl '+ linuxCommand;
+    exec(`${linuxCommand}`, (error, stdout, stderr) => {
+    if (error) {
+      console.error(`Error executing command: ${error.message}`);
+      reject(stderr);
+      return;
+    }
+    if (stderr) {
+      console.error(`Error while executing ${linuxCommand} : ${stderr}`);
+    }
+    resolve(stdout? stdout : stderr);
+  });
+  })
+}
 
 
 export const getDate = (date: Date) => {
