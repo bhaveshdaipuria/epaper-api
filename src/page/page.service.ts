@@ -685,6 +685,7 @@ export class PageService {
             folderPath,
             coordinates,
           });
+          return await createdClip.save();
           return { data: {clip : await createdClip.save(), page : page}, message: 'Crop clip created successfully' };
         })
         .catch((error) => error);
