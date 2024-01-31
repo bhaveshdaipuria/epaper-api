@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Put, Param, Delete, HttpCode } from '@nestjs/common';
+import { Controller, Get, Post, Body, Put, Param, Delete, HttpCode, Query } from '@nestjs/common';
 import { VersionHistoryService } from './version-history.service';
 import { CreateVersionHistoryDto } from './dto/create-version-history.dto';
 import { UpdateVersionHistoryDto } from './dto/update-version-history.dto';
@@ -20,14 +20,15 @@ export class VersionHistoryController {
 
   @Public()
   @Get()
-  async findAll() {
+  async findAll(@Query() query: any) {
     try {
-      const result = await this.versionHistoryService.findAll();
+      const result = await this.versionHistoryService.findAll(query);
       return { data: result.data, message: result.message, status: 200 };
     } catch (error) {
       return { error: error.message, status: 500 }; 
     }
   }
+
 
   @Public()
   @Get(':id')

@@ -28,6 +28,8 @@ import { UserService } from 'src/auth/user.service';
 import { getFilters } from 'src/utils/getFilters';
 import { EditionService } from 'src/edition/edition/edition.service';
 import { PublishedEdition } from 'src/edition/published-edition/publishedEdition.schema';
+import { EditionGroup } from 'src/edition/edition-group/editionGroup.schema';
+import { Timeout } from '@nestjs/schedule';
 const exec = util.promisify(require('child_process').exec);
 
 @Injectable()
@@ -37,6 +39,7 @@ export class PageService {
   constructor(
     @InjectModel(Page.name) private PageModel: Model<Page>,
     @InjectModel(Clip.name) private ClipModel: Model<Clip>,
+    @InjectModel(EditionGroup.name) private EditionGroupModel: Model<EditionGroup>,
     @InjectModel(PublishedEdition.name) private PublishedEditionModel: Model<PublishedEdition>,
     @InjectQueue('pdf-to-image') private queue: Queue,
     private readonly AuditTrailService: AuditTrailService,
@@ -229,9 +232,7 @@ export class PageService {
             publishedMagazineId,
             parentType: parentType,
             name: page.name,
-
             groupName: groupName,
-
             editionId,
             editionCode,
             editionName,
@@ -401,6 +402,7 @@ export class PageService {
           editionName,
           groupId,
           groupCode,
+          groupName,
           magazineId,
           magazineName,
         };
@@ -559,7 +561,9 @@ export class PageService {
       outputImagePath,
       outputImageThumbnailPath,
       page,
-    });
+    },
+    {removeOnComplete :true}
+    );
     this.logger.log(`Added job to the queue for page ID ${page.id}.`); // Log when a job is added
   }
 
@@ -589,9 +593,10 @@ export class PageService {
 
     const clipName = page.name + generateFileNameWithTimestamp() + '.jpg';
 
-    const command = `convert ${inputImagePath} -crop ${width}x${height}+${x}+${y} ${
+    let command = `convert ${inputImagePath} -crop ${width}x${height}+${x}+${y} ${
       outputClipPath + clipName
     }`;
+    if(process.env.NODE_ENV ==='local') command = 'wsl ' + command;
     const { stdout, stderr } = await exec(command);
     return clipName;
   }
@@ -660,9 +665,10 @@ export class PageService {
   }
 
   async cropClip(clipDto: cropClipDto) {
-    const { pageId, folderPath, type, coordinates } = clipDto;
+    const { pageId, type, coordinates } = clipDto;
     try {
-      const page = await this.getPageById(pageId);
+      const page = await this.PageModel.findById(pageId).select('_id name folderPath currentImage publishedDate groupName editionName')
+      const {folderPath} = page;
       return this.cropImage(
         page,
         coordinates.x,
@@ -678,7 +684,7 @@ export class PageService {
             folderPath,
             coordinates,
           });
-          return await createdClip.save();
+          return { data: {clip : await createdClip.save(), page : page}, message: 'Crop clip created successfully' };
         })
         .catch((error) => error);
     } catch (error) {
@@ -699,4 +705,21 @@ export class PageService {
       );
     }
   }
+
+
+async addGroupNameToPages() {
+  try {
+      const editionGroups = await this.EditionGroupModel.find();
+      editionGroups.map(async editionGroup =>{
+      const groupCode = editionGroup.code;
+      const pagesToUpdate = await this.PageModel.updateMany(
+          { groupCode: groupCode, groupName: { $exists: false } },
+          { $set: { groupName: editionGroup.name } }
+      );
+      console.log(`Updated ${pagesToUpdate.modifiedCount} documents with groupName for groupCode: ${groupCode}`);
+      })
+  } catch (error) {
+      console.error(error);
+  }
+}
 }

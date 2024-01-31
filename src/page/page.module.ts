@@ -11,11 +11,13 @@ import { AuditTrailModule } from 'src/audit-trail/audit-trail.module';
 import { UserModule } from 'src/auth/user.module';
 import { EditionModule } from 'src/edition/edition/edition.module';
 import { PublishedEdition, PublishedEditionSchema } from 'src/edition/published-edition/publishedEdition.schema';
+import { EditionGroup, EditionGroupSchema } from 'src/edition/edition-group/editionGroup.schema';
 
 @Module({
   imports: [
     EditionModule,
     MongooseModule.forFeature([
+      { name: EditionGroup.name, schema: EditionGroupSchema },
       { name: Page.name, schema: PageSchema },
       { name: Clip.name, schema: ClipSchema },
       { name : PublishedEdition.name, schema: PublishedEditionSchema}

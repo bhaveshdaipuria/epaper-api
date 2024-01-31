@@ -262,10 +262,6 @@ export class PublishedEditionService {
   async getPublishedEditionById(id: string): Promise<PublishedEdition> {
     try {
       const editionPublished = await this.PublishedEditionModel.findById(id);
-      if (!editionPublished)
-        throw new NotFoundException(
-          `published edition with id ${id} does not exist`,
-        );
       this.logger.log(`Published Edition with id ${id} fetched`);
       return editionPublished;
     } catch (error) {
@@ -430,7 +426,7 @@ export class PublishedEditionService {
           groupName: Edition.groupName.toString(),
           publishedDate,
         });
-        const zipFile = await newZipFile.save();        
+        const zipFile = await newZipFile.save();                
 
         const pdfFilePaths = await extractZipAndSavePdfs(
           zipFile,
@@ -443,7 +439,7 @@ export class PublishedEditionService {
         if (pdfFilePaths.length != noOfPages) {
           // throw new BadRequestException("Inconsistent Page Count")
           pageCheck = false;
-        }
+        }        
 
         const newPublishedEdition = {
           editionId: editionId,
@@ -464,7 +460,7 @@ export class PublishedEditionService {
         const publishedEdition = new this.PublishedEditionModel(
           newPublishedEdition,
         );
-        await publishedEdition.save();        
+        await publishedEdition.save();  
 
         const pageIds = await this.PageService.createMultiplePages(
           dateObj,
@@ -480,9 +476,9 @@ export class PublishedEditionService {
           Edition.groupCode.toString(),
           Edition.groupName.toString(),
         );
-
+          
         // Audit Trail
-        await this.AuditTrailService.checkAndUpdateField(
+        const audit = await this.AuditTrailService.checkAndUpdateField(
           'Create',
           'PublishedEdition',
           userId,
@@ -724,6 +720,9 @@ export class PublishedEditionService {
       const userId = currentUser.sub,
         userName = currentUser.name;
       const existPublishedEdition = await this.getPublishedEditionById(id);
+      if(!existPublishedEdition){
+        throw new NotFoundException("Published Edition not found")
+      }
 
       this.PageService.deletePages(id).then(async (res) => {
         const deletePublishedEdition =
