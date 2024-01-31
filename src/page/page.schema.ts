@@ -26,8 +26,6 @@ export class Page {
   @Prop({ type: mongooseSchema.Types.ObjectId, ref: 'Edition' })
   editionId: mongooseSchema.Types.ObjectId;
 
-  @Prop({ type: String })
-  groupName: String;
 
   @Prop({ type: String })
   editionCode: String;
@@ -47,8 +45,11 @@ export class Page {
   @Prop({ type: mongooseSchema.Types.ObjectId, ref: 'EditionGroup' })
   groupId: String;
 
-  @Prop()
-  groupCode: String;
+  @Prop({ type: String })
+  groupCode: string;
+
+  @Prop({ type: String })
+  groupName: string;
 
   @Prop({
     type: {

@@ -124,8 +124,9 @@ export class PageController {
 
   @Public()
   @Post('crop')
-  cropClip(@Body() clip: cropClipDto) {
-    return this.PageService.cropClip(clip);
+  async cropClip(@Body() clip: cropClipDto) {
+    const result = await this.PageService.cropClip(clip);
+    return { data: result.data, message: result.message, status: 201 }; 
   }
 
   @Post('clip')
@@ -162,4 +163,7 @@ export class PageController {
     }
     return this.PageService.createClip(clip, user.sub, filePaths);
   }
+
+
+
 }

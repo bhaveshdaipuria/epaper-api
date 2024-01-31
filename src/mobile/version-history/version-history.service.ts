@@ -3,7 +3,9 @@ import { CreateVersionHistoryDto } from './dto/create-version-history.dto';
 import { UpdateVersionHistoryDto } from './dto/update-version-history.dto';
 import { VersionHistory } from './entities/version-history.schema';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, Query } from 'mongoose';
+import { getFilters } from 'src/utils/getFilters';
+import { APIFeatures } from 'src/utils/apiFeatures';
 
 @Injectable()
 export class VersionHistoryService {
@@ -29,10 +31,20 @@ export class VersionHistoryService {
     }
   }
 
-  async findAll(): Promise<{ data: VersionHistory[], message: string }> {
+  async findAll(query): Promise<{ data: VersionHistory[], message: string }> {
     try {
-      const versionHistories = await this.VersionHistoryModel.find().exec();
-      return { data: versionHistories, message: 'Fetched all version histories successfully' };
+      const filters = getFilters(query);
+      const total = await this.VersionHistoryModel.count(filters);
+      const tempQuery = this.VersionHistoryModel.find({});
+
+      const features = new APIFeatures(tempQuery, query)
+        .filter()
+        .search()
+        .sort()
+        .limitFields()
+        .paginate();
+      const doc = await features.query;
+      return { data: doc, message: 'Fetched all version histories successfully' };
     } catch (error) {
       throw new Error(`Unable to fetch version histories: ${error.message}`);
     }

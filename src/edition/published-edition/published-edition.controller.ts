@@ -113,14 +113,15 @@ export class PublishedEditionController {
   @Roles()
   @UseInterceptors(EditionPermissionInterceptor)
   @Post()
-  createPublishedEdition(
+  async createPublishedEdition(
     @Body() publishedEdition: any,
     @GetCurrentUser() user: any,
   ) {
-    return this.PublishedEditionService.createPublishedEdition(
+    const result = await this.PublishedEditionService.createPublishedEdition(
       publishedEdition,
       user,
     );
+    return result;
   }
   /************************************UPDATE REQUESTS*************************************************/
   @Roles()
