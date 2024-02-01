@@ -748,11 +748,14 @@ export class PageService {
             coordinates,
           });
           createdClip.save()
-          .then((clip)=>{
-            this.addLogoAndQRToCroppedClip(page,clip)
+          .then(async (clip)=>{
+            return this.addLogoAndQRToCroppedClip(page,clip)
+            .then(()=>{
+              return createdClip
+            })
           })
           .catch((error)=>error)
-          return createdClip
+          
           return { data: {clip : await createdClip.save(), page : page}, message: 'Crop clip created successfully' };
         })
         .catch((error) => error);
