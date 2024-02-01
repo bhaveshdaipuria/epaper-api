@@ -637,6 +637,7 @@ export class PageService {
       -gravity southwest -geometry +5+0 -size 600x200 -font DejaVu-Sans-Mono-Bold -pointsize 8 -fill black \
       -annotate +65+15 '${date_form2}\\n${edition}\\n${clip_url}' "${outputClipPath}"`
       await exec(command);
+      return clip;
     }catch(error){
       throw new Error(error)
     }
@@ -750,8 +751,8 @@ export class PageService {
           createdClip.save()
           .then(async (clip)=>{
             return this.addLogoAndQRToCroppedClip(page,clip)
-            .then(()=>{
-              return createdClip
+            .then((clip)=>{
+              return clip
             })
           })
           .catch((error)=>error)
