@@ -628,7 +628,7 @@ export class PageService {
         const clip_url = `${process.env.CONSUMER_SITE_URL}clip/${clip.id}`;
         const qr_path = `${process.env.SSH_SERVER_CLIP_PATH}${page.name}_qr.png`;
   
-        let command = `wsl qrencode -o ${qr_path} -s 10 '${page_url}' && wsl convert '${inputImagePath}' -background white -gravity south -splice 0x60 \
+        let command = `qrencode -o ${qr_path} -s 10 '${page_url}' && convert '${inputImagePath}' -background white -gravity south -splice 0x60 \
         \\( ${process.env.PK_LOGO_PATH} -resize 50x30 \\) -gravity southwest -geometry +5+20 -composite \
         \\( ${qr_path} -resize 70x \\) -gravity southeast -geometry +5+0 -composite \
         -gravity southwest -geometry +5+0 -size 600x200 -font DejaVu-Sans-Mono-Bold -pointsize 8 -fill black \
