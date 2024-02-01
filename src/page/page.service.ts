@@ -637,6 +637,7 @@ export class PageService {
         await exec(command);
         resolve(clip);
       } catch (error) {
+        console.error('Error adding logo, qr or text the clip')
         reject(error);
       }
     });
