@@ -581,66 +581,65 @@ export class PageService {
   }
 
   async cropImage(page, x, y, width, height) {
-    let imageDirectory: string = process.env.SSH_SERVER_IMAGE_PATH;
-    if (this.checkDate(page.publishedDate)) {
-
-      imageDirectory = process.env.CDN_URL_2;
-    }
-    const inputImagePath = imageDirectory + page.currentImage.image;
-    const outputClipPath = process.env.SSH_SERVER_CLIP_PATH + page.folderPath;
-    ensureDirectoryPath(outputClipPath);
-
-    const clipName = page.name + generateFileNameWithTimestamp() + '.jpg';
-
-    let command = `convert ${inputImagePath} -crop ${width}x${height}+${x}+${y} ${
-      outputClipPath + clipName
-    }`;
-
-    // executeLinuxCommand(command);
-    if(process.env.NODE_ENV ==='local') command = 'wsl ' + command;
-    const { stdout, stderr } = await exec(command);
-    return clipName;
-  }
-
-  async addLogoAndQRToCroppedClip(page,clip){
-    try{
-      const folderPath = clip.folderPath;
-      let imageDirectory: string = process.env.SSH_SERVER_CLIP_PATH;
-      if (this.checkDate(page.publishedDate) && process.env.NODE_ENV != 'local') {
-        imageDirectory = process.env.CDN_URL_2;
+    return new Promise(async (resolve, reject) => {
+      try {
+        let imageDirectory: string = process.env.SSH_SERVER_IMAGE_PATH;
+        if (this.checkDate(page.publishedDate)) {
+          imageDirectory = process.env.CDN_URL_2;
+        }
+        const inputImagePath = imageDirectory + page.currentImage.image;
+        const outputClipPath = process.env.SSH_SERVER_CLIP_PATH + page.folderPath;
+        ensureDirectoryPath(outputClipPath);
+  
+        const clipName = page.name + generateFileNameWithTimestamp() + '.jpg';
+  
+        let command = `convert ${inputImagePath} -crop ${width}x${height}+${x}+${y} ${
+          outputClipPath + clipName
+        }`;
+  
+        if (process.env.NODE_ENV === 'local') command = 'wsl ' + command;
+        const { stdout, stderr } = await exec(command);
+        resolve(clipName);
+      } catch (error) {
+        reject(error);
       }
-      const inputImagePath = imageDirectory + clip.path
-      const outputClipPath = imageDirectory + clip.path
-
-      console.log(page)
-
-      const edition = page.editionName.toLowerCase();
-      const editionGroup = page.groupName.toLowerCase();
-      const publishedDate = page.publishedDate;
-      // Form 1: YYYY-MM-DD
-      const date_form1 = publishedDate.toISOString().split('T')[0];
-      // Form 2: Day, DD Month YYYY
-      const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
-      const date_form2 = publishedDate.toLocaleDateString('en-US', options);
-
-      console.log(date_form1, date_form2);
-
-
-      const page_url = `${process.env.CONSUMER_SITE_URL}${editionGroup}/${edition}/${date_form1}`
-      const clip_url = `${process.env.CONSUMER_SITE_URL}clip/${clip.id}`
-      const qr_path = `${process.env.SSH_SERVER_CLIP_PATH}${page.name}_qr.png`
-
-      
-      let command = `qrencode -o ${qr_path} -s 10 '${page_url}' && convert '${inputImagePath}' -background white -gravity south -splice 0x60 \
-      \\( ${process.env.PK_LOGO_PATH} -resize 50x30 \\) -gravity southwest -geometry +5+20 -composite \
-      \\( ${qr_path} -resize 70x \\) -gravity southeast -geometry +5+0 -composite \
-      -gravity southwest -geometry +5+0 -size 600x200 -font DejaVu-Sans-Mono-Bold -pointsize 8 -fill black \
-      -annotate +65+15 '${date_form2}\\n${edition}\\n${clip_url}' "${outputClipPath}"`
-      await exec(command);
-      return clip;
-    }catch(error){
-      throw new Error(error)
-    }
+    });
+  }
+  
+  async addLogoAndQRToCroppedClip(page, clip) {
+    return new Promise(async (resolve, reject) => {
+      try {
+        const folderPath = clip.folderPath;
+        let imageDirectory: string = process.env.SSH_SERVER_CLIP_PATH;
+        if (this.checkDate(page.publishedDate) && process.env.NODE_ENV != 'local') {
+          imageDirectory = process.env.CDN_URL_2;
+        }
+        const inputImagePath = imageDirectory + clip.path;
+        const outputClipPath = imageDirectory + clip.path;
+  
+        const edition = page.editionName.toLowerCase();
+        const editionGroup = page.groupName.toLowerCase();
+        const publishedDate = page.publishedDate;
+        const date_form1 = publishedDate.toISOString().split('T')[0];
+        const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+        const date_form2 = publishedDate.toLocaleDateString('en-US', options);
+  
+        const page_url = `${process.env.CONSUMER_SITE_URL}${editionGroup}/${edition}/${date_form1}`;
+        const clip_url = `${process.env.CONSUMER_SITE_URL}clip/${clip.id}`;
+        const qr_path = `${process.env.SSH_SERVER_CLIP_PATH}${page.name}_qr.png`;
+  
+        let command = `wsl qrencode -o ${qr_path} -s 10 '${page_url}' && wsl convert '${inputImagePath}' -background white -gravity south -splice 0x60 \
+        \\( ${process.env.PK_LOGO_PATH} -resize 50x30 \\) -gravity southwest -geometry +5+20 -composite \
+        \\( ${qr_path} -resize 70x \\) -gravity southeast -geometry +5+0 -composite \
+        -gravity southwest -geometry +5+0 -size 600x200 -font DejaVu-Sans-Mono-Bold -pointsize 8 -fill black \
+        -annotate +65+15 '${date_form2}\\n${edition}\\n${clip_url}' "${outputClipPath}"`;
+  
+        await exec(command);
+        resolve(clip);
+      } catch (error) {
+        reject(error);
+      }
+    });
   }
 
   async createClip(clipDto: createClipDto, userId, images?: string[]) {
@@ -713,53 +712,53 @@ export class PageService {
       if(!page){
         throw new NotFoundException('Page not found')
       }
-      // const clipName = await this.cropImage(
-      //   page,
-      //   coordinates.x,
-      //   coordinates.y,
-      //   coordinates.width,
-      //   coordinates.height,
-      // );
-      // console.log("Cropped Clip Created Successfully", clipName);
-
-      // const Clip = new this.ClipModel({
-      //   pageId,
-      //   type,
-      //   path: folderPath + clipName,
-      //   folderPath,
-      //   coordinates,
-      // });
-      // const newClip =  await Clip.save()
-      // await this.addLogoAndQRToCroppedClip(page,newClip)
-      // return newClip;
-
-      return this.cropImage(
+      const clipName = await this.cropImage(
         page,
         coordinates.x,
         coordinates.y,
         coordinates.width,
         coordinates.height,
-      )
-        .then(async (clipName) => {
-          const createdClip = new this.ClipModel({
-            pageId,
-            type,
-            path: folderPath + clipName,
-            folderPath,
-            coordinates,
-          });
-          createdClip.save()
-          .then(async (clip)=>{
-            return this.addLogoAndQRToCroppedClip(page,clip)
-            .then((clip)=>{
-              return clip
-            })
-          })
-          .catch((error)=>error)
+      );
+      console.log("Cropped Clip Created Successfully", clipName);
+
+      const Clip = new this.ClipModel({
+        pageId,
+        type,
+        path: folderPath + clipName,
+        folderPath,
+        coordinates,
+      });
+      const newClip =  await Clip.save()
+      await this.addLogoAndQRToCroppedClip(page,newClip)
+      return newClip;
+
+      // return this.cropImage(
+      //   page,
+      //   coordinates.x,
+      //   coordinates.y,
+      //   coordinates.width,
+      //   coordinates.height,
+      // )
+      //   .then(async (clipName) => {
+      //     const createdClip = new this.ClipModel({
+      //       pageId,
+      //       type,
+      //       path: folderPath + clipName,
+      //       folderPath,
+      //       coordinates,
+      //     });
+      //     createdClip.save()
+      //     .then((clip)=>{
+      //       return this.addLogoAndQRToCroppedClip(page,clip)
+      //       .then((clip)=>{
+      //         return clip
+      //       })
+      //     })
+      //     .catch((error)=>error)
           
-          return { data: {clip : await createdClip.save(), page : page}, message: 'Crop clip created successfully' };
-        })
-        .catch((error) => error);
+      //     // return { data: {clip : await createdClip.save(), page : page}, message: 'Crop clip created successfully' };
+      //   })
+      //   .catch((error) => error);
     } catch (error) {
       throw new InternalServerErrorException(
         `Error while creating new clip, ${error}`,
