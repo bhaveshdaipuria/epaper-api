@@ -747,7 +747,12 @@ export class PageService {
             folderPath,
             coordinates,
           });
-          return await createdClip.save();
+          createdClip.save()
+          .then((clip)=>{
+            this.addLogoAndQRToCroppedClip(page,clip)
+          })
+          .catch((error)=>error)
+          return createdClip
           return { data: {clip : await createdClip.save(), page : page}, message: 'Crop clip created successfully' };
         })
         .catch((error) => error);
