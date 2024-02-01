@@ -628,41 +628,15 @@ export class PageService {
 
       const page_url = `${process.env.CONSUMER_SITE_URL}${editionGroup}/${edition}/${date_form1}`
       const clip_url = `${process.env.CONSUMER_SITE_URL}clip/${clip.id}`
+      const qr_path = `${process.env.SSH_SERVER_CLIP_PATH}${page.name}_qr.png`
 
-
-      let command = `qrencode -o qr_code.png -s 10 '${page_url}' && convert '${inputImagePath}' -background white -gravity south -splice 0x60 \
-      \( ${process.env.PK_LOGO_PATH} -resize 50x30 \) -gravity southwest -geometry +5+20 -composite \
-      \( qr_code.png -resize 60x \) -gravity southeast -geometry +5+0 -composite \
+      
+      let command = `wsl qrencode -o ${qr_path} -s 10 '${page_url}' && wsl convert '${inputImagePath}' -background white -gravity south -splice 0x60 \
+      \\( ${process.env.PK_LOGO_PATH} -resize 50x30 \\) -gravity southwest -geometry +5+20 -composite \
+      \\( ${qr_path} -resize 70x \\) -gravity southeast -geometry +5+0 -composite \
       -gravity southwest -geometry +5+0 -size 600x200 -font DejaVu-Sans-Mono-Bold -pointsize 8 -fill black \
-      -annotate +65+15 '${date_form2}\n${edition}\n'${clip_url}'' "${outputClipPath}"`
-
-      // let command = `qrencode -o qr_code.png -s 10 '${page_url}'`
-      // let command = `convert '${inputImagePath}' -background white -gravity south -splice 0x60 ${process.env.PK_LOGO_PATH} -resize 50x30 -gravity southwest -geometry +5+20 -composite -gravity southwest -geometry +5+0 -size 600x200 -font DejaVu-Sans-Mono-Bold -pointsize 8 -fill black -annotate +65+15 '${date_form2}\n${edition}\n${clip_url}' '${outputClipPath}`
-      // let command = `convert '${inputImagePath}' -background white -gravity south -splice 0x60 \
-      // public/pk_logo.svg -resize 50x30 -gravity southwest -geometry +5+20 -composite \
-      // -gravity southwest -geometry +5+0 -size 600x200 -font DejaVu-Sans-Mono-Bold -pointsize 8 -fill black \
-      // -annotate +65+15 'Wednesday, November 1, 2023\ndeoghar-city\n'https://epaperdev.prabhatkhabar.com/clip/65bab471531501a3b160a8ca'' \
-      // "public/clip/2023/11/01/dgr/deo/10/31oct23_pk_dgr_deo_10_r1_2023111606195820240131205823.jpg"`;
-      // let command = `convert '${inputImagePath}' -background white -gravity south -splice 0x60 \
-      // \(${process.env.PK_LOGO_PATH} -resize 50x30 \) -gravity southwest -geometry +5+20 -composite \
-      // "public/clip/2023/11/01/dgr/deo/10/31oct23_pk_dgr_deo_10_r1_2023111606195820240131205823.jpg"`;
-
-      let command1 = `wsl qrencode -o qr_code.png -s 10 '${page_url}'`
-      await exec(command1);
-      let command2 = `wsl convert public/pk_logo.svg -resize 60x40 -quality 90  public/pk_logo.png`
-      await exec(command2);
-      let command3 = `wsl convert '${inputImagePath}' -background white -gravity south -splice 0x60 '${outputClipPath}'`
-      await exec(command3);
-      let command4 = `wsl composite -gravity southwest -geometry +5+20 public/pk_logo.png ${inputImagePath} ${outputClipPath}`
-      await exec(command4);
-      let command5 = `wsl convert ${inputImagePath} -gravity southwest -geometry +5+0 -size 600x200 -font DejaVu-Sans-Mono-Bold -pointsize 8 -fill black -annotate +70+15 '${date_form2}\\n${edition}\\n${clip_url}' ${outputClipPath}`;
-      await exec(command5)
-      console.log(command)
-
-      // if(process.env.NODE_ENV ==='local') command = 'wsl ' + command;
-      // const { stdout, stderr } = await exec(command);
-      // console.log(stdout, stderr);
-
+      -annotate +65+15 '${date_form2}\\n${edition}\\n${clip_url}' "${outputClipPath}"`
+      await exec(command);
     }catch(error){
       throw new Error(error)
     }
