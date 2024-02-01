@@ -667,7 +667,7 @@ export class PageService {
   async cropClip(clipDto: cropClipDto) {
     const { pageId, type, coordinates } = clipDto;
     try {
-      const page = await this.PageModel.findById(pageId).select('_id name folderPath currentImage publishedDate groupName editionName')
+      const page = await this.PageModel.findById(pageId)
       const {folderPath} = page;
       return this.cropImage(
         page,
