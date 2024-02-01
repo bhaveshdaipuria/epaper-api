@@ -737,7 +737,8 @@ export class PageService {
       });
       const newClip =  await Clip.save()
       await this.addLogoAndQRToCroppedClip(page,newClip)
-      return newClip;
+      // return newClip;
+      return {data : {clip : newClip, page : page},  message :'clip created successfully'}
 
       // return this.cropImage(
       //   page,
