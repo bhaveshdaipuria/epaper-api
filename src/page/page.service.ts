@@ -712,48 +712,45 @@ export class PageService {
       if(!page){
         throw new NotFoundException('Page not found')
       }
-      const clipName = await this.cropImage(
-        page,
-        coordinates.x,
-        coordinates.y,
-        coordinates.width,
-        coordinates.height,
-      );
-      console.log("Cropped Clip Created Successfully", clipName);
-
-      const Clip = new this.ClipModel({
-        pageId,
-        type,
-        path: folderPath + clipName,
-        folderPath,
-        coordinates,
-      });
-      const newClip =  await Clip.save()
-
-
-      await this.addLogoAndQRToCroppedClip(page,newClip)
-
-      return newClip;
-
-      // return this.cropImage(
+      // const clipName = await this.cropImage(
       //   page,
       //   coordinates.x,
       //   coordinates.y,
       //   coordinates.width,
       //   coordinates.height,
-      // )
-      //   .then(async (clipName) => {
-      //     const createdClip = new this.ClipModel({
-      //       pageId,
-      //       type,
-      //       path: folderPath + clipName,
-      //       folderPath,
-      //       coordinates,
-      //     });
-      //     return await createdClip.save();
-          // return { data: {clip : await createdClip.save(), page : page}, message: 'Crop clip created successfully' };
-        // })
-        // .catch((error) => error);
+      // );
+      // console.log("Cropped Clip Created Successfully", clipName);
+
+      // const Clip = new this.ClipModel({
+      //   pageId,
+      //   type,
+      //   path: folderPath + clipName,
+      //   folderPath,
+      //   coordinates,
+      // });
+      // const newClip =  await Clip.save()
+      // await this.addLogoAndQRToCroppedClip(page,newClip)
+      // return newClip;
+
+      return this.cropImage(
+        page,
+        coordinates.x,
+        coordinates.y,
+        coordinates.width,
+        coordinates.height,
+      )
+        .then(async (clipName) => {
+          const createdClip = new this.ClipModel({
+            pageId,
+            type,
+            path: folderPath + clipName,
+            folderPath,
+            coordinates,
+          });
+          return await createdClip.save();
+          return { data: {clip : await createdClip.save(), page : page}, message: 'Crop clip created successfully' };
+        })
+        .catch((error) => error);
     } catch (error) {
       throw new InternalServerErrorException(
         `Error while creating new clip, ${error}`,
