@@ -129,7 +129,9 @@ export class PublishedEditionService {
             .select('name pageNumber currentImage folderPath')
             .limit(1);
 
-          editions.push({ ...edition, frontPage: frontPage[0] });
+          if (frontPage.length > 0) {
+            editions.push({ ...edition, frontPage: frontPage[0] });
+          }
         }
 
         tempGroup.editions = editions;
