@@ -125,8 +125,13 @@ export class PageController {
   @Public()
   @Post('crop')
   async cropClip(@Body() clip: cropClipDto) {
-    const result = await this.PageService.cropClip(clip);
-    return { data: result.data, message: result.message, status: 201 }; 
+    try{
+      const result = await this.PageService.cropClip(clip);
+      return { data: result.data, message: result.message, status: 201 }; 
+    }catch(error){
+      return {data : null, message: error.message, status: error.status}
+    }
+
   }
 
   @Post('clip')

@@ -17,6 +17,7 @@ import {
   archivePage,
   deleteFile,
   generateFileNameWithTimestamp,
+  executeLinuxCommand,
 } from 'src/utils/fileProcessing';
 import { InjectQueue } from '@nestjs/bull';
 import { Queue } from 'bull';
@@ -580,25 +581,72 @@ export class PageService {
   }
 
   async cropImage(page, x, y, width, height) {
-    let imageDirectory: string = process.env.SSH_SERVER_IMAGE_PATH;
-    if (this.checkDate(page.publishedDate)) {
-      imageDirectory = process.env.CDN_URL_2;
-    }
+    return new Promise(async (resolve, reject) => {
+      try {
+        let imageDirectory: string = process.env.SSH_SERVER_IMAGE_PATH;
+        if (this.checkDate(page.publishedDate)) {
+          imageDirectory = process.env.CDN_URL_2;
+        }
+        const inputImagePath = imageDirectory + page.currentImage.image;
+        const outputClipPath = process.env.SSH_SERVER_CLIP_PATH + page.folderPath;
+        ensureDirectoryPath(outputClipPath);
+  
+        const clipName = page.name + generateFileNameWithTimestamp() + '.jpg';
+  
+        let command = `convert ${inputImagePath} -crop ${width}x${height}+${x}+${y} ${
+          outputClipPath + clipName
+        }`;
+  
+        if (process.env.NODE_ENV === 'local') command = 'wsl ' + command;
+        const { stdout, stderr } = await exec(command);
+        resolve(clipName);
+      } catch (error) {
+        reject(error);
+      }
+    });
+  }
+  
+  async addLogoAndQRToCroppedClip(page, clip) {
+    return new Promise(async (resolve, reject) => {
+      try {
+        const folderPath = clip.folderPath;
+        let imageDirectory: string = process.env.SSH_SERVER_CLIP_PATH;
+        if (this.checkDate(page.publishedDate) && process.env.NODE_ENV != 'local') {
+          imageDirectory = process.env.CDN_URL_2;
+        }
+        const inputImagePath = imageDirectory + clip.path;
+        const outputClipPath = imageDirectory + clip.path;
+  
+        const edition = page.editionName.toLowerCase();
+        const editionGroup = page.groupName.toLowerCase();
+        const publishedDate = page.publishedDate;
+        const date_form1 = publishedDate.toISOString().split('T')[0];
+        const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+        const date_form2 = publishedDate.toLocaleDateString('en-US', options);
+  
+        const page_url = `${process.env.CONSUMER_SITE_URL}${editionGroup}/${edition}/${date_form1}`;
+        const clip_url = `${process.env.CONSUMER_SITE_URL}clip/${clip.id}`;
+        const qr_path = `${process.env.SSH_SERVER_CLIP_PATH}${page.name}_qr.png`;
+  
+        // let command = `qrencode -o ${qr_path} -s 10 '${page_url}' && convert '${inputImagePath}' -background white -gravity south -splice 0x60 \
+        // \\( ${process.env.PK_LOGO_PATH} -resize 50x30 \\) -gravity southwest -geometry +5+20 -composite \
+        // \\( ${qr_path} -resize 70x \\) -gravity southeast -geometry +5+0 -composite \
+        // -gravity southwest -geometry +5+0 -size 600x200 -font DejaVu-Sans-Mono-Bold -pointsize 8 -fill black \
+        // -annotate +65+15 '${date_form2}\\n${edition}\\n${clip_url}' "${outputClipPath}"`;
 
-    console.log(this.checkDate(page.publishedDate));
-
-    const inputImagePath = imageDirectory + page.currentImage.image;
-    const outputClipPath = process.env.SSH_SERVER_CLIP_PATH + page.folderPath;
-    ensureDirectoryPath(outputClipPath);
-
-    const clipName = page.name + generateFileNameWithTimestamp() + '.jpg';
-
-    let command = `convert ${inputImagePath} -crop ${width}x${height}+${x}+${y} ${
-      outputClipPath + clipName
-    }`;
-    if(process.env.NODE_ENV ==='local') command = 'wsl ' + command;
-    const { stdout, stderr } = await exec(command);
-    return clipName;
+        let command = `qrencode -o ${qr_path} -s 10 '${page_url}' && convert '${inputImagePath}' -background white -gravity south -splice 0x60 \
+        \\( ${qr_path} -resize 70x \\) -gravity southeast -geometry +5+0 -composite \
+        \\( ${process.env.PK_LOGO_PATH} -resize 50x30 \\) -gravity southwest -geometry +5+20 -composite \
+        -gravity southwest -geometry +5+0 -size 600x200 -font DejaVu-Sans-Mono-Bold -pointsize 8 -fill black \
+        -annotate +65+15 '${date_form2}\\n${edition}\\n${clip_url}' "${outputClipPath}"`;
+  
+        await exec(command);
+        resolve(clip);
+      } catch (error) {
+        console.error('Error adding logo, qr or text the clip', error)
+        reject(error);
+      }
+    });
   }
 
   async createClip(clipDto: createClipDto, userId, images?: string[]) {
@@ -665,31 +713,63 @@ export class PageService {
   }
 
   async cropClip(clipDto: cropClipDto) {
-    const { pageId, type, coordinates } = clipDto;
+    const { pageId, folderPath, type, coordinates } = clipDto;
     try {
-      const page = await this.PageModel.findById(pageId)
-      const {folderPath} = page;
-      return this.cropImage(
+      const page = await this.PageModel.findOne({_id : pageId})
+      if(!page){
+        throw new NotFoundException('Page not found')
+      }
+      const clipName = await this.cropImage(
         page,
         coordinates.x,
         coordinates.y,
         coordinates.width,
         coordinates.height,
-      )
-        .then(async (clipName) => {
-          const createdClip = new this.ClipModel({
-            pageId,
-            type,
-            path: folderPath + clipName,
-            folderPath,
-            coordinates,
-          });
-          return { data: {clip : await createdClip.save(), page : page}, message: 'Crop clip created successfully' };
-        })
-        .catch((error) => error);
+      );
+      console.log("Cropped Clip Created Successfully", clipName);
+
+      const Clip = new this.ClipModel({
+        pageId,
+        type,
+        path: folderPath + clipName,
+        folderPath,
+        coordinates,
+      });
+      const newClip =  await Clip.save()
+      await this.addLogoAndQRToCroppedClip(page,newClip)
+      // return newClip;
+      return {data : {clip : newClip, page : page},  message :'clip created successfully'}
+
+      // return this.cropImage(
+      //   page,
+      //   coordinates.x,
+      //   coordinates.y,
+      //   coordinates.width,
+      //   coordinates.height,
+      // )
+      //   .then(async (clipName) => {
+      //     const createdClip = new this.ClipModel({
+      //       pageId,
+      //       type,
+      //       path: folderPath + clipName,
+      //       folderPath,
+      //       coordinates,
+      //     });
+      //     createdClip.save()
+      //     .then((clip)=>{
+      //       return this.addLogoAndQRToCroppedClip(page,clip)
+      //       .then((clip)=>{
+      //         return clip
+      //       })
+      //     })
+      //     .catch((error)=>error)
+          
+      //     // return { data: {clip : await createdClip.save(), page : page}, message: 'Crop clip created successfully' };
+      //   })
+      //   .catch((error) => error);
     } catch (error) {
       throw new InternalServerErrorException(
-        `Error while creating new clip  : ${error}`,
+        `Error while creating new clip, ${error}`,
       );
     }
   }
@@ -723,3 +803,12 @@ async addGroupNameToPages() {
   }
 }
 }
+/***
+ * 
+qrencode -o qr_code.png -s 10 'https://epaperdev.prabhatkhabar.com/ranchi/ranchi-city/2024-01-30/1' && \
+convert cropped_page.jpg -background white -gravity south -splice 0x60 \
+\( pk_logo.svg -resize 50x30 \) -gravity southwest -geometry +5+20 -composite \
+\( qr_code.png -resize 60x \) -gravity southeast -geometry +5+0 -composite \
+-gravity southwest -geometry +5+0 -size 600x200 -font DejaVu-Sans-Mono-Bold -pointsize 8 -fill black \
+-annotate +65+15 'Tue 30 January 2024\nRanchi City\nhttps://epcdndev.astconsulting.in/clip/2023/11/11/pat/ptn/01/06195820240130105116.jpg' with_logo_qr_and_text.jpg
+ */
