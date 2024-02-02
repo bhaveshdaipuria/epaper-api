@@ -1,5 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Schema as mongooseSchema } from 'mongoose';
+import { UrlData } from '../dto/types';
 
 export type VersionHistoryDocument = HydratedDocument<VersionHistory>;
 
@@ -20,6 +21,9 @@ export class VersionHistory {
   
   @Prop({ required: true })
   is_hard: Boolean;
+
+  @Prop({type: Object})
+  url_data: UrlData
 
   @Prop({
     type: {

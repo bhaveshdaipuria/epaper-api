@@ -1,4 +1,5 @@
-import { IsNotEmpty, IsString, IsNumber, IsBoolean } from 'class-validator';
+import { IsNotEmpty, IsString, IsNumber, IsBoolean, IsObject, IsOptional } from 'class-validator';
+import { UrlData } from './types';
 
 export class CreateVersionHistoryDto {
   @IsNotEmpty()
@@ -20,7 +21,7 @@ export class CreateVersionHistoryDto {
   @IsBoolean()
   is_hard: boolean;
 
-  @IsNotEmpty()
-  @IsBoolean()
-  fallback: boolean;
+  @IsOptional()
+  @IsObject()
+  url_data: UrlData;
 }
