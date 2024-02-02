@@ -174,6 +174,7 @@ export class PublishedEditionService {
           .sort({ pageNumber: 1 })
           .select('name pageNumber currentImage folderPath')
           .lean(); // Using lean() to get a plain JavaScript object
+          
 
         return {
           ...edition._doc,
@@ -191,7 +192,7 @@ export class PublishedEditionService {
       );
     }
   }
-  /***************ADMIN APIs**********************/
+  /***************ADMIN APIs******************************************************************/
   async availablePublishedDates(
     month: string,
     slug: string = '',
