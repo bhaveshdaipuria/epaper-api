@@ -141,7 +141,7 @@ export class EditionService {
 
   async getEditionsByGroup(): Promise<any> {
     try {
-      const editionGroups = await this.EditionGroupService.getEditionGroups({rank:1});
+      const editionGroups = await this.EditionGroupService.getEditionGroups({sort : 'rank'});
       const editionsByGroup = await Promise.all(editionGroups.data.map(async (editionGroup) => {
       const editions = await this.EditionModel.find({groupId : editionGroup.id});
         const result = {
@@ -165,7 +165,6 @@ export class EditionService {
       }))
       // Group by groupId
       const groupedEditions: Record<string, any> = editionsByGroup.reduce((acc, edition) => {
-        console.log(acc, edition)
         const key = edition.groupId.toString();
         if (!acc[key]) {
           acc[key] = { ...edition, editions: [] };
