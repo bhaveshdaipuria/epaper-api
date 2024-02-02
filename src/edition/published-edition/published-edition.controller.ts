@@ -31,20 +31,19 @@ export class PublishedEditionController {
 
   @Public()
   @Get()
-  getPublishedEditions(
-    @Query() query: any,
-  ) {    
+  getPublishedEditions(@Query() query: any) {
     return this.PublishedEditionService.getPublishedEditions(query);
   }
-
 
   @Get('user')
   getPublishedEditionsByUserPermission(
     @Query() query: any,
-    @GetCurrentUser() user: any
-    
-  ) {    
-    return this.PublishedEditionService.getPublishedEditionsByUserPermission(query, user);
+    @GetCurrentUser() user: any,
+  ) {
+    return this.PublishedEditionService.getPublishedEditionsByUserPermission(
+      query,
+      user,
+    );
   }
 
   @Public()
@@ -95,9 +94,14 @@ export class PublishedEditionController {
   }
 
   @Get('zip/:editionId/date/:date')
-  getPublishedEditionZipFile(@Param() params : { editionId: string; date: string}){
-    const {editionId, date} =  params;
-    return this.PublishedEditionService.getPublishedEditionZipFile(editionId,date);
+  getPublishedEditionZipFile(
+    @Param() params: { editionId: string; date: string },
+  ) {
+    const { editionId, date } = params;
+    return this.PublishedEditionService.getPublishedEditionZipFile(
+      editionId,
+      date,
+    );
   }
 
   @Public()
@@ -106,10 +110,8 @@ export class PublishedEditionController {
     return this.PublishedEditionService.getPublishedEditionById(id);
   }
 
-
   /************************************POST REQUESTS*************************************************/
 
-  
   @Roles()
   @UseInterceptors(EditionPermissionInterceptor)
   @Post()
@@ -161,5 +163,4 @@ export class PublishedEditionController {
     const { totalChunks, uuid } = query;
     return this.PublishedEditionService.uploadComplete(totalChunks, uuid);
   }
-
 }

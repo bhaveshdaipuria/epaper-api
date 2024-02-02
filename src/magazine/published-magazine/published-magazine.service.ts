@@ -29,7 +29,6 @@ import {
 } from 'src/utils/fileProcessing';
 import { ZipFile } from 'src/file-processing/zipFile.schema';
 
-
 const { pipeline } = require('stream');
 import { AuditTrailService } from 'src/audit-trail/audit-trail.service';
 import { endOfDay, startOfDay } from 'date-fns';
@@ -57,15 +56,14 @@ export class PublishedMagazineService {
     slug: string = '',
     magazineId: string = '',
   ): Promise<any> {
-
     const today = month ? new Date(month) : new Date();
     today.setUTCHours(0, 0, 0, 0);
-    
+
     const currYear = today.getFullYear();
     const currMonth = today.getMonth() + 1;
-    
+
     const currMonthFirstDay = `${currYear}-${currMonth}-01`;
-    
+
     let nextYear, nextMonth;
     if (currMonth === 12) {
       // If the current month is December, set nextYear to the next year and nextMonth to 1 (January)
@@ -76,16 +74,14 @@ export class PublishedMagazineService {
       nextYear = currYear;
       nextMonth = currMonth + 1;
     }
-    
+
     const nextMonthFirstDay = `${nextYear}-${nextMonth}-01`;
-    
+
     const firstDayOfMonth = new Date(currMonthFirstDay);
     const firstDayOfNextMonth = new Date(nextMonthFirstDay);
-    
-    
+
     firstDayOfMonth.setUTCHours(0, 0, 0, 0);
     firstDayOfNextMonth.setUTCHours(0, 0, 0, 0);
-  
 
     const filters = {};
     if (slug.length > 0) {
@@ -95,21 +91,21 @@ export class PublishedMagazineService {
       filters['magazineId'] = new mongoose.Types.ObjectId(magazineId);
     }
 
-    const distinctDates = await this.PublishedMagazineModel
-    .find({
+    const distinctDates = await this.PublishedMagazineModel.find({
       publishedDate: {
         $gte: firstDayOfMonth,
         $lt: firstDayOfNextMonth,
       },
       ...filters,
     })
-    .distinct('publishedDate')
-    .exec();
+      .distinct('publishedDate')
+      .exec();
 
-  const sortedDistinctDates = distinctDates.sort((a, b) => b.getTime() - a.getTime());
+    const sortedDistinctDates = distinctDates.sort(
+      (a, b) => b.getTime() - a.getTime(),
+    );
 
-  return { data: sortedDistinctDates };
-
+    return { data: sortedDistinctDates };
   }
 
   async getPublishedMagazine(query: any): Promise<any> {
@@ -167,32 +163,26 @@ export class PublishedMagazineService {
       const startDate = startOfDay(new Date(date));
       const endDate = endOfDay(new Date(date));
 
-  
-      const publishedMagazine = await this.PublishedMagazineModel
-        .findOne({
-          publishedDate: {
-            $gte: startDate,
-            $lte: endDate,
-          },
-          $or: [
-            { publishingTime: { $lte: new Date().toISOString() } },
-            { publishingTime: { $exists: false } },
-            { publishingTime: { $not: { $type: 'date' } } },
-          ],
-          slug,
-        })
-        .select('name publishedDate slug')
+      const publishedMagazine = await this.PublishedMagazineModel.findOne({
+        publishedDate: {
+          $gte: startDate,
+          $lte: endDate,
+        },
+        $or: [
+          { publishingTime: { $lte: new Date().toISOString() } },
+          { publishingTime: { $exists: false } },
+          { publishingTime: { $not: { $type: 'date' } } },
+        ],
+        slug,
+      }).select('name publishedDate slug');
 
-        const pages = await this.PageModel
-        .find({
-          parentType:'Magazine',
-          publishedMagazineId : publishedMagazine?.id
-        })
-        .select('_id name pageNumber currentImage folderPath')
-        
-  
+      const pages = await this.PageModel.find({
+        parentType: 'Magazine',
+        publishedMagazineId: publishedMagazine?.id,
+      }).select('_id name pageNumber currentImage folderPath');
+
       let resData = null;
-  
+
       if (publishedMagazine) {
         resData = {
           _id: publishedMagazine._id,
@@ -202,7 +192,7 @@ export class PublishedMagazineService {
           pages,
         };
       }
-  
+
       return { data: resData };
     } catch (error) {
       throw new InternalServerErrorException(
@@ -212,11 +202,12 @@ export class PublishedMagazineService {
   }
 
   async createPublishedMagazine(magazineDto: createPublishedMagazineDto, user) {
-    const { magazineId, noOfPages, publishedDate,publishingTime, UUID } = magazineDto;
+    const { magazineId, noOfPages, publishedDate, publishingTime, UUID } =
+      magazineDto;
 
     try {
       console.log('published date chosen is ', publishedDate);
-      const publishingTimeDate = new Date(publishingTime)
+      const publishingTimeDate = new Date(publishingTime);
 
       //get date object
       const dateObj = new Date(publishedDate);
@@ -272,7 +263,7 @@ export class PublishedMagazineService {
           magazineId: magazineId,
           magazineName: Magazine.name,
           slug: Magazine.slug,
-          publishedDate
+          publishedDate,
         });
         const zipFile = await newZipFile.save();
 
@@ -356,10 +347,16 @@ export class PublishedMagazineService {
     }
   }
 
-  async updatePublishedMagazine(id: string, magazineDto: any, currentUser: any) {
+  async updatePublishedMagazine(
+    id: string,
+    magazineDto: any,
+    currentUser: any,
+  ) {
     try {
-      const userId = currentUser.sub, userName = currentUser.name;
-      const { name, noOfPages, publishedDate,publishingTime, uuid } = magazineDto;
+      const userId = currentUser.sub,
+        userName = currentUser.name;
+      const { name, noOfPages, publishedDate, publishingTime, uuid } =
+        magazineDto;
       let pageCheck = true;
       //fetch group to update and throw error if not found
       let publishedMagazine = await this.getPublishedMagazineById(id);
@@ -389,7 +386,7 @@ export class PublishedMagazineService {
           magazineId: Magazine.id,
           magazineName: Magazine.name,
           slug: Magazine.slug,
-          publishedDate
+          publishedDate,
         });
         const zipFile = await newZipFile.save();
 
