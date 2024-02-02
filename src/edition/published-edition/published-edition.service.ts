@@ -109,7 +109,10 @@ export class PublishedEditionService {
 
       // Create an array of promises
       const promises = editionWithGroup.data.map(async (group) => {
-        for (const edition of group.editions) {
+        const tempGroup = JSON.parse(JSON.stringify(group));
+        const editions = [];
+
+        for (const edition of tempGroup.editions) {
           const frontPage = await this.PageModel.find({
             publishedDate: {
               $gte: start,
@@ -126,10 +129,12 @@ export class PublishedEditionService {
             .select('name pageNumber currentImage folderPath')
             .limit(1);
 
-          edition.frontPage = frontPage[0];
+          editions.push({ ...edition, frontPage: frontPage[0] });
         }
 
-        return group;
+        tempGroup.editions = editions;
+
+        return tempGroup;
       });
 
       // Use Promise.all to wait for all promises to resolve
@@ -174,7 +179,6 @@ export class PublishedEditionService {
           .sort({ pageNumber: 1 })
           .select('name pageNumber currentImage folderPath')
           .lean(); // Using lean() to get a plain JavaScript object
-          
 
         return {
           ...edition._doc,
@@ -192,7 +196,7 @@ export class PublishedEditionService {
       );
     }
   }
-  /***************ADMIN APIs******************************************************************/
+  /***************ADMIN APIs**********************/
   async availablePublishedDates(
     month: string,
     slug: string = '',
@@ -313,12 +317,9 @@ export class PublishedEditionService {
     }
   }
 
-  async getPublishedEditionZipFile(
-    editionId: string,
-    publishedDate: string,
-  ) {
+  async getPublishedEditionZipFile(editionId: string, publishedDate: string) {
     try {
-      const dateObj = new Date(publishedDate)
+      const dateObj = new Date(publishedDate);
       const { startOfDay, endOfDay } = getStartAndEndOfDay(dateObj);
       const zipFile = await this.ZipFileModel.findOne({
         editionId,
@@ -351,14 +352,14 @@ export class PublishedEditionService {
     currentUser: any,
   ) {
     const { editionId, noOfPages, publishedDate, UUID, publishingTime } =
-      publishedEditionDto;    
+      publishedEditionDto;
 
     const userId = currentUser.sub,
       userName = currentUser.name;
     try {
       //get date object
       const dateObj = new Date(publishedDate);
-      const publishingTimeDate = new Date(publishingTime)
+      const publishingTimeDate = new Date(publishingTime);
       const { day, month, year } = getDate(dateObj);
 
       const { startOfDay, endOfDay } = getStartAndEndOfDay(publishedDate);
@@ -382,7 +383,7 @@ export class PublishedEditionService {
             noOfPages,
             name: editionPublished.name.toString(),
             publishedDate,
-            publishingTime : publishingTimeDate,
+            publishingTime: publishingTimeDate,
             UUID,
           },
           currentUser,
@@ -427,7 +428,7 @@ export class PublishedEditionService {
           groupName: Edition.groupName.toString(),
           publishedDate,
         });
-        const zipFile = await newZipFile.save();                
+        const zipFile = await newZipFile.save();
 
         const pdfFilePaths = await extractZipAndSavePdfs(
           zipFile,
@@ -435,12 +436,12 @@ export class PublishedEditionService {
           Edition.groupCode.toString(),
           dateObj,
           null,
-        );        
+        );
 
         if (pdfFilePaths.length != noOfPages) {
           // throw new BadRequestException("Inconsistent Page Count")
           pageCheck = false;
-        }        
+        }
 
         const newPublishedEdition = {
           editionId: editionId,
@@ -452,7 +453,7 @@ export class PublishedEditionService {
           name: `${Edition.name}_${month}_${day}_${year}`,
           noOfPages,
           publishedDate,
-          publishingTime : publishingTimeDate,
+          publishingTime: publishingTimeDate,
           slug: Edition.slug,
           createdBy: { userId, userName },
           updatedBy: null,
@@ -461,7 +462,7 @@ export class PublishedEditionService {
         const publishedEdition = new this.PublishedEditionModel(
           newPublishedEdition,
         );
-        await publishedEdition.save();  
+        await publishedEdition.save();
 
         const pageIds = await this.PageService.createMultiplePages(
           dateObj,
@@ -477,7 +478,7 @@ export class PublishedEditionService {
           Edition.groupCode.toString(),
           Edition.groupName.toString(),
         );
-          
+
         // Audit Trail
         const audit = await this.AuditTrailService.checkAndUpdateField(
           'Create',
@@ -721,8 +722,8 @@ export class PublishedEditionService {
       const userId = currentUser.sub,
         userName = currentUser.name;
       const existPublishedEdition = await this.getPublishedEditionById(id);
-      if(!existPublishedEdition){
-        throw new NotFoundException("Published Edition not found")
+      if (!existPublishedEdition) {
+        throw new NotFoundException('Published Edition not found');
       }
 
       this.PageService.deletePages(id).then(async (res) => {

@@ -141,40 +141,29 @@ export class EditionService {
 
   async getEditionsByGroup(): Promise<any> {
     try {
-      const editionGroups = await this.EditionGroupService.getEditionGroups({sort : 'rank'});
-      const editionsByGroup = await Promise.all(editionGroups.data.map(async (editionGroup) => {
-      const editions = await this.EditionModel.find({groupId : editionGroup.id});
-        const result = {
-          groupId: editionGroup.id,
-          groupName: editionGroup.name,
-          groupCode: editionGroup.code,
-          groupSlug: editionGroup ? editionGroup.slug : null,
-          rank: editionGroup.rank,
-          editions : []
-        }
-         result.editions = await Promise.all(editions.map(async(edition)=>{
-          return {
-            _id: edition._id,
-            name: edition.name,
-            code: edition.code,
-            slug: edition.slug,
-            rank: edition.rank,
-          }
-        }))
-        return result
-      }))
-      // Group by groupId
-      const groupedEditions: Record<string, any> = editionsByGroup.reduce((acc, edition) => {
-        const key = edition.groupId.toString();
-        if (!acc[key]) {
-          acc[key] = { ...edition, editions: [] };
-        }
-        acc[key].editions.push(...edition.editions);
-        return acc;
-      }, {});
-      const result: any[] = Object.values(groupedEditions).sort((a, b) => a.rank - b.rank);
-      return { data: result };
+      const editionGroups = await this.EditionGroupService.getEditionGroups({
+        sort: 'rank',
+      });
+      const editionsByGroup = await Promise.all(
+        editionGroups.data.map(async (editionGroup) => {
+          const editions = await this.EditionModel.find({
+            groupId: editionGroup._id,
+          })
+            .select('_id name code slug rank')
+            .sort('rank');
 
+          return {
+            groupId: editionGroup.id,
+            groupName: editionGroup.name,
+            groupCode: editionGroup.code,
+            groupSlug: editionGroup ? editionGroup.slug : null,
+            rank: editionGroup.rank,
+            editions: editions,
+          };
+        }),
+      );
+
+      return { data: editionsByGroup };
     } catch (error) {
       throw new InternalServerErrorException(
         `Error while fetching editions: ${error.message}`,
@@ -182,25 +171,20 @@ export class EditionService {
     }
   }
 
-
   async getEditionsByGroupSlug(slug: string): Promise<any> {
     try {
-
-        const Group = await this.EditionGroupService.getEditionGroupBySlug(slug)
-        const groupId = Group.id
-        const Editions = await this.EditionModel.find({groupId : groupId}).sort({ rank: 1 }).select('-createdBy -updatedBy -__v');
-        return { data: Editions };
+      const Group = await this.EditionGroupService.getEditionGroupBySlug(slug);
+      const groupId = Group.id;
+      const Editions = await this.EditionModel.find({ groupId: groupId })
+        .sort({ rank: 1 })
+        .select('-createdBy -updatedBy -__v');
+      return { data: Editions };
     } catch (error) {
-        throw new InternalServerErrorException(
-            `Error while fetching editions: ${error.message}`,
-        );
+      throw new InternalServerErrorException(
+        `Error while fetching editions: ${error.message}`,
+      );
     }
-}
-
-
-
-
-
+  }
 
   async getEditionById(id: string): Promise<EditionDocument> {
     try {

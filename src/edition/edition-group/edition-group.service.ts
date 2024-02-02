@@ -56,6 +56,60 @@ export class EditionGroupService {
       );
     }
   }
+
+  async getEditionsGroupes() {
+    try {
+      const editionsByGroup = await this.EditionGroupModel.aggregate([
+        {
+          $sort: {
+            rank: 1,
+          },
+        },
+        {
+          $lookup: {
+            from: 'editions',
+            localField: '_id',
+            foreignField: 'groupId',
+            as: 'editions',
+            pipeline: [
+              {
+                $sort: {
+                  rank: 1,
+                },
+              },
+              {
+                $project: {
+                  name: 1,
+                  slug: 1,
+                  code: 1,
+                  rank: 1,
+                },
+              },
+            ],
+          },
+        },
+        {
+          $project: {
+            _id: 0,
+            groupId: '$_id',
+            groupName: '$name',
+            groupCode: '$code',
+            groupSlug: '$slug',
+            rank: 1,
+            editions: '$editions',
+          },
+        },
+      ]);
+
+      return editionsByGroup;
+    } catch (error) {
+      this.logger.log(`Error while fetching EditionGroups : ${error}`);
+      throw new InternalServerErrorException(
+        `Error while fetching EditionGroups : ${error}`,
+      );
+    }
+  }
+
   async getEditionGroupById(groupdId): Promise<EditionGroupDocument> {
     try {
       const group = await this.EditionGroupModel.findById(groupdId);
