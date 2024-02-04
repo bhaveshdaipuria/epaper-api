@@ -201,7 +201,7 @@ export class PageService {
         throw error;
       }
       throw new InternalServerErrorException(
-        `Error while fetching edition with id ${id} : ${error.message}`,
+        `Error while fetching page with id ${id} : ${error.message}`,
       );
     }
   }

@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, InternalServerErrorException, Logger, NotFoundException } from '@nestjs/common';
 import { exec } from 'child_process';
 import { Cron } from '@nestjs/schedule';
 import { PageService } from 'src/page/page.service';
@@ -84,13 +84,16 @@ convertPdfToThumbnail(outputImagePath, outputThumbnailPath, page, resolution = 7
   }
 
   async retryProcessing(pageId){
-    const page = await this.PageService.getPageById(pageId);
-    const inputPdfPath = process.env.SSH_SERVER_PDF_PATH + page.currentImage.pdf;
-    const outputImagePath = process.env.SSH_SERVER_IMAGE_PATH + page.folderPath + page.name + '.jpg';
-    const outputImageThumbnailPath = process.env.SSH_SERVER_IMAGE_PATH + page.folderPath + page.name + '_thumbnail.jpg';
-    ensureDirectoryPath(process.env.SSH_SERVER_IMAGE_PATH + page.folderPath)
-    this.convertPdfToImage(inputPdfPath, outputImagePath,outputImageThumbnailPath, page)
- 
+    try{
+      const page = await this.PageService.getPageById(pageId);
+      if(!page) throw new NotFoundException('Page not found')
+      await this.PageService.processPage(page)
+    }
+    catch(error){
+      throw new InternalServerErrorException(
+        `Error while retrying page processing  : ${error}`,
+      );
+    }
   }
 
 
