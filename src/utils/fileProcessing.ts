@@ -154,11 +154,6 @@ export const extractAdmLocal = (
           let extractedEntryName = entry.entryName.split(`/`)[1] ? entry.entryName.split(`/`)[1] : entry.entryName
           let fileName = generateFileNameWithTimestamp(extractedEntryName.split('.pdf')[0]).toLowerCase();
           pageNo = extractPageNumber(encodeURIComponent(extractedEntryName.trim()))
-
-          console.log("extractedEntryName", extractedEntryName)
-          console.log("fileName", fileName)
-          console.log("page number", pageNo);
-          
     
           zip.extractEntryTo(
             entry,
