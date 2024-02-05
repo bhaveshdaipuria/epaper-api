@@ -608,7 +608,7 @@ export class PageService {
   
 
   
-  async addLogoAndQRToCroppedClip(page, clip) {
+  async addLogoAndQRToCroppedClip(page  : PageDocument, clip) {
     try {
       // Determine image directory based on environment and date check
       let imageDirectory = process.env.SSH_SERVER_CLIP_PATH;
@@ -641,8 +641,8 @@ export class PageService {
   
       // Capitalize words in edition, editionGroup, and magazineName
       const editionCaption = parentType === 'Magazine'
-      ? `${date_form2}\n${capitalizeWords(editionName)}\n${clip_url}` 
-      : `${date_form2}\n${capitalizeWords(magazineName)}\n${clip_url}` 
+      ? `${date_form2}\n${capitalizeWords(magazineName)}\n${clip_url}` 
+      : `${date_form2}\n${capitalizeWords(editionName)}\n${clip_url}` 
 
       // Build the command for qrencode and convert
       const command = `qrencode -o ${qr_path} -s 10 '${page_url}' && convert '${inputImagePath}' -background white -gravity south -splice 0x60 \
