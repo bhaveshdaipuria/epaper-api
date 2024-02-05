@@ -48,15 +48,16 @@ function convertToTwoDigits(number) {
 }
 export function generateFileNameWithTimestamp(prefix?) {
   const timestamp = new Date().toISOString().replace(/[-T:.Z]/g, '').slice(0, 14).toLowerCase();
-  if(prefix)
-  return `${prefix}_${timestamp}`;
-  return timestamp
+  const filename = prefix ? `${prefix}_${timestamp}` : timestamp;
+  const encodedFilename = encodeURIComponent(filename);
+  return encodedFilename;
+
 }
 const getFolderStructure = (date?: Date,editionCode?: string, groupCode? : string, magazineName? : string) => {
   let month = convertToTwoDigits(date.getUTCMonth() + 1); //months from 1-12
   let day = convertToTwoDigits(date.getUTCDate());
   let year = date.getUTCFullYear();
-  let folder, fileName;
+  let folder;
 
 
   if(magazineName){
