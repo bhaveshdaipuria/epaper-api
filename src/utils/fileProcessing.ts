@@ -49,7 +49,7 @@ function convertToTwoDigits(number) {
 export function generateFileNameWithTimestamp(prefix?) {
   const timestamp = new Date().toISOString().replace(/[-T:.Z]/g, '').slice(0, 14).toLowerCase();
   const filename = prefix ? `${prefix}_${timestamp}` : timestamp;
-  const encodedFilename = encodeURIComponent(filename);
+  const encodedFilename = encodeURIComponent(filename.trim());
   return encodedFilename;
 
 }
@@ -154,6 +154,11 @@ export const extractAdmLocal = (
           let extractedEntryName = entry.entryName.split(`/`)[1] ? entry.entryName.split(`/`)[1] : entry.entryName
           let fileName = generateFileNameWithTimestamp(extractedEntryName.split('.pdf')[0]).toLowerCase();
           pageNo = extractPageNumber(fileName)
+
+          console.log("extractedEntryName", extractedEntryName)
+          console.log("fileName", fileName)
+          console.log("page number", pageNo);
+          
     
           zip.extractEntryTo(
             entry,
@@ -161,6 +166,7 @@ export const extractAdmLocal = (
             false,
             true,
           );
+
           renameFilePath(
             `${process.env.SSH_SERVER_PDF_PATH}${folder}/${pageNo}/'${extractedEntryName}'`,
             `${process.env.SSH_SERVER_PDF_PATH}${folder}/${pageNo}/${fileName}.pdf`,
