@@ -626,7 +626,10 @@ export class PageService {
       }
   
       // Prepare information for QR code and annotations
-      const { editionName, groupName, magazineName, publishedDate, pageNumber, parentType, name, id } = page;
+      let { editionName, groupName, magazineName, publishedDate, pageNumber, parentType, name, id } = page;
+      editionName = editionName? editionName.toLowerCase(): null;
+      groupName = groupName? groupName.toLowerCase(): null;
+      magazineName = magazineName? magazineName.toLowerCase(): null;
   
       const date_form1 = publishedDate.toISOString().split('T')[0];
       const date_form2 = publishedDate.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
