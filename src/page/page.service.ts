@@ -638,13 +638,11 @@ export class PageService {
       const clip_url = `${process.env.CONSUMER_SITE_URL}clip/${id}`;
       const qr_path = `${process.env.SSH_SERVER_CLIP_PATH}${name}_qr.png`;
 
-      const capitalizedEditionName = capitalizeWords(editionName);
-      const capitalizedMagazineName = capitalizeWords(magazineName);
   
       // Capitalize words in edition, editionGroup, and magazineName
       const editionCaption = parentType === 'Magazine'
-      ? `${date_form2}\n${capitalizedEditionName}\n${clip_url}` 
-      : `${date_form2}\n${capitalizedMagazineName}\n${clip_url}` 
+      ? `${date_form2}\n${capitalizeWords(editionName)}\n${clip_url}` 
+      : `${date_form2}\n${capitalizeWords(magazineName)}\n${clip_url}` 
 
       // Build the command for qrencode and convert
       const command = `qrencode -o ${qr_path} -s 10 '${page_url}' && convert '${inputImagePath}' -background white -gravity south -splice 0x60 \
