@@ -552,28 +552,6 @@ export class PublishedEditionService {
       const { day, month, year } = getDate(dateObj);
       let pageIds;
 
-
-      const publishedEditionFields = {
-        editionId: publishedEdition.editionId,
-        editionName: publishedEdition.editionName,
-        name: name ? name : publishedEdition.name,
-        noOfPages: noOfPages ? noOfPages : publishedEdition.noOfPages,
-        processedPages: 0,
-        publishedDate: dateObj,
-        publishingTime: publishingTime
-          ? publishingTime
-          : publishedEdition.publishingTime,
-        slug: publishedEdition.slug,
-        updatedBy: { userId, userName },
-      };
-
-      const updatedPublishedEdition =
-        await this.PublishedEditionModel.findOneAndUpdate(
-          { _id: publishedEditionId },
-          { $set: publishedEditionFields },
-          { new: true, upsert: true, setDefaultsOnInsert: true },
-        );
-
       if (uuid) {
         const zipPath = renameZipFile(
           uuid,
@@ -628,7 +606,25 @@ export class PublishedEditionService {
         );
       }
 
+      const publishedEditionFields = {
+        editionId: publishedEdition.editionId,
+        editionName: publishedEdition.editionName,
+        name: name ? name : publishedEdition.name,
+        noOfPages: noOfPages ? noOfPages : publishedEdition.noOfPages,
+        publishedDate: dateObj,
+        publishingTime: publishingTime
+          ? publishingTime
+          : publishedEdition.publishingTime,
+        slug: publishedEdition.slug,
+        updatedBy: { userId, userName },
+      };
 
+      const updatedPublishedEdition =
+        await this.PublishedEditionModel.findOneAndUpdate(
+          { _id: publishedEditionId },
+          { $set: publishedEditionFields },
+          { new: true, upsert: true, setDefaultsOnInsert: true },
+        );
 
       // Audit Trail
       await this.AuditTrailService.checkAndUpdateField(
