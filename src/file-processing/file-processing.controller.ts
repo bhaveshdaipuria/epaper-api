@@ -1,4 +1,4 @@
-import { Controller, Get, Put, Post, Body  } from '@nestjs/common';
+import { Controller, Get, Put, Post, Body, NotFoundException, BadRequestException  } from '@nestjs/common';
 import { SchedulerService } from './file-processing.service';
 import { Public } from 'src/auth/common/decorators';
 import { Roles } from 'src/auth/common/decorators/roles.decorator';
@@ -14,8 +14,10 @@ export class SchedulerController {
     }
 
     @Put('retry')
-    RetryPdfToImage(pageId){
-        return this.schedulerService.retryProcessing(pageId)
+    async RetryPdfToImage(@Body() body){
+        if(!body.pageId) throw new BadRequestException('PageId is required');
+        await this.schedulerService.retryProcessing(body.pageId)
+        return {status : 200, message :'Page added to the processing queue successfully'}
     }
 
 
