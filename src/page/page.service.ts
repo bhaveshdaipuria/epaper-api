@@ -223,7 +223,7 @@ export class PageService {
     groupName?: string,
     publishedMagazineId?,
     magazineId?: string,
-    MagazineName?: string,
+    magazineName?: string,
   ) {
     try {
       return Promise.all(
@@ -240,7 +240,7 @@ export class PageService {
             groupId,
             groupCode,
             magazineId,
-            MagazineName,
+            magazineName,
             pageNumber: page.pageNo,
             category: 'unknown',
             isJacket: false,
