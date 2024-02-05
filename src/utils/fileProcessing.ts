@@ -152,9 +152,9 @@ export const extractAdmLocal = (
           //the extracted entry name includes the name of the zip folder e.g. name = zipfolder/filename.pdf
           //so extract the zip folder name from the entry name
           let extractedEntryName = entry.entryName.split(`/`)[1] ? entry.entryName.split(`/`)[1] : entry.entryName
-          pageNo = extractPageNumber(extractedEntryName)
           let fileName = generateFileNameWithTimestamp(extractedEntryName.split('.pdf')[0]).toLowerCase();
-        
+          pageNo = extractPageNumber(fileName)
+    
           zip.extractEntryTo(
             entry,
             process.env.SSH_SERVER_PDF_PATH + folder + `/${pageNo}/`,
