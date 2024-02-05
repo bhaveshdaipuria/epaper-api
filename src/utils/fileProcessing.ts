@@ -162,7 +162,7 @@ export const extractAdmLocal = (
             true,
           );
           renameFilePath(
-            `${process.env.SSH_SERVER_PDF_PATH}${folder}/${pageNo}/${extractedEntryName}`,
+            `${process.env.SSH_SERVER_PDF_PATH}${folder}/${pageNo}/'${extractedEntryName}'`,
             `${process.env.SSH_SERVER_PDF_PATH}${folder}/${pageNo}/${fileName}.pdf`,
           );
         
