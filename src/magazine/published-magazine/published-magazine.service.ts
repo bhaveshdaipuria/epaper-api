@@ -196,7 +196,39 @@ export class PublishedMagazineService {
       return { data: resData };
     } catch (error) {
       throw new InternalServerErrorException(
-        `Error while fetching published editions : ${error.message}`,
+        `Error while fetching published magazines : ${error.message}`,
+      );
+    }
+  }
+
+  async getPublishedMagazineZipFile(magazineId: string, publishedDate: string) {
+    try {
+      const dateObj = new Date(publishedDate);
+      const { startOfDay, endOfDay } = getStartAndEndOfDay(dateObj);
+
+      const zipFile = await this.ZipFileModel.findOne({
+        magazineId,
+        publishedDate: {
+          $gte: startOfDay,
+          $lt: endOfDay,
+        },
+      })
+        .sort({ _id: -1 })
+        .limit(1)
+        .select('path');
+
+      return { data: zipFile, message: 'Zip file fetched successfully.' };
+    } catch (error) {
+      if (
+        error instanceof ConflictException ||
+        error instanceof BadRequestException ||
+        error instanceof NotFoundException
+      ) {
+        throw error;
+      }
+
+      throw new InternalServerErrorException(
+        `Error while fetching zip file for published magazine with id ${magazineId}: ${error.message}`,
       );
     }
   }
@@ -223,7 +255,7 @@ export class PublishedMagazineService {
 
       if (magazinePublished !== null) {
         console.log(
-          `This edition has been published for date ${publishedDate}`,
+          `This magazine has been published for date ${publishedDate}`,
         );
 
         return this.updatePublishedMagazine(
@@ -232,18 +264,18 @@ export class PublishedMagazineService {
             noOfPages,
             name: magazinePublished.name,
             publishedDate,
-            publishingTimeDate,
+            publishingTime: publishingTimeDate,
             uuid: UUID,
           },
           user,
         );
       } else {
         console.log(
-          `This edition has not been published for the date ${publishedDate}`,
+          `This magazine has not been published for the date ${publishedDate}`,
         );
         const uuid = UUID;
         let pageCheck = true;
-        //validate edition Id
+        //validate magazine Id
         const Magazine = await this.MagazineService.getMagazineById(magazineId);
 
         const zipPath = renameZipFile(
@@ -342,7 +374,7 @@ export class PublishedMagazineService {
         throw error;
       }
       throw new InternalServerErrorException(
-        `Error while creating new edition  : ${error.message}`,
+        `Error while creating new magazine  : ${error.message}`,
       );
     }
   }
@@ -471,7 +503,7 @@ export class PublishedMagazineService {
         throw error;
       }
       throw new InternalServerErrorException(
-        `Error while updating published edition ${error.message}`,
+        `Error while updating published magazine ${error.message}`,
       );
     }
   }

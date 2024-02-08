@@ -14,19 +14,22 @@ export class PublishedMagazine {
   @Prop({ type: String, required: true })
   magazineName: String;
 
-  @Prop()
+  @Prop({ type: String, required: true })
   name: String;
 
-  @Prop()
-  noOfPages: Number;
+  @Prop({ type: Number, required: true })
+  noOfPages: number;
 
-  @Prop()
+  @Prop({ type: Number })
   processedPages: Number;
 
-  @Prop()
+  @Prop({ type: Date, required: true })
   publishedDate: Date;
 
-  @Prop()
+  @Prop({ type: Date, required: true })
+  publishingTime: Date;
+
+  @Prop({ type: String, required: true })
   slug: String;
 
   @Prop({
