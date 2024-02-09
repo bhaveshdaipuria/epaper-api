@@ -31,9 +31,7 @@ import { Roles } from 'src/auth/common/decorators/roles.decorator';
 
 @Controller('editions')
 export class EditionController {
-  constructor(
-    private readonly EditionService: EditionService
-    ) {}
+  constructor(private readonly EditionService: EditionService) {}
   /************************************GET REQUESTS*************************************************/
   @Public()
   @Get()
@@ -42,8 +40,11 @@ export class EditionController {
   }
 
   @Get('user')
-  getEditionsByUserPermission(@Query() query: any, @GetCurrentUser() user : any) {
-    return this.EditionService.getEditionsByUserPermission(query,user);
+  getEditionsByUserPermission(
+    @Query() query: any,
+    @GetCurrentUser() user: any,
+  ) {
+    return this.EditionService.getEditionsByUserPermission(query, user);
   }
 
   @Public()
@@ -56,7 +57,6 @@ export class EditionController {
   getEditionsByGroup() {
     return this.EditionService.getEditionsByGroup();
   }
-
 
   @Public()
   @Get('/:id')
@@ -75,29 +75,16 @@ export class EditionController {
     return this.EditionService.createEdition(EditionDto, user.sub);
   }
 
-
   /************************************UPDATE REQUESTS*************************************************/
 
   @Roles()
   @Put('/:id')
-  @UseInterceptors(
-    FileInterceptor('pages', {
-      storage: diskStorage({
-        destination: function (req, file, cb) {
-          cb(null, `.${process.env.E_PAPER_PDF_HOME}`);
-        },
-        filename: (req, file, cb) => {
-          cb(null, `${file.originalname}`);
-        },
-      }),
-    }),
-  )
   updateEdition(
     @Param('id') id: string,
     @Body() editionDto: updateEditionDto,
     @GetCurrentUser() user: any,
   ) {
-    return this.EditionService.updateEdition(id, editionDto, user.sub);
+    return this.EditionService.updateEdition(id, editionDto, user);
   }
 
   /************************************DELETE REQUESTS*************************************************/
@@ -107,5 +94,4 @@ export class EditionController {
   deleteEdition(@Param('id') id: string, @GetCurrentUser() user: any) {
     this.EditionService.deleteEdition(id, user.sub);
   }
-
 }

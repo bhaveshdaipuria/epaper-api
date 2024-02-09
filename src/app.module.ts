@@ -5,9 +5,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { BullModule } from '@nestjs/bull';
 import { ScheduleModule } from '@nestjs/schedule';
 
-
 import { AtGuard } from './auth/common/guards';
-
 
 import { RolesGuard } from './auth/common/guards/roles.guard';
 import { EditionGroupModule } from './edition/edition-group/edition-group.module';
@@ -21,8 +19,7 @@ import { SeoMetadataModule } from './seo-metadata/seo-metadata.module';
 import { PublishedEditionModule } from './edition/published-edition/published-edition.module';
 import { PublishedMagazineModule } from './magazine/published-magazine/published-magazine.module';
 import { VersionHistoryModule } from './mobile/version-history/version-history.module';
-
-
+import { EmailModule } from './email/email.module';
 
 @Module({
   imports: [
@@ -39,22 +36,19 @@ import { VersionHistoryModule } from './mobile/version-history/version-history.m
     SchedulerModule,
     AuditTrailModule,
     SeoMetadataModule,
-    VersionHistoryModule
-
-
+    VersionHistoryModule,
+    EmailModule,
   ],
   controllers: [],
   providers: [
     {
       provide: APP_GUARD,
-      useClass: AtGuard
+      useClass: AtGuard,
     },
     {
       provide: APP_GUARD,
-      useClass : RolesGuard
-    }
-  ]
+      useClass: RolesGuard,
+    },
+  ],
 })
 export class AppModule {}
-
-

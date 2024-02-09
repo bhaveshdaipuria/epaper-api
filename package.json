@@ -20,9 +20,10 @@
     "test:e2e": "jest --config ./test/jest-e2e.json"
   },
   "dependencies": {
+    "@getbrevo/brevo": "^1.0.1",
     "@nestjs/bull": "^10.0.1",
     "@nestjs/class-transformer": "^0.4.0",
-    "@nestjs/common": "^10.0.0",
+    "@nestjs/common": "^10.3.2",
     "@nestjs/config": "^3.0.0",
     "@nestjs/core": "^10.0.0",
     "@nestjs/jwt": "^10.1.0",
@@ -37,12 +38,10 @@
     "class-validator": "^0.14.0",
     "date-fns": "^2.30.0",
     "dotenv": "^16.3.1",
-    "fxa-common-password-list": "^0.0.4",
     "mongodb": "^6.3.0",
     "mongoose": "^7.4.3",
     "passport": "^0.6.0",
     "path": "^0.12.7",
-    "reflect-metadata": "^0.1.13",
     "rxjs": "^7.8.1",
     "uuid": "^9.0.0"
   },

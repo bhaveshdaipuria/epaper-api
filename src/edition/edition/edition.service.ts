@@ -43,6 +43,7 @@ import { endOfDay, startOfDay } from 'date-fns';
 import { getFilters } from 'src/utils/getFilters';
 const { pipeline } = require('stream');
 const AdmZip = require('adm-zip');
+import { constants } from '../../utils/constants';
 
 @Injectable()
 export class EditionService {
@@ -309,19 +310,20 @@ export class EditionService {
 
   //*********************************************UPDATE SERVICES****************************************************************** */
 
-  async updateEdition(
-    id: string,
-    editionDto: updateEditionDto,
-    userId: string,
-  ) {
-    const { groupId, name, parentId, noOfPages, slug, rank, publishingTime } =
-      editionDto;
-
-    console.log(editionDto);
-
+  async updateEdition(id: string, editionDto: updateEditionDto, user: any) {
+    const {
+      groupId,
+      name,
+      parentId,
+      noOfPages,
+      slug,
+      rank,
+      publishingTime,
+      status,
+    } = editionDto;
     try {
-      // fetch user
-      const existUser = await this.UserService.getUserbyId(userId);
+      const userId = user.sub;
+      const userName = user.name;
 
       // Fetch the existing edition
       let existingEdition = await this.getEditionById(id);
@@ -390,7 +392,8 @@ export class EditionService {
         slug: slug || existingEdition.slug,
         rank: rank || existingEdition.rank,
         publishingTime: publishingTime || existingEdition.publishingTime,
-        updatedBy: { userId, userName: existUser.name },
+        status: status || existingEdition.status,
+        updatedBy: { userId, userName: userName },
       };
 
       const updatedEdition = await this.EditionModel.findOneAndUpdate(
@@ -407,7 +410,7 @@ export class EditionService {
         'Update',
         'Edition',
         userId,
-        existUser.name,
+        userName,
         existingEdition._id,
         existingEdition,
         updatedFields,

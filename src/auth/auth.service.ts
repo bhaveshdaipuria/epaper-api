@@ -21,7 +21,7 @@ import { Role } from 'src/auth/role/role.schema';
 import { RoleService } from './role/role.service';
 import { UsertDto, loginDTO, roleDTO } from 'src/auth/user.dto';
 
-const commonPassworList = require('fxa-common-password-list');
+
 
 @Injectable()
 export class AuthService {

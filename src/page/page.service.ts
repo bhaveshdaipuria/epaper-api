@@ -40,12 +40,14 @@ export class PageService {
   constructor(
     @InjectModel(Page.name) private PageModel: Model<Page>,
     @InjectModel(Clip.name) private ClipModel: Model<Clip>,
-    @InjectModel(EditionGroup.name) private EditionGroupModel: Model<EditionGroup>,
-    @InjectModel(PublishedEdition.name) private PublishedEditionModel: Model<PublishedEdition>,
+    @InjectModel(EditionGroup.name)
+    private EditionGroupModel: Model<EditionGroup>,
+    @InjectModel(PublishedEdition.name)
+    private PublishedEditionModel: Model<PublishedEdition>,
     @InjectQueue('pdf-to-image') private queue: Queue,
     private readonly AuditTrailService: AuditTrailService,
     private readonly UserService: UserService,
-    private readonly EditionService: EditionService
+    private readonly EditionService: EditionService,
   ) {}
 
   /**************************************************************************************** */
@@ -153,18 +155,17 @@ export class PageService {
   ): Promise<any> {
     const page = Number(pageNumber);
     try {
-
-      const Edition = await this.EditionService.getEditions({slug: slug})
-      const editionId = Edition.data[0].id
-      console.log("editionId: ", editionId)
+      const Edition = await this.EditionService.getEditions({ slug: slug });
+      const editionId = Edition.data[0].id;
+      console.log('editionId: ', editionId);
       const pagesBySlug = await this.PageModel.find({
-        editionId : editionId,
+        editionId: editionId,
         publishedDate: {
-        $gte: startOfDay(new Date(date)),
-        $lt: endOfDay(new Date(date)),
-      },
-      pageNumber : pageNumber
-      })
+          $gte: startOfDay(new Date(date)),
+          $lt: endOfDay(new Date(date)),
+        },
+        pageNumber: pageNumber,
+      });
 
       return { data: pagesBySlug[0] };
     } catch (error) {
@@ -341,7 +342,8 @@ export class PageService {
     } = page;
     try {
       // fetch user
-      const userId = currentUser.sub, userName = currentUser.name;
+      const userId = currentUser.sub,
+        userName = currentUser.name;
       let pageCheck;
       //Check if the page already exists for the published edition, if yes just update the image and pdf path
       if (publishedEditionId)
@@ -358,6 +360,11 @@ export class PageService {
       // console.log('creating page ', pageCheck);
 
       if (pageCheck) {
+        const updatedPublishedEdition =
+          await this.PublishedEditionModel.findOneAndUpdate(
+            { _id: publishedEditionId },
+            { $inc: { processedPages: -1 } },
+          );
         const updatePageDto = {
           pageId: pageCheck.id,
           name: page.name,
@@ -449,7 +456,7 @@ export class PageService {
     userName,
   ) {
     try {
-      console.log("updating page...")
+      console.log('updating page...');
       //In file processing utils
       archivePage(page.folderPath, page.name);
 
@@ -494,7 +501,7 @@ export class PageService {
     }
   }
 
-  async pageProcessed(pageId,publishedEditionId, image, thumbnail) {
+  async pageProcessed(pageId, publishedEditionId, image, thumbnail) {
     try {
       const page = await this.getPageById(pageId);
       const updatedPage = await this.PageModel.findOneAndUpdate(
@@ -510,12 +517,13 @@ export class PageService {
           },
         },
         { new: true },
-      )
-      
-      const updatedPublishedEdition = await this.PublishedEditionModel.findOneAndUpdate(
-        {_id : publishedEditionId},
-        { $inc: { processedPages: 1 } }
-      )
+      );
+
+      const updatedPublishedEdition =
+        await this.PublishedEditionModel.findOneAndUpdate(
+          { _id: publishedEditionId },
+          { $inc: { processedPages: 1 } },
+        );
       return updatedPage;
     } catch (error) {
       this.logger.log(`error in page serice : ${error}`);
@@ -557,13 +565,14 @@ export class PageService {
       page.name +
       '_thumbnail.jpg';
     ensureDirectoryPath(process.env.SSH_SERVER_IMAGE_PATH + page.folderPath);
-    await this.queue.add({
-      inputPdfPath,
-      outputImagePath,
-      outputImageThumbnailPath,
-      page,
-    },
-    {removeOnComplete :true}
+    await this.queue.add(
+      {
+        inputPdfPath,
+        outputImagePath,
+        outputImageThumbnailPath,
+        page,
+      },
+      { removeOnComplete: true },
     );
     this.logger.log(`Added job to the queue for page ID ${page.id}.`); // Log when a job is added
   }
@@ -588,15 +597,16 @@ export class PageService {
           imageDirectory = process.env.CDN_URL_2;
         }
         const inputImagePath = imageDirectory + page.currentImage.image;
-        const outputClipPath = process.env.SSH_SERVER_CLIP_PATH + page.folderPath;
+        const outputClipPath =
+          process.env.SSH_SERVER_CLIP_PATH + page.folderPath;
         ensureDirectoryPath(outputClipPath);
-  
+
         const clipName = page.name + generateFileNameWithTimestamp() + '.jpg';
-  
+
         let command = `convert ${inputImagePath} -crop ${width}x${height}+${x}+${y} ${
           outputClipPath + clipName
         }`;
-  
+
         if (process.env.NODE_ENV === 'local') command = 'wsl ' + command;
         const { stdout, stderr } = await exec(command);
         resolve(clipName);
@@ -605,47 +615,63 @@ export class PageService {
       }
     });
   }
-  
 
-  
-  async addLogoAndQRToCroppedClip(page  : PageDocument, clip) {
+  async addLogoAndQRToCroppedClip(page: PageDocument, clip) {
     try {
       // Determine image directory based on environment and date check
       let imageDirectory = process.env.SSH_SERVER_CLIP_PATH;
-      if (this.checkDate(page.publishedDate) && process.env.NODE_ENV !== 'local') {
+      if (
+        this.checkDate(page.publishedDate) &&
+        process.env.NODE_ENV !== 'local'
+      ) {
         imageDirectory = process.env.CDN_URL_2;
       }
-  
+
       // Set input and output paths
       const inputImagePath = `${imageDirectory}${clip.path}`;
       const outputClipPath = `${imageDirectory}${clip.path}`;
 
       // Helper function to capitalize words
       const capitalizeWords = (str) => {
-        return str.replace(/\b\w/g, char => char.toUpperCase());
-      }
-  
+        return str.replace(/\b\w/g, (char) => char.toUpperCase());
+      };
+
       // Prepare information for QR code and annotations
-      let { editionName, groupName, magazineName, publishedDate, pageNumber, parentType, name, id } = page;
-      editionName = editionName? editionName.toLowerCase(): null;
-      groupName = groupName? groupName.toLowerCase(): null;
-      magazineName = magazineName? magazineName.toLowerCase(): null;
-  
+      let {
+        editionName,
+        groupName,
+        magazineName,
+        publishedDate,
+        pageNumber,
+        parentType,
+        name,
+        id,
+      } = page;
+      editionName = editionName ? editionName.toLowerCase() : null;
+      groupName = groupName ? groupName.toLowerCase() : null;
+      magazineName = magazineName ? magazineName.toLowerCase() : null;
+
       const date_form1 = publishedDate.toISOString().split('T')[0];
-      const date_form2 = publishedDate.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-  
-      const page_url = parentType === 'Magazine'
-        ? `${process.env.CONSUMER_SITE_URL}${magazineName}/${date_form1}/${pageNumber}`
-        : `${process.env.CONSUMER_SITE_URL}${groupName}/${editionName}/${date_form1}/${pageNumber}`;
-  
+      const date_form2 = publishedDate.toLocaleDateString('en-US', {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+      });
+
+      const page_url =
+        parentType === 'Magazine'
+          ? `${process.env.CONSUMER_SITE_URL}${magazineName}/${date_form1}/${pageNumber}`
+          : `${process.env.CONSUMER_SITE_URL}${groupName}/${editionName}/${date_form1}/${pageNumber}`;
+
       const clip_url = `${process.env.CONSUMER_SITE_URL}clip/${id}`;
       const qr_path = `${process.env.SSH_SERVER_CLIP_PATH}${name}_qr.png`;
 
-  
       // Capitalize words in edition, editionGroup, and magazineName
-      const editionCaption = parentType === 'Magazine'
-      ? `${date_form2}\n${capitalizeWords(magazineName)}\n${clip_url}` 
-      : `${date_form2}\n${capitalizeWords(editionName)}\n${clip_url}` 
+      const editionCaption =
+        parentType === 'Magazine'
+          ? `${date_form2}\n${capitalizeWords(magazineName)}\n${clip_url}`
+          : `${date_form2}\n${capitalizeWords(editionName)}\n${clip_url}`;
 
       // Build the command for qrencode and convert
       const command = `qrencode -o ${qr_path} -s 10 '${page_url}' && convert '${inputImagePath}' -background white -gravity south -splice 0x60 \
@@ -653,17 +679,17 @@ export class PageService {
         \\( ${process.env.PK_LOGO_PATH} -resize 50x30 \\) -gravity southwest -geometry +5+20 -composite \
         -gravity southwest -geometry +5+0 -size 600x200 -font DejaVu-Sans-Mono-Bold -pointsize 8 -fill black \
         -annotate +65+15 '${editionCaption}' "${outputClipPath}"`;
-  
+
       // Execute the command
       await exec(command);
-  
+
       return clip;
     } catch (error) {
       console.error('Error adding logo, QR, or text to the clip', error);
       throw error;
     }
   }
-  
+
   async createClip(clipDto: createClipDto, userId, images?: string[]) {
     const {
       pageId,
@@ -730,9 +756,9 @@ export class PageService {
   async cropClip(clipDto: cropClipDto) {
     const { pageId, folderPath, type, coordinates } = clipDto;
     try {
-      const page = await this.PageModel.findOne({_id : pageId})
-      if(!page){
-        throw new NotFoundException('Page not found')
+      const page = await this.PageModel.findOne({ _id: pageId });
+      if (!page) {
+        throw new NotFoundException('Page not found');
       }
       const clipName = await this.cropImage(
         page,
@@ -741,7 +767,7 @@ export class PageService {
         coordinates.width,
         coordinates.height,
       );
-      console.log("Cropped Clip Created Successfully", clipName);
+      console.log('Cropped Clip Created Successfully', clipName);
 
       const Clip = new this.ClipModel({
         pageId,
@@ -750,10 +776,13 @@ export class PageService {
         folderPath,
         coordinates,
       });
-      const newClip =  await Clip.save()
-      await this.addLogoAndQRToCroppedClip(page,newClip)
+      const newClip = await Clip.save();
+      await this.addLogoAndQRToCroppedClip(page, newClip);
       // return newClip;
-      return {data : {clip : newClip, page : page},  message :'clip created successfully'}
+      return {
+        data: { clip: newClip, page: page },
+        message: 'clip created successfully',
+      };
 
       // return this.cropImage(
       //   page,
@@ -778,7 +807,7 @@ export class PageService {
       //       })
       //     })
       //     .catch((error)=>error)
-          
+
       //     // return { data: {clip : await createdClip.save(), page : page}, message: 'Crop clip created successfully' };
       //   })
       //   .catch((error) => error);
@@ -801,22 +830,23 @@ export class PageService {
     }
   }
 
-
-async addGroupNameToPages() {
-  try {
+  async addGroupNameToPages() {
+    try {
       const editionGroups = await this.EditionGroupModel.find();
-      editionGroups.map(async editionGroup =>{
-      const groupCode = editionGroup.code;
-      const pagesToUpdate = await this.PageModel.updateMany(
+      editionGroups.map(async (editionGroup) => {
+        const groupCode = editionGroup.code;
+        const pagesToUpdate = await this.PageModel.updateMany(
           { groupCode: groupCode, groupName: { $exists: false } },
-          { $set: { groupName: editionGroup.name } }
-      );
-      console.log(`Updated ${pagesToUpdate.modifiedCount} documents with groupName for groupCode: ${groupCode}`);
-      })
-  } catch (error) {
+          { $set: { groupName: editionGroup.name } },
+        );
+        console.log(
+          `Updated ${pagesToUpdate.modifiedCount} documents with groupName for groupCode: ${groupCode}`,
+        );
+      });
+    } catch (error) {
       console.error(error);
+    }
   }
-}
 }
 /***
  * 
