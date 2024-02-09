@@ -224,7 +224,7 @@ export class PageService {
     groupName?: string,
     publishedMagazineId?,
     magazineId?: string,
-    MagazineName?: string,
+    magazineName?: string,
   ) {
     try {
       return Promise.all(
@@ -241,7 +241,7 @@ export class PageService {
             groupId,
             groupCode,
             magazineId,
-            MagazineName,
+            magazineName,
             pageNumber: page.pageNo,
             category: 'unknown',
             isJacket: false,
@@ -616,55 +616,78 @@ export class PageService {
     });
   }
 
-  async addLogoAndQRToCroppedClip(page, clip) {
-    return new Promise(async (resolve, reject) => {
-      try {
-        const folderPath = clip.folderPath;
-        let imageDirectory: string = process.env.SSH_SERVER_CLIP_PATH;
-        if (
-          this.checkDate(page.publishedDate) &&
-          process.env.NODE_ENV != 'local'
-        ) {
-          imageDirectory = process.env.CDN_URL_2;
-        }
-        const inputImagePath = imageDirectory + clip.path;
-        const outputClipPath = imageDirectory + clip.path;
+  async addLogoAndQRToCroppedClip(page: PageDocument, clip) {
+    try {
+      // Determine image directory based on environment and date check
+      let imageDirectory = process.env.SSH_SERVER_CLIP_PATH;
+      if (
+        this.checkDate(page.publishedDate) &&
+        process.env.NODE_ENV !== 'local'
+      ) {
+        imageDirectory = process.env.CDN_URL_2;
+      }
 
-        const edition = page.editionName.toLowerCase();
-        const editionGroup = page.groupName.toLowerCase();
-        const publishedDate = page.publishedDate;
-        const date_form1 = publishedDate.toISOString().split('T')[0];
-        const options = {
-          weekday: 'long',
-          year: 'numeric',
-          month: 'long',
-          day: 'numeric',
-        };
-        const date_form2 = publishedDate.toLocaleDateString('en-US', options);
+      // Set input and output paths
+      const inputImagePath = `${imageDirectory}${clip.path}`;
+      const outputClipPath = `${imageDirectory}${clip.path}`;
 
-        const page_url = `${process.env.CONSUMER_SITE_URL}${editionGroup}/${edition}/${date_form1}`;
-        const clip_url = `${process.env.CONSUMER_SITE_URL}clip/${clip.id}`;
-        const qr_path = `${process.env.SSH_SERVER_CLIP_PATH}${page.name}_qr.png`;
+      // Helper function to capitalize words
+      const capitalizeWords = (str) => {
+        return str.replace(/\b\w/g, (char) => char.toUpperCase());
+      };
 
-        // let command = `qrencode -o ${qr_path} -s 10 '${page_url}' && convert '${inputImagePath}' -background white -gravity south -splice 0x60 \
-        // \\( ${process.env.PK_LOGO_PATH} -resize 50x30 \\) -gravity southwest -geometry +5+20 -composite \
-        // \\( ${qr_path} -resize 70x \\) -gravity southeast -geometry +5+0 -composite \
-        // -gravity southwest -geometry +5+0 -size 600x200 -font DejaVu-Sans-Mono-Bold -pointsize 8 -fill black \
-        // -annotate +65+15 '${date_form2}\\n${edition}\\n${clip_url}' "${outputClipPath}"`;
+      // Prepare information for QR code and annotations
+      let {
+        editionName,
+        groupName,
+        magazineName,
+        publishedDate,
+        pageNumber,
+        parentType,
+        name,
+        id,
+      } = page;
+      editionName = editionName ? editionName.toLowerCase() : null;
+      groupName = groupName ? groupName.toLowerCase() : null;
+      magazineName = magazineName ? magazineName.toLowerCase() : null;
 
-        let command = `qrencode -o ${qr_path} -s 10 '${page_url}' && convert '${inputImagePath}' -background white -gravity south -splice 0x60 \
+      const date_form1 = publishedDate.toISOString().split('T')[0];
+      const date_form2 = publishedDate.toLocaleDateString('en-US', {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+      });
+
+      const page_url =
+        parentType === 'Magazine'
+          ? `${process.env.CONSUMER_SITE_URL}${magazineName}/${date_form1}/${pageNumber}`
+          : `${process.env.CONSUMER_SITE_URL}${groupName}/${editionName}/${date_form1}/${pageNumber}`;
+
+      const clip_url = `${process.env.CONSUMER_SITE_URL}clip/${id}`;
+      const qr_path = `${process.env.SSH_SERVER_CLIP_PATH}${name}_qr.png`;
+
+      // Capitalize words in edition, editionGroup, and magazineName
+      const editionCaption =
+        parentType === 'Magazine'
+          ? `${date_form2}\n${capitalizeWords(magazineName)}\n${clip_url}`
+          : `${date_form2}\n${capitalizeWords(editionName)}\n${clip_url}`;
+
+      // Build the command for qrencode and convert
+      const command = `qrencode -o ${qr_path} -s 10 '${page_url}' && convert '${inputImagePath}' -background white -gravity south -splice 0x60 \
         \\( ${qr_path} -resize 70x \\) -gravity southeast -geometry +5+0 -composite \
         \\( ${process.env.PK_LOGO_PATH} -resize 50x30 \\) -gravity southwest -geometry +5+20 -composite \
         -gravity southwest -geometry +5+0 -size 600x200 -font DejaVu-Sans-Mono-Bold -pointsize 8 -fill black \
-        -annotate +65+15 '${date_form2}\\n${edition}\\n${clip_url}' "${outputClipPath}"`;
+        -annotate +65+15 '${editionCaption}' "${outputClipPath}"`;
 
-        await exec(command);
-        resolve(clip);
-      } catch (error) {
-        console.error('Error adding logo, qr or text the clip', error);
-        reject(error);
-      }
-    });
+      // Execute the command
+      await exec(command);
+
+      return clip;
+    } catch (error) {
+      console.error('Error adding logo, QR, or text to the clip', error);
+      throw error;
+    }
   }
 
   async createClip(clipDto: createClipDto, userId, images?: string[]) {

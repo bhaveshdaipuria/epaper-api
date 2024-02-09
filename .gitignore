@@ -1,3 +1,13 @@
+# Ignore everything in the public folder
+public/*
+
+# Except the logo folder
+!public/logo/
+
+# Allow tracking files inside the logo folder
+!public/logo/*
+
+
 #private key
 .astlprod.pem
 
@@ -43,3 +53,4 @@ lerna-debug.log*
 
 # remove local env files\
 .env*
+process.json

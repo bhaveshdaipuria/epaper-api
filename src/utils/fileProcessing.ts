@@ -48,15 +48,16 @@ function convertToTwoDigits(number) {
 }
 export function generateFileNameWithTimestamp(prefix?) {
   const timestamp = new Date().toISOString().replace(/[-T:.Z]/g, '').slice(0, 14).toLowerCase();
-  if(prefix)
-  return `${prefix}_${timestamp}`;
-  return timestamp
+  const filename = prefix ? `${prefix}_${timestamp}` : timestamp;
+  const encodedFilename = encodeURIComponent(filename.trim());
+  return encodedFilename;
+
 }
 const getFolderStructure = (date?: Date,editionCode?: string, groupCode? : string, magazineName? : string) => {
   let month = convertToTwoDigits(date.getUTCMonth() + 1); //months from 1-12
   let day = convertToTwoDigits(date.getUTCDate());
   let year = date.getUTCFullYear();
-  let folder, fileName;
+  let folder;
 
 
   if(magazineName){
@@ -151,15 +152,16 @@ export const extractAdmLocal = (
           //the extracted entry name includes the name of the zip folder e.g. name = zipfolder/filename.pdf
           //so extract the zip folder name from the entry name
           let extractedEntryName = entry.entryName.split(`/`)[1] ? entry.entryName.split(`/`)[1] : entry.entryName
-          pageNo = extractPageNumber(extractedEntryName)
           let fileName = generateFileNameWithTimestamp(extractedEntryName.split('.pdf')[0]).toLowerCase();
-        
+          pageNo = extractPageNumber(encodeURIComponent(extractedEntryName.trim()))
+    
           zip.extractEntryTo(
             entry,
             process.env.SSH_SERVER_PDF_PATH + folder + `/${pageNo}/`,
             false,
             true,
           );
+
           renameFilePath(
             `${process.env.SSH_SERVER_PDF_PATH}${folder}/${pageNo}/${extractedEntryName}`,
             `${process.env.SSH_SERVER_PDF_PATH}${folder}/${pageNo}/${fileName}.pdf`,

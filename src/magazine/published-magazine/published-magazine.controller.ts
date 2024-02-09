@@ -52,9 +52,20 @@ export class PublishedMagazineController {
     @Param() params: { slug: string; date: string },
   ) {
     const { slug, date } = params;
-console.log('hello, ', params)
     return this.PublishedMagazineService.getPublishedMagazineWithPagesByDate(
       slug,
+      date,
+    );
+  }
+
+  @Roles()
+  @Get('zip/:magazineId/date/:date')
+  getPublishedMagazineZipFile(
+    @Param() params: { magazineId: string; date: string },
+  ) {
+    const { magazineId, date } = params;
+    return this.PublishedMagazineService.getPublishedMagazineZipFile(
+      magazineId,
       date,
     );
   }
@@ -89,9 +100,13 @@ console.log('hello, ', params)
   updatePublishedMagazine(
     @Param('id') id: string,
     @Body() magazineDto: updatePublishedMagazineDto,
-    @GetCurrentUser() user: any
+    @GetCurrentUser() user: any,
   ) {
-    return this.PublishedMagazineService.updatePublishedMagazine(id, magazineDto,user);
+    return this.PublishedMagazineService.updatePublishedMagazine(
+      id,
+      magazineDto,
+      user,
+    );
   }
 
   @Delete(':id')
