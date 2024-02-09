@@ -1,6 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Schema as mongooseSchema } from 'mongoose';
-
+import { constants } from '../../utils/constants';
 export type EditionDocument = HydratedDocument<Edition>;
 
 @Schema({ timestamps: true })
@@ -42,10 +42,10 @@ export class Edition {
   @Prop()
   discontinuedDate: string;
 
-  @Prop({ default: 'active' })
+  @Prop({ default: constants.STATUS_ACTIVE })
   status: string;
 
-  @Prop({ required: true, unique  : true })
+  @Prop({ required: true, unique: true })
   slug: String;
 
   @Prop()

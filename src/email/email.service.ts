@@ -9,6 +9,8 @@ import { EmailProvider } from './email.provider';
 import { EditionService } from 'src/edition/edition/edition.service';
 import { PublishedEditionService } from 'src/edition/published-edition/published-edition.service';
 import { Cron, Timeout } from '@nestjs/schedule';
+import { constants } from '../utils/constants';
+import { UserService } from 'src/auth/user.service';
 
 @Injectable()
 export class EmailService {
@@ -17,10 +19,10 @@ export class EmailService {
     private readonly emailProvider: EmailProvider,
     private readonly EditionService: EditionService,
     private readonly PublishedEditionService: PublishedEditionService,
+    private readonly UserService: UserService,
   ) {}
 
-  // @Cron('0 2 * * *')
-  @Timeout(0)
+  @Cron(constants.DAILY_REPORT_EMAIL_CRON)
   async generateReport() {
     try {
       const publishedEditionMap = await this.buildPublishedEditionMap();
@@ -38,42 +40,18 @@ export class EmailService {
 
       const subject = `Daily Report ${this.getCurrentFormattedDate()}`;
       const sender = {
-        name: 'Prabhat Khabar',
-        email: 'admin@prabhatkhabar.com',
+        name: 'Epaper-admin',
+        email: 'epaper.admin@prabhatkhabar.com',
       };
-      const to = [
-        { name: 'Reeti Sharma', email: 'reetisharma1027@gmail.com' },
-        {
-          name: 'Reeti Sharma',
-          email: 'reeti@astconsulting.in',
-        },
-        // { name: 'ADMIN-KOLKATA', email: 'epaper.kolkata@prabhatkhabar.in' },
-        // { name: 'admin-ranchi', email: 'noc@prabhatkhabar.in' },
-        // {
-        //   name: 'ADMIN-JAMSHEDPUR',
-        //   email: 'epaper.jamshedpur@prabhatkhabar.in',
-        // },
-        // {
-        //   name: 'ADMIN-MUZAFFARPUR',
-        //   email: 'epaper.muzaffarpur@prabhatkhabar.in',
-        // },
-        // {
-        //   name: 'ADMIN-BHAGALPUR',
-        //   email: 'epaper.bhagalpur@prabhatkhabar.in',
-        // },
-        // { name: 'ADMIN-DHANBAD', email: 'epaper.dhanbad@prabhatkhabar.in' },
-        // { name: 'admin-patna', email: 'epaper.patna@prabhatkhabar.in' },
-        // {
-        //   name: 'ADMIN-DEOGHAR',
-        //   email: 'epaper.deoghar@prabhatkhabar.in',
-        // },
-        // {
-        //   name: 'nikitajessica',
-        //   email: 'nikitajessica.francis@prabhatkhabar.in',
-        // },
-        // { name: 'ADMIN-GAYA', email: 'epaper.gaya@prabhatkhabar.in' },
-        // { name: 'ADMIN-SANTOSH', email: 'santosh.kumar@prabhatkhabar.in' },
-      ];
+
+      const users = await this.UserService.getUsers({
+        status: constants.STATUS_ACTIVE,
+      });
+
+      const to = users.data.map((user) => {
+        return { name: user.name, email: user.email };
+      });
+
       const replyTo = {
         name: 'Prabhat Khabar',
         email: 'admin@prabhatkhabar.com',
@@ -118,7 +96,9 @@ export class EmailService {
   ) {
     const missingPublishedEditions = [];
 
-    const editions = await this.EditionService.getEditions({});
+    const editions = await this.EditionService.getEditions({
+      status: constants.STATUS_ACTIVE,
+    });
 
     for (const edition of editions.data) {
       if (!publishedEditionMap.has(edition.name)) {
@@ -204,7 +184,7 @@ export class EmailService {
       font-size: 24px;
       font-weight: bold;
       margin-bottom: 10px;
-      color: #e67716; /* Orange color for the section title */
+      
     }
   </style>
 </head>
@@ -212,39 +192,52 @@ export class EmailService {
   <div class="container">
     <div class="section-title">Missing Published Editions ${this.getCurrentFormattedDate()}</div>
     <div class="table-container">
-      <table>
-        <tr>
-          <th>Missing Published Editions</th>
-        </tr>
-        ${missingPublishedEditions
-          .map((location) => `<tr><td>${location}</td></tr>`)
-          .join('')}
-      </table>
+    ${
+      missingPublishedEditions.length === 0
+        ? '<h3>No missing published editions. Great job!</h3>'
+        : `
+  <table>
+  <tr>
+    <th>Missing Published Editions</th>
+  </tr>
+  ${missingPublishedEditions
+    .map((location) => `<tr><td>${location}</td></tr>`)
+    .join('')}
+</table>
+  `
+    }
     </div>
 
     <div class="section-title">Inconsistent Page Count</div>
     <div class="table-container">
-      <table>
-        <thead>
-          <tr>
-            <th>Published Edition</th>
-            <th>No.Of Pages</th>
-            <th>Pages Processed</th>
-          </tr>
-        </thead>
-        <tbody>
-        ${inconsistentPageCount
-          .map(
-            (entry) => `
-          <tr>
-            <td>${entry.publishedEditionName}</td>
-            <td>${entry.pageCount}</td>
-            <td>${entry.pageProcessed}</td>
-          </tr>`,
-          )
-          .join('')}
-        </tbody>
-      </table>
+    ${
+      inconsistentPageCount.length === 0
+        ? 'No Inconsistent Page counts today. Great job!'
+        : `
+    <table>
+    <thead>
+      <tr>
+        <th>Published Edition</th>
+        <th>No.Of Pages</th>
+        <th>Pages Processed</th>
+      </tr>
+    </thead>
+    <tbody>
+    ${inconsistentPageCount
+      .map(
+        (entry) => `
+      <tr>
+        <td>${entry.publishedEditionName}</td>
+        <td>${entry.pageCount}</td>
+        <td>${entry.pageProcessed}</td>
+      </tr>`,
+      )
+      .join('')}
+    </tbody>
+  </table>
+    `
+    }
+
     </div>
   </div>
 </body>
