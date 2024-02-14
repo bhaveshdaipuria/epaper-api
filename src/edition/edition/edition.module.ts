@@ -14,18 +14,19 @@ import { EditionGroupModule } from 'src/edition/edition-group/edition-group.modu
 import { PageModule } from 'src/page/page.module';
 import { AuditTrailModule } from 'src/audit-trail/audit-trail.module';
 import { ZipFile, ZipFileSchema } from 'src/file-processing/zipFile.schema';
+import { UserModule } from 'src/auth/user.module';
 
 @Module({
   imports: [
     MongooseModule.forFeature([
       { name: 'Edition', schema: EditionSchema },
-      { name: 'EditionPublished', schema: PublishedEditionSchema },
+      { name: 'PublishedEdition', schema: PublishedEditionSchema },
       { name: 'Page', schema: PageSchema },
       { name: 'ZipFile', schema: ZipFileSchema },
     ]),
     EditionGroupModule,
-    PageModule,
-    AuditTrailModule
+    AuditTrailModule,
+    UserModule,
   ],
   controllers: [EditionController],
   providers: [EditionService],

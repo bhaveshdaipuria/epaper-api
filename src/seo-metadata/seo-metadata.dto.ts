@@ -1,4 +1,11 @@
-import { IsString, IsNotEmpty, IsOptional, IsArray, ValidateNested, IsNumber } from 'class-validator';
+import {
+  IsString,
+  IsNotEmpty,
+  IsOptional,
+  IsArray,
+  ValidateNested,
+  IsNumber,
+} from 'class-validator';
 
 class MetaDto {
   @IsString()
@@ -30,6 +37,14 @@ class OgDto {
   url: string;
 }
 
+class editionDto {
+  @IsString()
+  code: string;
+
+  @IsString()
+  name: string;
+}
+
 export class SeoMetadataDto {
   @IsNotEmpty()
   @IsString()
@@ -40,8 +55,8 @@ export class SeoMetadataDto {
   nameHindi: string;
 
   @IsOptional()
-  @IsString()
-  editionCode: string;
+  @ValidateNested()
+  edition: editionDto;
 
   @IsOptional()
   @IsString()
@@ -78,5 +93,4 @@ export class SeoMetadataDto {
   @IsOptional()
   @IsString()
   canonicalUrl: string;
-
 }

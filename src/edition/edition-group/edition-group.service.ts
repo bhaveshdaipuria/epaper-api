@@ -20,6 +20,8 @@ import {
 } from './edition-group.dto';
 import { APIFeatures } from 'src/utils/apiFeatures';
 import { AuditTrailService } from 'src/audit-trail/audit-trail.service';
+import { UserService } from 'src/auth/user.service';
+import { getFilters } from 'src/utils/getFilters';
 
 @Injectable()
 export class EditionGroupService {
@@ -29,12 +31,14 @@ export class EditionGroupService {
     private readonly AuditTrailService: AuditTrailService,
     @InjectModel(EditionGroup.name)
     private EditionGroupModel: Model<EditionGroup>,
+    private readonly UserService: UserService,
   ) {}
 
   async getEditionGroups(query: any) {
     try {
+      const filters = getFilters(query);
+      const total = await this.EditionGroupModel.count(filters);
       const tempQuery = this.EditionGroupModel.find({});
-      const total = await this.EditionGroupModel.count();
 
       const features = new APIFeatures(tempQuery, query)
         .filter()
@@ -44,7 +48,6 @@ export class EditionGroupService {
         .paginate();
 
       const doc = await features.query;
-
       return { results: doc.length, total, data: doc };
     } catch (error) {
       this.logger.log(`Error while fetching EditionGroups : ${error}`);
@@ -53,6 +56,60 @@ export class EditionGroupService {
       );
     }
   }
+
+  async getEditionsGroupes() {
+    try {
+      const editionsByGroup = await this.EditionGroupModel.aggregate([
+        {
+          $sort: {
+            rank: 1,
+          },
+        },
+        {
+          $lookup: {
+            from: 'editions',
+            localField: '_id',
+            foreignField: 'groupId',
+            as: 'editions',
+            pipeline: [
+              {
+                $sort: {
+                  rank: 1,
+                },
+              },
+              {
+                $project: {
+                  name: 1,
+                  slug: 1,
+                  code: 1,
+                  rank: 1,
+                },
+              },
+            ],
+          },
+        },
+        {
+          $project: {
+            _id: 0,
+            groupId: '$_id',
+            groupName: '$name',
+            groupCode: '$code',
+            groupSlug: '$slug',
+            rank: 1,
+            editions: '$editions',
+          },
+        },
+      ]);
+
+      return editionsByGroup;
+    } catch (error) {
+      this.logger.log(`Error while fetching EditionGroups : ${error}`);
+      throw new InternalServerErrorException(
+        `Error while fetching EditionGroups : ${error}`,
+      );
+    }
+  }
+
   async getEditionGroupById(groupdId): Promise<EditionGroupDocument> {
     try {
       const group = await this.EditionGroupModel.findById(groupdId);
@@ -110,12 +167,36 @@ export class EditionGroupService {
     }
   }
 
+  async getEditionGroupBySlug(slug: string): Promise<EditionGroupDocument> {
+    try {
+      const group = await this.EditionGroupModel.findOne({
+        slug: slug,
+      });
+      // this.logger.log(`Edition Group with group-code : ${code} fetched`)
+      return group;
+    } catch (error) {
+      if (
+        error instanceof ConflictException ||
+        error instanceof BadRequestException ||
+        error instanceof NotFoundException
+      ) {
+        throw error;
+      }
+      throw new InternalServerErrorException(
+        `Error while fetching EditionGroup with group-code ${slug} : ${error.message}`,
+      );
+    }
+  }
+
   async createEditionGroup(
     CreateEditionGroupDto: CreateEditionGroupDto,
     userId: string,
   ): Promise<EditionGroupDocument> {
-    const { name, code, slug } = CreateEditionGroupDto;
+    const { name, code, slug, rank } = CreateEditionGroupDto;
     try {
+      // Fetch user
+      const existUser = await this.UserService.getUserbyId(userId);
+
       //if the group with the name or code exists
       const groupWithName = await this.getEditionGroupByName(name);
       if (groupWithName) {
@@ -131,13 +212,21 @@ export class EditionGroupService {
       }
 
       //create a new edition group
-      const newGroup = new this.EditionGroupModel({
+      const newGroup = {
         name,
         code: code,
         slug,
-        createdBy: userId,
-      });
-      const editionGroup = await newGroup.save();
+        rank,
+        createdBy: {
+          userId,
+          userName: existUser.name,
+        },
+        updatedBy: null,
+      };
+
+      const editionGroup = new this.EditionGroupModel(newGroup);
+
+      await editionGroup.save();
 
       this.logger.log(
         `Edition Group successfully created with Id : ${editionGroup.id}`,
@@ -148,8 +237,10 @@ export class EditionGroupService {
         'Create',
         'EditionGroup',
         userId,
+        existUser.name,
+        editionGroup._id,
         undefined,
-        CreateEditionGroupDto,
+        newGroup,
       );
 
       return editionGroup;
@@ -173,7 +264,10 @@ export class EditionGroupService {
     userId: string,
   ) {
     try {
-      const { name, slug, code, editions } = updateEditionGroupDto;
+      // Fetch user
+      const existUser = await this.UserService.getUserbyId(userId);
+
+      const { name, slug, code, rank, editions } = updateEditionGroupDto;
       //fetch group to update and throw error if not found
       let editionGroup = await this.getEditionGroupById(id);
       if (!editionGroup) {
@@ -186,6 +280,8 @@ export class EditionGroupService {
         name: name ? name : editionGroup.name,
         slug: slug ? slug : editionGroup.slug,
         code: code ? code : editionGroup.code,
+        rank: rank || editionGroup.rank,
+        updatedBy: { userId, userName: existUser.name },
       };
 
       const updatedEditionGroup = await this.EditionGroupModel.findOneAndUpdate(
@@ -199,6 +295,8 @@ export class EditionGroupService {
         'Update',
         'EditionGroup',
         userId,
+        existUser.name,
+        editionGroup._id,
         editionGroup,
         editionGroupFields,
       );
@@ -221,12 +319,16 @@ export class EditionGroupService {
   async deleteEditionGroup(id: string, userId: string) {
     try {
       const editionGroup = await this.getEditionGroupById(id);
+      // Fetch user
+      const existUser = await this.UserService.getUserbyId(userId);
 
       // Audit Trail
       await this.AuditTrailService.checkAndUpdateField(
         'Delete',
         'EditionGroup',
         userId,
+        existUser.name,
+        editionGroup._id,
         editionGroup,
       );
 

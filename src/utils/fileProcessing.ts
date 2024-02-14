@@ -18,7 +18,23 @@ export const ensureDirectoryPath = (directory: string) => {
   }
 };
 
-
+export const executeLinuxCommand = (linuxCommand) => {
+  return new Promise((resolve, reject) => {
+    // Execute the Linux command using WSL
+    if(process.env.NODE_ENV === 'local') linuxCommand =  'wsl '+ linuxCommand;
+    exec(`${linuxCommand}`, (error, stdout, stderr) => {
+    if (error) {
+      console.error(`Error executing command: ${error.message}`);
+      reject(stderr);
+      return;
+    }
+    if (stderr) {
+      console.error(`Error while executing ${linuxCommand} : ${stderr}`);
+    }
+    resolve(stdout? stdout : stderr);
+  });
+  })
+}
 
 
 export const getDate = (date: Date) => {
@@ -32,31 +48,30 @@ function convertToTwoDigits(number) {
 }
 export function generateFileNameWithTimestamp(prefix?) {
   const timestamp = new Date().toISOString().replace(/[-T:.Z]/g, '').slice(0, 14).toLowerCase();
-  if(prefix)
-  return `${prefix}${timestamp}`;
-  return timestamp
+  const filename = prefix ? `${prefix}_${timestamp}` : timestamp;
+  const encodedFilename = encodeURIComponent(filename.trim());
+  return encodedFilename;
+
 }
-const getFolderStructure = (date: Date, parent: string, editionCode: string, groupCode : string) => {
+const getFolderStructure = (date?: Date,editionCode?: string, groupCode? : string, magazineName? : string) => {
   let month = convertToTwoDigits(date.getUTCMonth() + 1); //months from 1-12
   let day = convertToTwoDigits(date.getUTCDate());
   let year = date.getUTCFullYear();
-  let folder, fileName;
+  let folder;
 
-  if (parent) {
-    folder = `${year}/${month}/${day}/${groupCode}/${parent}/${editionCode}`;
-    fileName = `${parent}_${groupCode}_${editionCode}`;
-  } else {
-    folder = `${year}/${month}/${day}/${groupCode}/${editionCode}`;
-    fileName = `${groupCode}_${editionCode}`;
+
+  if(magazineName){
+    //date_magazineName_pageNo
+    //magazine/year/month/date/magazine_name/pageNo 
+    folder = `${year}/${month}/${day}/${magazineName.toLowerCase()}`;
   }
-  fileName = generateFileNameWithTimestamp(fileName)
+  else{
+    folder = `${year}/${month}/${day}/${groupCode}/${editionCode}`;
+  }
 
   folder = folder.replace(/ /g, '_').toLowerCase();
-  fileName = fileName.replace(/ /g, '_').toLowerCase();
 
-  
-
-  return { folder, fileName };
+  return folder;
 };
 
 export const renameFilePath = (sourceFilePath, destinationFile) => {
@@ -80,19 +95,41 @@ export const extractZipAndSavePdfs = async (
   editionCode: string,
   groupCode : string,
   date: Date,
-  parentEdition?: string,
+  magazineName: string
 ): Promise<any> => {
-  let { folder, fileName } = getFolderStructure(date, parentEdition, editionCode, groupCode);
+  let folder = getFolderStructure(date, editionCode, groupCode, magazineName);
   ensureDirectoryPath(process.env.SSH_SERVER_PDF_PATH + folder);
-  return await extractAdmLocal(zipFile, folder, fileName);
+  return await extractAdmLocal(zipFile, folder);
 };
+
+function extractPageNumber(fileName) {
+  
+  const parts = fileName.split('_'); // Splitting based on underscores
+  
+  // Check if there is a part that contains a number
+  for (let i = parts.length - 1; i >= 0; i--) {
+      const part = parts[i];
+      const pageNumber = parseInt(part, 10);
+
+      if (!isNaN(pageNumber)) {
+          return convertToTwoDigits(pageNumber);
+      }
+  }
+
+  // Return null or handle the case where the pattern is not found
+  return null;
+}
+
+
+
+
+
 
 export const extractAdmLocal = (
   zipFile: any,
-  folder: string,
-  fileName: string,
+  folder: string
 ) => {
-  let zipFilePath = zipFile.path
+  let zipFilePath =process.env.SSH_SERVER_ZIP_PATH + zipFile.path
   let pageNo = 1;
   let pages = [];
 
@@ -115,15 +152,16 @@ export const extractAdmLocal = (
           //the extracted entry name includes the name of the zip folder e.g. name = zipfolder/filename.pdf
           //so extract the zip folder name from the entry name
           let extractedEntryName = entry.entryName.split(`/`)[1] ? entry.entryName.split(`/`)[1] : entry.entryName
-          pageNo =convertToTwoDigits(extractedEntryName.split('_')[4]);
-          fileName = generateFileNameWithTimestamp(extractedEntryName.split('.pdf')[0]).toLowerCase();
-        
+          let fileName = generateFileNameWithTimestamp(extractedEntryName.split('.pdf')[0]).toLowerCase();
+          pageNo = extractPageNumber(encodeURIComponent(extractedEntryName.trim()))
+    
           zip.extractEntryTo(
             entry,
             process.env.SSH_SERVER_PDF_PATH + folder + `/${pageNo}/`,
             false,
             true,
           );
+
           renameFilePath(
             `${process.env.SSH_SERVER_PDF_PATH}${folder}/${pageNo}/${extractedEntryName}`,
             `${process.env.SSH_SERVER_PDF_PATH}${folder}/${pageNo}/${fileName}.pdf`,
@@ -147,9 +185,11 @@ export const extractAdmLocal = (
 };
 
 
-export const renameZipFile = (uuid, editionCode,groupCode, date, parent) => {
+export const renameZipFile = (uuid, editionCode,groupCode, date, magazine?) => {
   try {
-    const { folder, fileName } = getFolderStructure(date, parent, editionCode, groupCode);
+    let folder;
+    if(magazine) folder = getFolderStructure(date,null, null,magazine)
+    else folder = getFolderStructure(date, editionCode, groupCode);
     const zipPath = process.env.SSH_SERVER_ZIP_PATH + folder + '/' + uuid + '.zip'; 
     ensureDirectoryPath(process.env.SSH_SERVER_ZIP_PATH + folder);
     const tempZipPath = process.env.SSH_SERVER_TEMP_ZIP_PATH + uuid + '.zip';
@@ -230,51 +270,45 @@ export const deleteFile = (path: string): void => {
 
 export const archivePage = (pageFolder, pageName) => {
   try {
+    let pdfSourceFolderPath, imageFolderPath, targetFolderPath;
 
-    console.log(`Archiving........`)
-    let pdfSourceFolderPath,imageFolderPath, targetFolderPath;
-   
     const pdfHome = process.env.SSH_SERVER_PDF_PATH;
-    const imageHome = process.env.SSH_SERVER_IMAGE_HOME;
-    const archiveHome =  process.env.SSH_SERVER_ARCHIVE_PATH;
-
+    const imageHome = process.env.SSH_SERVER_IMAGE_PATH;
+    const archiveHome = process.env.SSH_SERVER_ARCHIVE_PATH;
 
 
     if (process.env.NODE_ENV === 'local') {
       let dir = path.resolve(__dirname, '../../'); //resolving dirname because dirname points to dist folder
-      imageFolderPath =  path.join(dir, imageHome, pageFolder)
+      imageFolderPath = path.join(dir, imageHome, pageFolder);
       pdfSourceFolderPath = path.join(dir, pdfHome, pageFolder);
       targetFolderPath = path.join(dir, archiveHome, pageFolder);
-    }
-    else{
-      imageFolderPath = path.join(imageHome, pageFolder)
-      pdfSourceFolderPath = path.join( pdfHome, pageFolder);
+    } else {
+      imageFolderPath = path.join(imageHome, pageFolder);
+      pdfSourceFolderPath = path.join(pdfHome, pageFolder);
       targetFolderPath = path.join(archiveHome, pageFolder);
-      
     }
-      ensureDirectoryPath(targetFolderPath);
 
-   
-      const sourceItemPath = path.join(pdfSourceFolderPath, pageName+'.pdf');
-      const targetItemPath = path.join(targetFolderPath, pageName+'.pdf');
-      const imagePath = path.join(imageFolderPath, pageName+'.jpg');
-      const thumbnailPath = path.join(imageFolderPath, pageName+'_thumbnail.jpg');
+    ensureDirectoryPath(targetFolderPath);
+
+    const sourceItemPath = path.join(pdfSourceFolderPath, pageName + '.pdf');
+    const targetItemPath = path.join(targetFolderPath, pageName + '.pdf');
+    const imagePath = path.join(imageFolderPath, pageName + '.jpg');
+    const thumbnailPath = path.join(imageFolderPath, pageName + '_thumbnail.jpg');
 
 
-      console.log("sourceItemPath: " + sourceItemPath)
-      console.log("targetItemPath: " + targetItemPath)
 
-      try {
-        fs.renameSync(sourceItemPath, targetItemPath);
+    try {
+      fs.renameSync(sourceItemPath, targetItemPath);
 
-        deleteFile(imagePath);
-        deleteFile(thumbnailPath);
+      deleteFile(imagePath);
+      deleteFile(thumbnailPath);
 
-        console.log(`Moved ${sourceItemPath} to ${targetItemPath}`);
-      } catch (moveError) {
-        console.error(`Error archiving moving ${sourceItemPath} to ${targetItemPath}: ${moveError}`);
-      }
+      console.log(`Moved ${sourceItemPath} to ${targetItemPath}`);
+    } catch (moveError) {
+      console.error(`Error archiving moving ${sourceItemPath} to ${targetItemPath}: ${moveError}`);
+    }
   } catch (error) {
     console.error(`An error occurred: ${error}`);
   }
 };
+

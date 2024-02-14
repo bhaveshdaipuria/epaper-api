@@ -20,6 +20,8 @@ import { diskStorage } from 'multer';
 import { GetCurrentUser, Public } from 'src/auth/common/decorators';
 import { Roles } from 'src/auth/common/decorators/roles.decorator';
 import { PublishedEditionService } from './published-edition.service';
+import { EditionPermissionInterceptor } from 'src/middleware/edition-permission.interceptor';
+import { createPublishedEditionDto } from '../edition/edition.dto';
 
 @Controller('published-editions')
 export class PublishedEditionController {
@@ -33,6 +35,42 @@ export class PublishedEditionController {
     return this.PublishedEditionService.getPublishedEditions(query);
   }
 
+  @Get('user')
+  getPublishedEditionsByUserPermission(
+    @Query() query: any,
+    @GetCurrentUser() user: any,
+  ) {
+    return this.PublishedEditionService.getPublishedEditionsByUserPermission(
+      query,
+      user,
+    );
+  }
+
+  @Public()
+  @Get('availableDates')
+  getAvailablePublishedDates(
+    @Query() query: { date: string; slug?: string; editionId?: string },
+  ) {
+    const { date, slug, editionId } = query;
+    return this.PublishedEditionService.availablePublishedDates(
+      date,
+      slug,
+      editionId,
+    );
+  }
+
+  @Public()
+  @Get('/slug/:slug/date/:date')
+  getPublishedEditionByDateWithPages(
+    @Param() params: { date: string; slug: string },
+  ) {
+    const { date, slug } = params;
+    return this.PublishedEditionService.getPublishedEditionByDateWithPages(
+      date,
+      slug,
+    );
+  }
+
   @Public()
   @Get('grouped')
   getPublishedEditionsByGroup(@Query() query) {
@@ -43,14 +81,25 @@ export class PublishedEditionController {
   }
 
   @Public()
-  @Get('grouped/:id')
-  getPublishedEditionByGroupIdWithPages(
+  @Get('grouped/:slug')
+  getPublishedEditionByGroupSlugWithPages(
     @Query() query,
-    @Param('id') id: string,
+    @Param('slug') id: string,
   ) {
     const { date } = query;
-    return this.PublishedEditionService.getPublishedEditionByGroupIdWithPages(
+    return this.PublishedEditionService.getPublishedEditionByGroupSlugWithPages(
       id,
+      date,
+    );
+  }
+
+  @Get('zip/:editionId/date/:date')
+  getPublishedEditionZipFile(
+    @Param() params: { editionId: string; date: string },
+  ) {
+    const { editionId, date } = params;
+    return this.PublishedEditionService.getPublishedEditionZipFile(
+      editionId,
       date,
     );
   }
@@ -64,34 +113,22 @@ export class PublishedEditionController {
   /************************************POST REQUESTS*************************************************/
 
   @Roles()
+  @UseInterceptors(EditionPermissionInterceptor)
   @Post()
-  createPublishedEdition(
+  async createPublishedEdition(
     @Body() publishedEdition: any,
     @GetCurrentUser() user: any,
   ) {
-    return this.PublishedEditionService.createPublishedEdition(
+    const result = await this.PublishedEditionService.createPublishedEdition(
       publishedEdition,
-      user.sub,
+      user,
     );
+    return result;
   }
   /************************************UPDATE REQUESTS*************************************************/
-
   @Roles()
   @Put(':id')
-  @UseInterceptors(
-    FileInterceptor('pages', {
-      storage: diskStorage({
-        destination: function (req, file, cb) {
-          cb(null, `./${process.env.E_PAPER_ZIP_HOME}`);
-        },
-        filename: (req, file, cb) => {
-          cb(null, `${file.originalname}`);
-        },
-      }),
-    }),
-  )
   updatePublishedEdtions(
-    @UploadedFile() file: Express.Multer.File | null,
     @Body() publishedEdition: any,
     @Param('id') id: string,
     @GetCurrentUser() user: any,
@@ -99,23 +136,23 @@ export class PublishedEditionController {
     return this.PublishedEditionService.updatePublishedEdition(
       id,
       publishedEdition,
-      user.sub,
+      user,
     );
   }
   /************************************DELETE REQUESTS*************************************************/
 
   @Roles()
+  @UseInterceptors(EditionPermissionInterceptor)
   @Delete('/published/:id')
   deletePublishedEdition(@Param('id') id: string, @GetCurrentUser() user: any) {
-    this.PublishedEditionService.deletePublishedEdition(id, user.sub);
+    this.PublishedEditionService.deletePublishedEdition(id, user);
   }
 
+  /************************************UPLOAD REQUESTS************************************************ */
   @Roles()
   @HttpCode(HttpStatus.OK)
   @Post('uploadChunks')
   async uploadChunks(@Req() req: Request, @Query() query: any) {
-    console.log('uploadChunks');
-
     return await this.PublishedEditionService.uploadChunks(query, req);
   }
 
@@ -125,11 +162,5 @@ export class PublishedEditionController {
   UploadComplete(@Query() query: any) {
     const { totalChunks, uuid } = query;
     return this.PublishedEditionService.uploadComplete(totalChunks, uuid);
-  }
-
-  @Public()
-  @Get('migrate')
-  migrateOldFiles() {
-    return this.PublishedEditionService.migrateOldFiles();
   }
 }

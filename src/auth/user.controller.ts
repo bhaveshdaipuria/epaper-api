@@ -11,19 +11,16 @@ import {
   Query,
   Param,
   Put,
-  Delete
+  Delete,
 } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { Response } from 'express';
 import { UserService } from 'src/auth/user.service';
-import { Tokens } from './types';
-import { AuthGuard } from '@nestjs/passport';
 import { AtGuard, RtGuard } from './common/guards';
 import { GetCurrentUser, Public } from './common/decorators';
 import { Roles } from './common/decorators/roles.decorator';
-import { User } from 'src/auth/user.schema';
 import { RoleService } from './role/role.service';
-import { UsertDto, updateUserDto, loginDTO, registerDTO, roleDTO} from 'src/auth/user.dto';
+import { UsertDto, updateUserDto, loginDTO, roleDTO} from 'src/auth/user.dto';
 
 @Controller('users')
 export class UserController{
@@ -41,8 +38,12 @@ export class UserController{
 
   @Roles()
   @Put(':id')
-  async updateUser(@Body() user: updateUserDto, @Param('id') userId: string) {
-    return this.UserService.updateUser(user, userId);
+  async updateUser(
+    @Body() user: updateUserDto,
+    @Param('id') userId: string,
+    @GetCurrentUser() currentUser: any
+  ) {
+    return this.UserService.updateUser(user, userId,currentUser);
   }
 
   @Roles()
@@ -59,7 +60,7 @@ export class UserController{
     @Res() res: Response,
     @GetCurrentUser() user: any,
   ) {
-    const userId = user? user.sub : 'system'
+    const userId = user.sub;
     const tokens = await this.AuthService.register(UsertDto, userId);
     return res.status(201).json({ tokens });
   }

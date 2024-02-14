@@ -1,5 +1,7 @@
 import {
   IsArray,
+  IsDate,
+  IsIn,
   IsNotEmpty,
   IsNumber,
   IsOptional,
@@ -7,6 +9,7 @@ import {
   IsString,
   isNumber,
 } from 'class-validator';
+import { constants } from '../../utils/constants';
 
 export class createEditionDto {
   @IsNotEmpty()
@@ -27,11 +30,19 @@ export class createEditionDto {
 
   @IsNotEmpty()
   @IsString()
-  code : string;
+  code: string;
 
   @IsNotEmpty()
   @IsString()
   slug: string;
+
+  @IsNotEmpty()
+  @IsNumber()
+  rank: Number;
+
+  @IsOptional()
+  @IsString()
+  publishingTime: string;
 }
 
 export class createPublishedEditionDto {
@@ -53,7 +64,11 @@ export class createPublishedEditionDto {
 
   @IsNotEmpty()
   @IsString()
-  UUID : string
+  UUID: string;
+
+  @IsNotEmpty()
+  @IsString()
+  publishingTime: string;
 }
 
 export class updateEditionDto {
@@ -76,6 +91,21 @@ export class updateEditionDto {
   @IsOptional()
   @IsString()
   slug: string;
+
+  @IsOptional()
+  @IsNumber()
+  rank: Number;
+
+  @IsOptional()
+  @IsString()
+  publishingTime: string;
+
+  @IsOptional()
+  @IsString()
+  @IsIn([constants.STATUS_ACTIVE, constants.STATUS_DISABLED], {
+    message: 'Invalid status value',
+  })
+  status: string;
 }
 
 export class updatePublishedEditionDto {
@@ -94,4 +124,8 @@ export class updatePublishedEditionDto {
   @IsOptional()
   @IsString()
   slug: string;
+
+  @IsOptional()
+  @IsString()
+  publishingTime: string;
 }

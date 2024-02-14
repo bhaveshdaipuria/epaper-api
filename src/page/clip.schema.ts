@@ -26,6 +26,9 @@ export class Clip {
   @Prop({ required: true, enum: ClipType })
   type: string;
 
+  @Prop({required: true, default :false})
+  isCrop: boolean;
+
   @Prop({
     type: typeof coordinatesSchema,
     required: true,

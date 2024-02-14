@@ -1,13 +1,11 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { MongodbModule } from './utils/mongodb.module';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { BullModule } from '@nestjs/bull';
 import { ScheduleModule } from '@nestjs/schedule';
 
-
 import { AtGuard } from './auth/common/guards';
-
 
 import { RolesGuard } from './auth/common/guards/roles.guard';
 import { EditionGroupModule } from './edition/edition-group/edition-group.module';
@@ -19,8 +17,9 @@ import { SchedulerModule } from './file-processing/file-processing.module';
 import { AuditTrailModule } from './audit-trail/audit-trail.module';
 import { SeoMetadataModule } from './seo-metadata/seo-metadata.module';
 import { PublishedEditionModule } from './edition/published-edition/published-edition.module';
-
-
+import { PublishedMagazineModule } from './magazine/published-magazine/published-magazine.module';
+import { VersionHistoryModule } from './mobile/version-history/version-history.module';
+import { EmailModule } from './email/email.module';
 
 @Module({
   imports: [
@@ -28,6 +27,7 @@ import { PublishedEditionModule } from './edition/published-edition/published-ed
     MongodbModule,
     EditionModule,
     PublishedEditionModule,
+    PublishedMagazineModule,
     MagazineModule,
     UserModule,
     EditionGroupModule,
@@ -35,20 +35,20 @@ import { PublishedEditionModule } from './edition/published-edition/published-ed
     ScheduleModule,
     SchedulerModule,
     AuditTrailModule,
-    SeoMetadataModule
-
-
+    SeoMetadataModule,
+    VersionHistoryModule,
+    EmailModule,
   ],
   controllers: [],
   providers: [
     {
       provide: APP_GUARD,
-      useClass: AtGuard
+      useClass: AtGuard,
     },
     {
       provide: APP_GUARD,
-      useClass : RolesGuard
-    }
-  ]
+      useClass: RolesGuard,
+    },
+  ],
 })
 export class AppModule {}

@@ -6,15 +6,13 @@ import { Page } from '../../page/page.schema';
 
 export type MagazineDocument = HydratedDocument<Magazine>;
 
-@Schema({timestamps: true})
+@Schema({ timestamps: true })
 export class Magazine {
-
-
-  @Prop({ type: String, required: true })
+  @Prop({ type: String, required: true, unique: true })
   name: String;
 
   @Prop()
-  code : string;
+  code: string;
 
   @Prop({ type: Number, required: true })
   noOfPages: Number;
@@ -23,19 +21,43 @@ export class Magazine {
   publicationDays: String[];
 
   @Prop()
-  publishingTime : string;
+  publishingTime: string;
 
   @Prop()
-  discontinuedDate : string;
+  discontinuedDate: string;
 
   @Prop()
-  status : string;
+  status: string;
 
   @Prop({ type: String, required: true })
   slug: String;
 
-  @Prop({ type: mongooseSchema.Types.ObjectId, ref: 'User' })
-  createdBy: mongooseSchema.Types.ObjectId;
+  @Prop({ type: Number })
+  rank: Number;
+
+  @Prop({
+    type: {
+      userId: mongooseSchema.Types.ObjectId,
+      userName: String,
+    },
+    ref: 'User',
+  })
+  createdBy: {
+    userId: mongooseSchema.Types.ObjectId;
+    userName: String;
+  };
+
+  @Prop({
+    type: {
+      userId: mongooseSchema.Types.ObjectId,
+      userName: String,
+    },
+    ref: 'User',
+  })
+  updatedBy: {
+    userId: mongooseSchema.Types.ObjectId;
+    userName: String;
+  };
 }
 
 export const MagazineSchema = SchemaFactory.createForClass(Magazine);

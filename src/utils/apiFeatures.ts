@@ -1,3 +1,5 @@
+import { regexFields, excludedFields } from './utilVars';
+
 export class APIFeatures {
   public query: any;
   public queryString: any;
@@ -6,27 +8,27 @@ export class APIFeatures {
     this.queryString = queryString;
   }
 
-  filter() {
+  filter(type?: 'aggregate' | 'find') {
     const queryObj = { ...this.queryString };
-    const excludedFields = [
-      'page',
-      'sort',
-      'limit',
-      'fields',
-      'search',
-      'searchField',
-      'exists',
-      'in',
-      'reguex',
-      'strict',
-      'date',
-    ];
+
     excludedFields.forEach((el) => delete queryObj[el]);
 
     let queryStr = JSON.stringify(queryObj);
     queryStr = queryStr.replace(/\b(gte|gt|lte|lt)\b/g, (match) => `$${match}`);
 
-    this.query = this.query.find(JSON.parse(queryStr));
+    const filter = JSON.parse(queryStr);
+
+    for (const key in filter) {
+      if (regexFields.includes(key)) {
+        filter[key] = new RegExp(filter[key], 'i');
+      }
+    }
+
+    if (type && type === 'aggregate') {
+      this.query = this.query.match(filter);
+    } else {
+      this.query = this.query.find(filter);
+    }
 
     return this;
   }

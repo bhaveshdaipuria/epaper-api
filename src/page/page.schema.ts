@@ -3,77 +3,93 @@ import { HydratedDocument, Schema as mongooseSchema } from 'mongoose';
 
 export type PageDocument = HydratedDocument<Page>;
 
-@Schema({timestamps:true})
+@Schema({ timestamps: true })
 export class Page {
   @Prop({
     required: true,
-    enum :['Edition', 'Magazine']
+    enum: ['Edition', 'Magazine'],
   })
-  parentType : String;
+  parentType: String;
 
-  @Prop({type:String})
-  name : String
+  @Prop({ type: Boolean })
+  isParentPage: Boolean;
 
-  @Prop({isRequired:true})
+  @Prop({ type: String })
+  name: String;
+
+  @Prop({ isRequired: true })
   pageNumber: Number;
 
   @Prop({ type: mongooseSchema.Types.ObjectId, ref: 'PublishedEdition' })
-  publishedEditionId: mongooseSchema.Types.ObjectId
+  publishedEditionId: mongooseSchema.Types.ObjectId;
 
   @Prop({ type: mongooseSchema.Types.ObjectId, ref: 'Edition' })
-  editionId : String;
+  editionId: mongooseSchema.Types.ObjectId;
 
-  @Prop({ type: String, required: true })
-  editionCode : String;
 
-  @Prop({ type: String, required: true })
-  editionName : String;
+  @Prop({ type: String })
+  editionCode: String;
 
-  @Prop()
-  magazineId : String;
+  @Prop({ type: String })
+  editionName: String;
 
-  @Prop({type: mongooseSchema.Types.ObjectId, ref: 'EditionGroup', required : true})
-  groupId : String;
-  
-  @Prop({required : true})
-  groupCode : String;
+  @Prop({ type: mongooseSchema.Types.ObjectId, ref: 'Magazine' })
+  magazineId: mongooseSchema.Types.ObjectId;
+
+  @Prop({ type: String })
+  magazineName: String;
+
+  @Prop({ type: mongooseSchema.Types.ObjectId, ref: 'PublishedMagazine' })
+  publishedMagazineId: mongooseSchema.Types.ObjectId;
+
+  @Prop({ type: mongooseSchema.Types.ObjectId, ref: 'EditionGroup' })
+  groupId: String;
+
+  @Prop({ type: String })
+  groupCode: string;
+
+  @Prop({ type: String })
+  groupName: string;
 
   @Prop({
-    type : {
-      image : String,
-      thumbnail : String,
-      pdf : String
+    type: {
+      image: String,
+      thumbnail: String,
+      pdf: String,
     },
-    required : true
+    required: true,
   })
-  currentImage : {
-    image : String;
-    thumbnail : String;
-    pdf : String;
-  }
+  currentImage: {
+    image: String;
+    thumbnail: String;
+    pdf: String;
+  };
 
   @Prop()
-  history : [
+  history: [
     {
-      image : String;
-      thumbnail : String;
-      pdf : String;
-    }
-  ]
+      image: String;
+      thumbnail: String;
+      pdf: String;
+    },
+  ];
   @Prop()
-  folderPath : String;
+  folderPath: String;
 
-  @Prop({type: String, default:'unprocessed'})
-  status : string;
+  @Prop({ type: String, default: 'unprocessed' })
+  status: string;
 
-  @Prop({type:String, isRequired:true})
+  @Prop({ type: String, isRequired: true })
   category: String;
 
-  @Prop({type:Boolean, isRequired:true, default:false})
-  isJacket : Boolean;
+  @Prop({ type: Boolean, isRequired: true, default: false })
+  isJacket: Boolean;
 
-  @Prop({type:Date,isRequired:true})
-  publishedDate : Date
+  @Prop({ type: Date, isRequired: true })
+  publishedDate: Date;
+
+  @Prop({type : Date, required: true})
+  publishingTime : Date;
 }
 
 export const PageSchema = SchemaFactory.createForClass(Page);

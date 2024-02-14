@@ -1,35 +1,79 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument,Schema as mongooseSchema  } from 'mongoose';
-
+import { HydratedDocument, Schema as mongooseSchema } from 'mongoose';
 
 export type PublishedEditionDocument = HydratedDocument<PublishedEdition>;
 
-@Schema({timestamps: true})
+@Schema({ timestamps: true })
 export class PublishedEdition {
+  @Prop({
+    type: mongooseSchema.Types.ObjectId,
+    ref: 'Edition',
+  })
+  editionId: mongooseSchema.Types.ObjectId;
 
-  @Prop({ type: mongooseSchema.Types.ObjectId, ref: 'Edition' })
-  editionId : mongooseSchema.Types.ObjectId;
+  @Prop({ type: String })
+  editionCode: String;
 
-  @Prop({ type: mongooseSchema.Types.ObjectId, ref: 'EditionGroup' })
-  groupId : mongooseSchema.Types.ObjectId;
+  @Prop({ type: String })
+  groupCode: String;
 
-  @Prop({type : String})
+  @Prop({ type: String })
   editionName: String;
 
-  @Prop({type : String, required:true})
+  @Prop({ type: mongooseSchema.Types.ObjectId, ref: 'EditionGroup' })
+  groupId: mongooseSchema.Types.ObjectId;
+
+  @Prop({ type: String })
+  groupName: String;
+
+  @Prop({ type: mongooseSchema.Types.ObjectId, ref: 'Edition' })
+  parentId: mongooseSchema.Types.ObjectId;
+
+  @Prop({ type: String })
+  parentName: String;
+
+  @Prop({ type: String, required: true })
   name: String;
 
-  @Prop({type : String, required:true})
-  noOfPages : Number;
+  @Prop({ type: Number, required: true })
+  noOfPages: Number;
 
-  @Prop({type : Date, required:true})
-  publishedDate : Date;
+  @Prop({ type: Number, default:0 })
+  processedPages: Number;
 
-  @Prop({type : String, required:true})
-  slug : String;
+  @Prop({ type: Date, required: true })
+  publishedDate: Date;
 
-  @Prop({ type: mongooseSchema.Types.ObjectId, ref: 'User' })
-  createdBy: mongooseSchema.Types.ObjectId;
+  @Prop({ type: Date })
+  publishingTime: Date;
+
+  @Prop({ type: String, required: true })
+  slug: String;
+
+  @Prop({
+    type: {
+      userId: mongooseSchema.Types.ObjectId,
+      userName: String,
+    },
+    ref: 'User',
+  })
+  createdBy: {
+    userId: String;
+    userName: String;
+  };
+
+  @Prop({
+    type: {
+      userId: mongooseSchema.Types.ObjectId,
+      userName: String,
+    },
+    ref: 'User',
+  })
+  updatedBy: {
+    userId: mongooseSchema.Types.ObjectId;
+    userName: String;
+  };
 }
 
-export const PublishedEditionSchema = SchemaFactory.createForClass(PublishedEdition);
+export const PublishedEditionSchema =
+  SchemaFactory.createForClass(PublishedEdition);

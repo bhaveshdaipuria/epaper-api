@@ -19,9 +19,9 @@ import { JwtService } from '@nestjs/jwt/dist';
 import * as bcrypt from 'bcrypt';
 import { Role } from 'src/auth/role/role.schema';
 import { RoleService } from './role/role.service';
-import { UsertDto,loginDTO, registerDTO, roleDTO } from 'src/auth/user.dto';
+import { UsertDto, loginDTO, roleDTO } from 'src/auth/user.dto';
 
-const commonPassworList = require('fxa-common-password-list');
+
 
 @Injectable()
 export class AuthService {
@@ -37,10 +37,9 @@ export class AuthService {
   async loginUser(loginDTO: loginDTO): Promise<any> {
     const { email, password } = loginDTO;
     try {
-      console.log(loginDTO);
       //find the user by email
       const user = await this.userService.getUserbyEmail(email);
-      if (!user) {
+      if (!user || user.status!=='active') {
         throw new NotFoundException('User not found');
       }
 
@@ -55,9 +54,8 @@ export class AuthService {
       //generate new tokens
       const tokens = await this.getTokens(
         user.id,
-        user.email,
+        user.name,
         user.role,
-        user.permissions,
       );
       this.updateRefreshToken(user.id, tokens.refresh_token);
 
@@ -68,6 +66,7 @@ export class AuthService {
         email: user.email,
         role: user.role,
         permissions: user.permissions,
+        editionPermissions: user.editionPermissions,
       };
 
       return { tokens, userData };
@@ -91,6 +90,7 @@ export class AuthService {
       password,
       role: roleName,
       permissions,
+      editionPermissions,
       editionId,
       managerId,
     } = UsertDto;
@@ -102,38 +102,31 @@ export class AuthService {
         throw new ConflictException('User with the same email already exists');
       }
 
-      if (managerId) {
-        const manager = await this.userService.getUserbyId(managerId);
-        if (manager.role == 'USER') {
-          throw new ConflictException(
-            `Manager assigned should be Adming or a Super-admin`,
-          );
-        }
-      }
-
       //check if the given role is valid
       const role = await this.roleService.getRoleByName(roleName);
 
       //encrypt the password
       const hashedPassword: string = await bcrypt.hash(password, 10);
       //create the user
-      const user = await this.userService.createUser({
-        name,
-        email,
-        password: hashedPassword,
-        role: role.name,
-        permissions,
-        editionId: editionId ? editionId : null,
-        managerId: managerId ? managerId : null,
-        createdBy: userId,
-      });
+      const user = await this.userService.createUser(
+        {
+          name,
+          email,
+          password: hashedPassword,
+          role: role.name,
+          permissions,
+          editionPermissions,
+          editionId: editionId ? editionId : null,
+          managerId: managerId ? managerId : null,
+        },
+        userId,
+      );
 
       //get the tokens and save them in db
       const tokens = await this.getTokens(
         user.id,
-        email,
-        role.name,
-        user.permissions,
+        user.name,
+        role.name
       );
 
       await this.updateRefreshToken(user.id, tokens.refresh_token);
@@ -177,9 +170,8 @@ export class AuthService {
       //generate new tokens
       const tokens = await this.getTokens(
         user.id,
-        user.email,
-        user.role,
-        user.permissions,
+        user.name,
+        user.role
       );
       this.updateRefreshToken(user.id, tokens.refresh_token);
 
@@ -207,16 +199,15 @@ export class AuthService {
 
   async getTokens(
     userId: string,
-    email: string,
-    role: string,
-    permissions: any,
+    name: string,
+    role: string
   ): Promise<Tokens> {
     const [at, rt] = await Promise.all([
       //Signing access token
       this.jwtService.signAsync(
         {
           sub: userId,
-          email,
+          name,
           role,
         },
         {
@@ -228,7 +219,7 @@ export class AuthService {
       this.jwtService.signAsync(
         {
           sub: userId,
-          email,
+          name,
           role,
         },
         {
