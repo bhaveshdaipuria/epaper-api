@@ -22,7 +22,7 @@ export class EmailService {
     private readonly UserService: UserService,
   ) {}
 
-  @Cron(constants.DAILY_REPORT_EMAIL_CRON)
+  // @Cron(constants.DAILY_REPORT_EMAIL_CRON)
   async generateReport() {
     try {
       const publishedEditionMap = await this.buildPublishedEditionMap();
