@@ -5,6 +5,7 @@ import {
   BadRequestException,
   ConflictException,
   Logger,
+  ForbiddenException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import mongoose, { Model } from 'mongoose';
@@ -175,15 +176,23 @@ export class EditionService {
   async getEditionsByGroupSlug(slug: string): Promise<any> {
     try {
       const Group = await this.EditionGroupService.getEditionGroupBySlug(slug);
+      if (!Group) throw new NotFoundException('Edition group not found');
       const groupId = Group.id;
       const Editions = await this.EditionModel.find({ groupId: groupId })
         .sort({ rank: 1 })
         .select('-createdBy -updatedBy -__v');
       return { data: Editions };
     } catch (error) {
-      throw new InternalServerErrorException(
-        `Error while fetching editions: ${error.message}`,
-      );
+      if (
+        error instanceof ConflictException ||
+        error instanceof BadRequestException ||
+        error instanceof NotFoundException
+      ) {
+        throw error;
+      } else
+        throw new InternalServerErrorException(
+          `Error while fetching editions: ${error.message}`,
+        );
     }
   }
 
