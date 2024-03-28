@@ -19,9 +19,7 @@ import { createClipDto, createPageDto, cropClipDto } from './page.dto';
 import { diskStorage } from 'multer';
 import { Request } from 'express';
 import { GetCurrentUser, Public } from 'src/auth/common/decorators';
-import {
-  ensureDirectoryPath,
-} from 'src/utils/fileProcessing';
+import { ensureDirectoryPath } from 'src/utils/fileProcessing';
 
 import { v4 as uuidv4 } from 'uuid';
 import { ClipType } from 'src/page/clip.schema';
@@ -38,14 +36,9 @@ export class PageController {
   }
 
   @Get('/user')
-  getPagesByUserPermissions(
-    @Query() query: any,
-    @GetCurrentUser() user: any
-  ) {
-    return this.PageService.getPagesByUserPermissions(query,user);
+  getPagesByUserPermissions(@Query() query: any, @GetCurrentUser() user: any) {
+    return this.PageService.getPagesByUserPermissions(query, user);
   }
-
-
 
   @Public()
   @Get('clips')
@@ -116,6 +109,13 @@ export class PageController {
     return this.PageService.deleteClipById(clipId);
   }
 
+  @Roles()
+  @Delete('/:id')
+  deletePageById(@Param() params: { pageId: string }) {
+    const { pageId } = params;
+
+    return this.PageService.deletePageById(pageId);
+  }
   /**
    * Make two separate APIs
    * 1. POST API create clip , send path of the clip & clip ID to load it on the frontend
@@ -125,13 +125,12 @@ export class PageController {
   @Public()
   @Post('crop')
   async cropClip(@Body() clip: cropClipDto) {
-    try{
+    try {
       const result = await this.PageService.cropClip(clip);
-      return { data: result.data, message: result.message, status: 201 }; 
-    }catch(error){
-      return {data : null, message: error.message, status: error.status}
+      return { data: result.data, message: result.message, status: 201 };
+    } catch (error) {
+      return { data: null, message: error.message, status: error.status };
     }
-
   }
 
   @Post('clip')
@@ -168,7 +167,4 @@ export class PageController {
     }
     return this.PageService.createClip(clip, user.sub, filePaths);
   }
-
-
-
 }

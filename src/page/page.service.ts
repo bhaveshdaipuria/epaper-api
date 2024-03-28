@@ -554,6 +554,29 @@ export class PageService {
     }
   }
 
+  async deletePageById(pageId) {
+    try {
+      const page = await this.PageModel.findById(pageId);
+      if (!page) {
+        throw new NotFoundException(`Page not found`);
+      }
+      archivePage(page.folderPath, page.name);
+      await this.PageModel.findOneAndDelete(pageId);
+      return { data: null, message: 'Page deleted successfully' };
+    } catch (error) {
+      if (
+        error instanceof ConflictException ||
+        error instanceof BadRequestException ||
+        error instanceof NotFoundException
+      ) {
+        throw error;
+      }
+      throw new InternalServerErrorException(
+        `Error while deleting page with id ${pageId} : ${error.message}`,
+      );
+    }
+  }
+
   async processPage(page): Promise<void> {
     const inputPdfPath =
       process.env.SSH_SERVER_PDF_PATH + page.currentImage.pdf;
@@ -665,7 +688,8 @@ export class PageService {
           : `${process.env.CONSUMER_SITE_URL}${groupName}/${editionName}/${date_form1}/${pageNumber}`;
 
       const clip_url = `${process.env.CONSUMER_SITE_URL}clip/${id}`;
-      const qr_path = `${process.env.SSH_SERVER_CLIP_PATH}${name}_qr.png`;
+      ensureDirectoryPath(process.env.SSH_SERVER_QR_PATH);
+      const qr_path = `${process.env.SSH_SERVER_QR_PATH}${name}_qr.png`;
 
       // Capitalize words in edition, editionGroup, and magazineName
       const editionCaption =

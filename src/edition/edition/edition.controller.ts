@@ -3,30 +3,14 @@ import {
   Body,
   Get,
   Post,
-  Res,
-  Req,
   Delete,
   Put,
   Param,
   Query,
-  UploadedFile,
-  UseInterceptors,
-  ParseFilePipeBuilder,
-  HttpStatus,
-  HttpCode,
 } from '@nestjs/common';
 import { EditionService } from './edition.service';
-import {
-  createEditionDto,
-  createPublishedEditionDto,
-  updateEditionDto,
-  updatePublishedEditionDto,
-} from './edition.dto';
+import { createEditionDto, updateEditionDto } from './edition.dto';
 import { GetCurrentUser, Public } from 'src/auth/common/decorators';
-import { FileInterceptor } from '@nestjs/platform-express';
-import { diskStorage } from 'multer';
-import { PageService } from 'src/page/page.service';
-import { Request, query } from 'express';
 import { Roles } from 'src/auth/common/decorators/roles.decorator';
 
 @Controller('editions')
