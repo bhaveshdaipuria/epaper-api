@@ -69,6 +69,12 @@ export class PageController {
   }
 
   @Roles()
+  @Delete('/:id')
+  deletePageById(@Param() params: { id: string }) {
+    return this.PageService.deletePageById(params.id);
+  }
+
+  @Roles()
   @Post()
   @UseInterceptors(
     FileInterceptor('pdfFile', {
@@ -109,13 +115,6 @@ export class PageController {
     return this.PageService.deleteClipById(clipId);
   }
 
-  @Roles()
-  @Delete('/:id')
-  deletePageById(@Param() params: { pageId: string }) {
-    const { pageId } = params;
-
-    return this.PageService.deletePageById(pageId);
-  }
   /**
    * Make two separate APIs
    * 1. POST API create clip , send path of the clip & clip ID to load it on the frontend

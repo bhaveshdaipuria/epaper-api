@@ -554,14 +554,14 @@ export class PageService {
     }
   }
 
-  async deletePageById(pageId) {
+  async deletePageById(pageId: string) {
     try {
       const page = await this.PageModel.findById(pageId);
       if (!page) {
         throw new NotFoundException(`Page not found`);
       }
       archivePage(page.folderPath, page.name);
-      await this.PageModel.findOneAndDelete(pageId);
+      await this.PageModel.deleteOne({ _id: pageId });
       return { data: null, message: 'Page deleted successfully' };
     } catch (error) {
       if (
