@@ -5,6 +5,7 @@ import {
   BadRequestException,
   ConflictException,
   Logger,
+  ForbiddenException,
 } from '@nestjs/common';
 import mongoose, { Model } from 'mongoose';
 import { AuditTrailService } from 'src/audit-trail/audit-trail.service';
@@ -71,6 +72,8 @@ export class PublishedEditionService {
         ],
         slug,
       }).select('name publishedDate slug');
+      if (!publishedEdition)
+        throw new ForbiddenException('Published edition not found');
 
       const pages = await this.PageModel.find({
         publishedEditionId: publishedEdition?.id,
@@ -92,6 +95,13 @@ export class PublishedEditionService {
 
       return { data: resData };
     } catch (error) {
+      if (
+        error instanceof ConflictException ||
+        error instanceof BadRequestException ||
+        error instanceof NotFoundException
+      ) {
+        throw error;
+      }
       throw new InternalServerErrorException(
         `Error while fetching published editions: ${error.message}`,
       );
@@ -164,6 +174,9 @@ export class PublishedEditionService {
       let EditionsWithGroupSlug =
         await this.EditionService.getEditionsByGroupSlug(groupSlug);
 
+      if (!EditionsWithGroupSlug)
+        throw new NotFoundException('Group slug not found');
+
       // Create an array of promises
       const promises = EditionsWithGroupSlug.data.map(async (edition) => {
         const frontPage = await this.PageModel.findOne({
@@ -193,9 +206,16 @@ export class PublishedEditionService {
 
       return { data: res };
     } catch (error) {
-      throw new InternalServerErrorException(
-        `Error while fetching published editions: ${error.message}`,
-      );
+      if (
+        error instanceof ConflictException ||
+        error instanceof BadRequestException ||
+        error instanceof NotFoundException
+      ) {
+        throw error;
+      } else
+        throw new InternalServerErrorException(
+          `Error while fetching published editions: ${error.message}`,
+        );
     }
   }
   /***************ADMIN APIs**********************/
@@ -323,26 +343,31 @@ export class PublishedEditionService {
     try {
       const dateObj = new Date(publishedDate);
       const { startOfDay, endOfDay } = getStartAndEndOfDay(dateObj);
-  
-      const zipFile = await this.ZipFileModel
-        .findOne({
-          editionId,
-          publishedDate: {
-            $gte: startOfDay,
-            $lt: endOfDay,
-          },
-        })
+
+      const zipFile = await this.ZipFileModel.findOne({
+        editionId,
+        publishedDate: {
+          $gte: startOfDay,
+          $lt: endOfDay,
+        },
+      })
         .sort({ _id: -1 })
         .limit(1)
         .select('path');
-  
+
       return { data: zipFile, message: 'Zip file fetched successfully.' };
     } catch (error) {
-      if (error instanceof ConflictException || error instanceof BadRequestException || error instanceof NotFoundException) {
+      if (
+        error instanceof ConflictException ||
+        error instanceof BadRequestException ||
+        error instanceof NotFoundException
+      ) {
         throw error;
       }
-  
-      throw new InternalServerErrorException(`Error while fetching zip file for published edition with id ${editionId}: ${error.message}`);
+
+      throw new InternalServerErrorException(
+        `Error while fetching zip file for published edition with id ${editionId}: ${error.message}`,
+      );
     }
   }
   /************POST**************************************************************************************************** */
