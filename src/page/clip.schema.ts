@@ -1,9 +1,9 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Document, Schema as mongooseSchema } from 'mongoose';
+import { Schema as mongooseSchema } from 'mongoose';
 
 export enum ClipType {
   CROPCLIP = 'CropClip',
-  MARKEDCLIP = 'MarkedClip'
+  MARKEDCLIP = 'MarkedClip',
 }
 const coordinatesSchema = {
   x: String,
@@ -26,47 +26,61 @@ export class Clip {
   @Prop({ required: true, enum: ClipType })
   type: string;
 
-  @Prop({required: true, default :false})
+  @Prop({ required: true, default: false })
   isCrop: boolean;
+
+  @Prop({ type: mongooseSchema.Types.ObjectId })
+  userId: mongooseSchema.Types.ObjectId;
+
+  @Prop({ type: String })
+  guestId: string;
 
   @Prop({
     type: typeof coordinatesSchema,
     required: true,
   })
-  coordinates: typeof coordinatesSchema
+  coordinates: typeof coordinatesSchema;
 
   @Prop({
-    type: [{
-      source: String,
-      link: String,
-      coordinates:typeof coordinatesSchema
-    }],
-  })
-  video: [{ source: string; link: string; coordinates: typeof coordinatesSchema }];
-
-  @Prop({
-    type: [{
-      url: String,
-      description: String,
-      coordinates: typeof coordinatesSchema
-    }],
-  })
-  link: Array<{ url: string; description: string; coordinates: typeof coordinatesSchema }>;
-
-  @Prop({
-    type: 
+    type: [
       {
-        path: Array<string>,
-        altText: String,
-        coordinates: typeof coordinatesSchema
+        source: String,
+        link: String,
+        coordinates: typeof coordinatesSchema,
       },
-    
+    ],
   })
-  images:{
+  video: [
+    { source: string; link: string; coordinates: typeof coordinatesSchema },
+  ];
+
+  @Prop({
+    type: [
+      {
+        url: String,
+        description: String,
+        coordinates: typeof coordinatesSchema,
+      },
+    ],
+  })
+  link: Array<{
+    url: string;
+    description: string;
+    coordinates: typeof coordinatesSchema;
+  }>;
+
+  @Prop({
+    type: {
+      path: Array<string>,
+      altText: String,
+      coordinates: typeof coordinatesSchema,
+    },
+  })
+  images: {
     path: string[];
     altText: string;
-    coordinates: typeof coordinatesSchema
-  }
+    coordinates: typeof coordinatesSchema;
+  };
 
   @Prop({ type: mongooseSchema.Types.ObjectId })
   createdBy: mongooseSchema.Types.ObjectId;

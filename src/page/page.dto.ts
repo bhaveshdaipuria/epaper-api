@@ -1,11 +1,9 @@
 import {
   IsArray,
-  IsBoolean,
   IsDate,
   IsDefined,
   IsEnum,
   IsNotEmpty,
-  IsNumber,
   IsObject,
   IsOptional,
   IsString,
@@ -41,7 +39,7 @@ export class createPageDto {
 
   @IsDate()
   @IsNotEmpty()
-  publishingTime: Date
+  publishingTime: Date;
 
   @IsOptional()
   @IsString()
@@ -67,7 +65,7 @@ export class createPageDto {
   groupName?: string;
 
   @IsOptional()
-  magazineId?: String;
+  magazineId?: string;
 
   @IsOptional()
   magazineCode?: string;
@@ -144,7 +142,7 @@ class Image {
 export class createClipDto {
   @IsNotEmpty()
   @IsString()
-  isCrop : boolean;
+  isCrop: boolean;
 
   @IsNotEmpty()
   @IsString()
@@ -157,6 +155,14 @@ export class createClipDto {
   @IsNotEmpty()
   @IsEnum(ClipType)
   type: string;
+
+  @IsOptional()
+  @IsString()
+  userId: string;
+
+  @IsOptional()
+  @IsString()
+  guestId: string;
 
   @IsObject()
   @IsNotEmpty()

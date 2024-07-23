@@ -23,14 +23,13 @@ import { InjectQueue } from '@nestjs/bull';
 import { Queue } from 'bull';
 // import { exec } from 'child_process';
 import { Clip, ClipType } from 'src/page/clip.schema';
-import { endOfDay, isBefore, isDate, parseISO, startOfDay } from 'date-fns';
+import { endOfDay, isBefore, parseISO, startOfDay } from 'date-fns';
 import { AuditTrailService } from 'src/audit-trail/audit-trail.service';
 import { UserService } from 'src/auth/user.service';
 import { getFilters } from 'src/utils/getFilters';
 import { EditionService } from 'src/edition/edition/edition.service';
 import { PublishedEdition } from 'src/edition/published-edition/publishedEdition.schema';
 import { EditionGroup } from 'src/edition/edition-group/editionGroup.schema';
-import { Timeout } from '@nestjs/schedule';
 const exec = util.promisify(require('child_process').exec);
 
 @Injectable()
@@ -714,7 +713,7 @@ export class PageService {
     }
   }
 
-  async createClip(clipDto: createClipDto, userId, images?: string[]) {
+  async createClip(clipDto: createClipDto, currentUserId, images?: string[]) {
     const {
       pageId,
       folderPath,
@@ -724,6 +723,8 @@ export class PageService {
       link,
       image,
       isCrop,
+      userId,
+      guestId,
     } = clipDto;
     try {
       const page = await this.getPageById(pageId);
@@ -767,7 +768,9 @@ export class PageService {
         video,
         link,
         images: imageObj,
-        createdBy: userId,
+        userId,
+        guestId,
+        createdBy: currentUserId,
       });
       return createdClip.save();
     } catch (error) {
