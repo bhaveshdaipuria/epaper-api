@@ -779,4 +779,31 @@ export class PublishedEditionService {
       );
     }
   }
+
+  async getPublishedEditionsByYear(year: number) {
+    const startDate = new Date(`${year}-01-01T00:00:00Z`);
+    const endDate = new Date(`${year}-12-31T23:59:59Z`);
+
+    const publishedEditions = await this.PublishedEditionModel.find({
+      publishedDate: { $gte: startDate, $lte: endDate },
+    })
+      .select('publishedDate editionName noOfPages')
+      .exec();
+
+    const editionNames = [
+      ...new Set(publishedEditions.map((ed) => ed.editionName)),
+    ];
+
+    const groupedEditions = editionNames.map((editionName) => {
+      const publishedDates = publishedEditions.filter(
+        (ed) => ed.editionName === editionName,
+      );
+      return {
+        editionName,
+        publishedDates,
+      };
+    });
+
+    return groupedEditions;
+  }
 }

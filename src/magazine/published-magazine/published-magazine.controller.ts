@@ -58,6 +58,15 @@ export class PublishedMagazineController {
     );
   }
 
+  @Public()
+  @Get('by-year')
+  async getPublishedEditionsByYear(@Query() query: any) {
+    console.log('by year', query);
+    return this.PublishedMagazineService.getPublishedMagazinesByYear(
+      query.year,
+    );
+  }
+
   @Roles()
   @Get('zip/:magazineId/date/:date')
   getPublishedMagazineZipFile(
