@@ -33,6 +33,7 @@ import * as path from 'path';
 import * as fs from 'fs';
 import { ZipFile } from 'src/file-processing/zipFile.schema';
 import { getStartAndEndOfDay } from 'src/utils/dateProcessing';
+import slugify from 'slugify';
 
 // Your code here
 @Injectable()
@@ -787,7 +788,7 @@ export class PublishedEditionService {
     const publishedEditions = await this.PublishedEditionModel.find({
       publishedDate: { $gte: startDate, $lte: endDate },
     })
-      .select('publishedDate editionName noOfPages')
+      .select('publishedDate editionName noOfPages groupName slug')
       .exec();
 
     const editionNames = [
@@ -795,9 +796,15 @@ export class PublishedEditionService {
     ];
 
     const groupedEditions = editionNames.map((editionName) => {
-      const publishedDates = publishedEditions.filter(
-        (ed) => ed.editionName === editionName,
-      );
+      const publishedDates = publishedEditions
+        .filter((ed) => ed.editionName === editionName)
+        .map((ed) => ({
+          _id: ed._id,
+          noOfPages: ed.noOfPages,
+          slug: `/${slugify(ed.groupName.toString(), { lower: true })}/${ed.slug.toString()}/${ed.publishedDate.toISOString().split('T')[0]}/`,
+          publishedDate: ed.publishedDate,
+        }));
+
       return {
         editionName,
         publishedDates,

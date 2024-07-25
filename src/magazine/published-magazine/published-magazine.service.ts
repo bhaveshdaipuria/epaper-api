@@ -240,7 +240,7 @@ export class PublishedMagazineService {
     const publishedMagazines = await this.PublishedMagazineModel.find({
       publishedDate: { $gte: startDate, $lte: endDate },
     })
-      .select('publishedDate magazineName noOfPages')
+      .select('publishedDate magazineName noOfPages slug')
       .exec();
 
     const editionNames = [
@@ -248,9 +248,15 @@ export class PublishedMagazineService {
     ];
 
     const groupedMagazines = editionNames.map((editionName) => {
-      const publishedDates = publishedMagazines.filter(
-        (ed) => ed.magazineName === editionName,
-      );
+      const publishedDates = publishedMagazines
+        .filter((ed) => ed.magazineName === editionName)
+        .map((ed) => ({
+          _id: ed._id,
+          noOfPages: ed.noOfPages,
+          slug: `/${ed.slug.toString()}/${ed.publishedDate.toISOString().split('T')[0]}/`,
+          publishedDate: ed.publishedDate,
+        }));
+
       return {
         editionName,
         publishedDates,
