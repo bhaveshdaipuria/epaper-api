@@ -533,4 +533,37 @@ export class PublishedMagazineService {
       );
     }
   }
+
+  async getPublishedMagazinesByYear(year: number) {
+    const startDate = new Date(`${year}-01-01T00:00:00Z`);
+    const endDate = new Date(`${year}-12-31T23:59:59Z`);
+
+    const publishedMagazines = await this.PublishedMagazineModel.find({
+      publishedDate: { $gte: startDate, $lte: endDate },
+    })
+      .select('publishedDate magazineName noOfPages slug')
+      .exec();
+
+    const editionNames = [
+      ...new Set(publishedMagazines.map((ed) => ed.magazineName)),
+    ];
+
+    const groupedMagazines = editionNames.map((editionName) => {
+      const publishedDates = publishedMagazines
+        .filter((ed) => ed.magazineName === editionName)
+        .map((ed) => ({
+          _id: ed._id,
+          noOfPages: ed.noOfPages,
+          slug: `/${ed.slug.toString()}/${ed.publishedDate.toISOString().split('T')[0]}/`,
+          publishedDate: ed.publishedDate,
+        }));
+
+      return {
+        editionName,
+        publishedDates,
+      };
+    });
+
+    return groupedMagazines;
+  }
 }
