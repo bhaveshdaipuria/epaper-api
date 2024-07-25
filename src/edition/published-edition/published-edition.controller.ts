@@ -63,7 +63,7 @@ export class PublishedEditionController {
   @Get('by-year')
   async getPublishedEditionsByYear(@Query() query: any) {
     console.log('by year', query);
-    return this.PublishedEditionService.getPublishedEditionsByYear(query.year);
+    return this.PublishedEditionService.getPublishedEditionsByYear(query);
   }
 
   @Public()

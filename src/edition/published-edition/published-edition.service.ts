@@ -781,36 +781,58 @@ export class PublishedEditionService {
     }
   }
 
-  async getPublishedEditionsByYear(year: number) {
-    const startDate = new Date(`${year}-01-01T00:00:00Z`);
-    const endDate = new Date(`${year}-12-31T23:59:59Z`);
+  async getPublishedEditionsByYear(query): Promise<any> {
+    try {
+      // Extract the year from the query
+      const year = query.year;
+      const startDate = new Date(`${year}-01-01T00:00:00Z`);
+      const endDate = new Date(`${year}-12-31T23:59:59Z`);
 
-    const publishedEditions = await this.PublishedEditionModel.find({
-      publishedDate: { $gte: startDate, $lte: endDate },
-    })
-      .select('publishedDate editionName noOfPages groupName slug')
-      .exec();
+      // Remove the year from the query object
+      const {
+        year: removedYear,
+        page = query.page ? query.page : 1,
+        limit = query.limit ? query.limit : 10,
+        ...remainingQuery
+      } = query;
 
-    const editionNames = [
-      ...new Set(publishedEditions.map((ed) => ed.editionName)),
-    ];
+      // Get initial filters from the remaining query
+      const filters: any = getFilters(remainingQuery);
+      filters.publishedDate = { $gte: startDate, $lte: endDate };
 
-    const groupedEditions = editionNames.map((editionName) => {
-      const publishedDates = publishedEditions
-        .filter((ed) => ed.editionName === editionName)
-        .map((ed) => ({
-          _id: ed._id,
-          noOfPages: ed.noOfPages,
-          slug: `/${slugify(ed.groupName.toString(), { lower: true })}/${ed.slug.toString()}/${ed.publishedDate.toISOString().split('T')[0]}/`,
-          publishedDate: ed.publishedDate,
-        }));
+      const total = await this.PublishedEditionModel.count(filters);
 
-      return {
-        editionName,
-        publishedDates,
-      };
-    });
+      const skip = (page - 1) * limit;
 
-    return groupedEditions;
+      const doc = await this.PublishedEditionModel.find(filters)
+        .select('publishedDate editionName noOfPages groupName slug')
+        .skip(skip)
+        .limit(limit)
+        .exec();
+
+      const editionNames = [...new Set(doc.map((ed) => ed.editionName))];
+
+      const groupedEditions = editionNames.map((editionName) => {
+        const publishedDates = doc
+          .filter((ed) => ed.editionName === editionName)
+          .map((ed) => ({
+            _id: ed._id,
+            noOfPages: ed.noOfPages,
+            slug: `/${slugify(ed.groupName.toString(), { lower: true })}/${ed.slug.toString()}/${ed.publishedDate.toISOString().split('T')[0]}/`,
+            publishedDate: ed.publishedDate,
+          }));
+
+        return {
+          editionName,
+          publishedDates,
+        };
+      });
+
+      return { results: doc.length, total, data: groupedEditions, page, limit };
+    } catch (error) {
+      throw new InternalServerErrorException(
+        `Error while fetching published editions: ${error.message}`,
+      );
+    }
   }
 }

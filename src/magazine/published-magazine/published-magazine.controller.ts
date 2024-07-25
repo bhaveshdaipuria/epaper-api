@@ -37,9 +37,7 @@ export class PublishedMagazineController {
   @Get('by-year')
   async getPublishedEditionsByYear(@Query() query: any) {
     console.log('by year', query);
-    return this.PublishedMagazineService.getPublishedMagazinesByYear(
-      query.year,
-    );
+    return this.PublishedMagazineService.getPublishedMagazinesByYear(query);
   }
 
   @Public()

@@ -534,36 +534,64 @@ export class PublishedMagazineService {
     }
   }
 
-  async getPublishedMagazinesByYear(year: number) {
-    const startDate = new Date(`${year}-01-01T00:00:00Z`);
-    const endDate = new Date(`${year}-12-31T23:59:59Z`);
+  async getPublishedMagazinesByYear(query): Promise<any> {
+    try {
+      // Extract the year from the query
+      const year = query.year;
+      const startDate = new Date(`${year}-01-01T00:00:00Z`);
+      const endDate = new Date(`${year}-12-31T23:59:59Z`);
 
-    const publishedMagazines = await this.PublishedMagazineModel.find({
-      publishedDate: { $gte: startDate, $lte: endDate },
-    })
-      .select('publishedDate magazineName noOfPages slug')
-      .exec();
+      // Remove the year from the query object
+      const {
+        year: removedYear,
+        page = query.page ? query.page : 1,
+        limit = query.limit ? query.limit : 10,
+        ...remainingQuery
+      } = query;
 
-    const editionNames = [
-      ...new Set(publishedMagazines.map((ed) => ed.magazineName)),
-    ];
+      // Get initial filters from the remaining query
+      const filters: any = getFilters(remainingQuery);
+      filters.publishedDate = { $gte: startDate, $lte: endDate };
 
-    const groupedMagazines = editionNames.map((editionName) => {
-      const publishedDates = publishedMagazines
-        .filter((ed) => ed.magazineName === editionName)
-        .map((ed) => ({
-          _id: ed._id,
-          noOfPages: ed.noOfPages,
-          slug: `/${ed.slug.toString()}/${ed.publishedDate.toISOString().split('T')[0]}/`,
-          publishedDate: ed.publishedDate,
-        }));
+      const total = await this.PublishedMagazineModel.count(filters);
+
+      const skip = (page - 1) * limit;
+
+      const doc = await this.PublishedMagazineModel.find(filters)
+        .select('publishedDate magazineName noOfPages slug')
+        .skip(skip)
+        .limit(limit)
+        .exec();
+
+      const magazineNames = [...new Set(doc.map((mg) => mg.magazineName))];
+
+      const groupedMagazines = magazineNames.map((magazineName) => {
+        const publishedDates = doc
+          .filter((mg) => mg.magazineName === magazineName)
+          .map((mg) => ({
+            _id: mg._id,
+            noOfPages: mg.noOfPages,
+            slug: `/${mg.slug.toString()}/${mg.publishedDate.toISOString().split('T')[0]}/`,
+            publishedDate: mg.publishedDate,
+          }));
+
+        return {
+          magazineName,
+          publishedDates,
+        };
+      });
 
       return {
-        editionName,
-        publishedDates,
+        results: doc.length,
+        total,
+        data: groupedMagazines,
+        page,
+        limit,
       };
-    });
-
-    return groupedMagazines;
+    } catch (error) {
+      throw new InternalServerErrorException(
+        `Error while fetching published magazines: ${error.message}`,
+      );
+    }
   }
 }
