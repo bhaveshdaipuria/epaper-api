@@ -544,8 +544,8 @@ export class PublishedMagazineService {
       // Remove the year from the query object
       const {
         year: removedYear,
-        page = query.page ? query.page : 1,
-        limit = query.limit ? query.limit : 10,
+        page = query.page,
+        limit = query.limit,
         ...remainingQuery
       } = query;
 
