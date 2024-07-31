@@ -784,7 +784,7 @@ export class PageService {
   }
 
   async cropClip(clipDto: cropClipDto) {
-    const { pageId, folderPath, type, coordinates } = clipDto;
+    const { pageId, folderPath, type, coordinates, userId, guestId } = clipDto;
     try {
       const page = await this.PageModel.findOne({ _id: pageId });
       if (!page) {
@@ -801,6 +801,8 @@ export class PageService {
 
       const Clip = new this.ClipModel({
         pageId,
+        userId,
+        guestId,
         type,
         path: folderPath + clipName,
         folderPath,
