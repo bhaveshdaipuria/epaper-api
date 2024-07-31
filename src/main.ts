@@ -4,7 +4,7 @@ import { ValidationPipe } from '@nestjs/common';
 import { AtGuard } from './auth/common/guards';
 import { config } from 'dotenv';
 import * as express from 'express';
-import {join} from 'path';
+import { join } from 'path';
 
 async function bootstrap() {
   config();
@@ -18,16 +18,18 @@ async function bootstrap() {
       'https://localhost:3000',
       'http://localhost:3000',
       'https://epapertest.astconsulting.in/',
-      'https://epaperdev.prabhatkhabar.com',
+      'https://epaper.prabhatkhabar.com',
     ],
     methods: ['POST', 'PUT', 'DELETE', 'GET', 'PATCH'],
     // allowedHeaders: '*'
   });
 
   app.use(express.json());
-  app.use(express.urlencoded({
-  extended: true
-  }));
+  app.use(
+    express.urlencoded({
+      extended: true,
+    }),
+  );
 
   app.useGlobalPipes(new ValidationPipe());
   app.setGlobalPrefix('api/');
