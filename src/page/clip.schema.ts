@@ -29,8 +29,8 @@ export class Clip {
   @Prop({ required: true, default: false })
   isCrop: boolean;
 
-  @Prop({ type: mongooseSchema.Types.ObjectId })
-  userId: mongooseSchema.Types.ObjectId;
+  @Prop({ type: String })
+  userId: string;
 
   @Prop({ type: String })
   guestId: string;
