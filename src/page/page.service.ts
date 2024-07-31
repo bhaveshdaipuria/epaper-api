@@ -118,6 +118,7 @@ export class PageService {
     try {
       if (!query || !query.limit) query.limit = 10;
       if (!query || !query.page) query.page = 1;
+
       const tempQuery = this.ClipModel.find({});
       const total = await this.ClipModel.count();
 

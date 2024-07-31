@@ -34,6 +34,13 @@ export class PublishedMagazineController {
   }
 
   @Public()
+  @Get('by-year')
+  async getPublishedEditionsByYear(@Query() query: any) {
+    console.log('by year', query);
+    return this.PublishedMagazineService.getPublishedMagazinesByYear(query);
+  }
+
+  @Public()
   @Get('availableDates')
   getAvailablePublishedDates(
     @Query() query: { date: string; slug?: string; magazineId: string },
@@ -58,14 +65,6 @@ export class PublishedMagazineController {
     );
   }
 
-  @Public()
-  @Get('by-year')
-  async getPublishedEditionsByYear(@Query() query: any) {
-    console.log('by year', query);
-    return this.PublishedMagazineService.getPublishedMagazinesByYear(
-      query.year,
-    );
-  }
 
   @Roles()
   @Get('zip/:magazineId/date/:date')
