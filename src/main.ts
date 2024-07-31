@@ -16,6 +16,7 @@ async function bootstrap() {
       'http://localhost:5173',
       'https://localhost:5173',
       'https://localhost:3000',
+      'http://localhost:3000',
       'https://epapertest.astconsulting.in/',
       'https://epaperdev.prabhatkhabar.com',
     ],
