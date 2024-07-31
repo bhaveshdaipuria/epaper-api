@@ -150,11 +150,11 @@ export class createClipDto {
   @IsString()
   pageId: string;
 
-  @IsNotEmpty()
+  @IsOptional()
   @IsString()
   userId: string;
 
-  @IsNotEmpty()
+  @IsOptional()
   @IsString()
   guestId: string;
 
@@ -193,6 +193,14 @@ export class cropClipDto {
   @IsNotEmpty()
   @IsString()
   pageId: string;
+
+  @IsOptional()
+  @IsString()
+  userId: string;
+
+  @IsOptional()
+  @IsString()
+  guestId: string;
 
   @IsNotEmpty()
   @IsString()
