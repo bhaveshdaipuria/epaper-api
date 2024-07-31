@@ -41,7 +41,7 @@ export class createPageDto {
 
   @IsDate()
   @IsNotEmpty()
-  publishingTime: Date
+  publishingTime: Date;
 
   @IsOptional()
   @IsString()
@@ -144,11 +144,19 @@ class Image {
 export class createClipDto {
   @IsNotEmpty()
   @IsString()
-  isCrop : boolean;
+  isCrop: boolean;
 
   @IsNotEmpty()
   @IsString()
   pageId: string;
+
+  @IsOptional()
+  @IsString()
+  userId: string;
+
+  @IsOptional()
+  @IsString()
+  guestId: string;
 
   @IsNotEmpty()
   @IsString()
@@ -185,6 +193,14 @@ export class cropClipDto {
   @IsNotEmpty()
   @IsString()
   pageId: string;
+
+  @IsOptional()
+  @IsString()
+  userId: string;
+
+  @IsOptional()
+  @IsString()
+  guestId: string;
 
   @IsNotEmpty()
   @IsString()

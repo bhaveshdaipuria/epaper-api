@@ -65,6 +65,7 @@ export class PublishedMagazineController {
     );
   }
 
+
   @Roles()
   @Get('zip/:magazineId/date/:date')
   getPublishedMagazineZipFile(
