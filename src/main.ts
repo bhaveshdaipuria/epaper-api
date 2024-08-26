@@ -19,6 +19,7 @@ async function bootstrap() {
       'http://localhost:3000',
       'https://epapertest.astconsulting.in/',
       'https://epaper.prabhatkhabar.com',
+      'https://epaperdev.prabhatkhabar.com',
     ],
     methods: ['POST', 'PUT', 'DELETE', 'GET', 'PATCH'],
     // allowedHeaders: '*'
