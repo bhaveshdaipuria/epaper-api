@@ -7,7 +7,7 @@ import { MongooseModule } from '@nestjs/mongoose';
     MongooseModule.forRootAsync({
       useFactory: () => ({
         uri:process.env.MONGODB_URL,
-        // dbName :'epaper_pk',
+        dbName : process.env.MONGODB_NAME,
         useNewUrlParser: true,
         useUnifiedTopology: true,
       }),
