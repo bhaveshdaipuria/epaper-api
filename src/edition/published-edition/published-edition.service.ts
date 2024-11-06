@@ -141,7 +141,36 @@ export class PublishedEditionService {
             .limit(1);
 
           if (frontPage.length > 0) {
-            editions.push({ ...edition, frontPage: frontPage[0] });
+            editions.push({ ...edition, frontPage: frontPage[0], date: start.toISOString().split('T')[0] });
+          } else {
+            const newStart = new Date(start); // Create a new Date instance from start
+            newStart.setDate(newStart.getDate() - 1); // Move to the previous day
+            newStart.setUTCHours(0, 0, 0, 0); // Set time to the start of the day
+
+            const newEnd = new Date(end); // Create a new Date instance from end
+            newEnd.setDate(newEnd.getDate() - 1); // Move to the previous day
+            newEnd.setUTCHours(23, 59, 59, 999); // Set time to the end of the day
+
+            const newFrontPage = await this.PageModel.find({
+              publishedDate: {
+                $gte: newStart,
+                $lte: newEnd,
+              },
+              $or: [
+                { publishingTime: { $lte: new Date() } },
+                { publishingTime: { $exists: false } },
+                { publishingTime: { $not: { $type: 'date' } } },
+              ],
+              editionId: edition._id.toString(),
+            })
+              .sort({ pageNumber: 1 })
+              .select('name pageNumber currentImage folderPath')
+              .limit(1);
+
+            if (newFrontPage.length > 0) {
+              editions.push({ ...edition, frontPage: newFrontPage[0], date: newStart.toISOString().split('T')[0] });
+            }
+
           }
         }
 
@@ -235,7 +264,7 @@ export class PublishedEditionService {
       .padStart(2, '0')}-01`;
     const nextMonthFirstDay = `${
       currMonth === 12 ? currYear + 1 : currYear
-    }-${nextMonth.toString().padStart(2, '0')}-01`;
+      }-${nextMonth.toString().padStart(2, '0')}-01`;
     const firstDayOfMonth = new Date(currMonthFirstDay);
     const firstDayOfNextMonth = new Date(nextMonthFirstDay);
     firstDayOfMonth.setUTCHours(0, 0, 0, 0);
