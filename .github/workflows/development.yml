@@ -21,7 +21,7 @@ jobs:
           echo "$PRIVATE_KEY" > private_key && chmod 600 private_key
           ssh -o StrictHostKeyChecking=no -i private_key ${USER_NAME}@${HOSTNAME} '
               # Now we have got the access of EC2 and we will start the deploy .
-              cd /var/www/ssodev.prabhatkhabar.com/backend
+              cd /var/www/epaperadmin.prabhatkhabar.com/be-epaper
               git stash
               git stash clear
               git pull origin dev
@@ -31,5 +31,5 @@ jobs:
               npm install
               export NEXT_SHARP_PATH=node_modules/sharp
               npm run build
-              pm2 restart sso-dev-api
+              pm2 restart epaper_api
               '
