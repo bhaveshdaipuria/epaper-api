@@ -61,6 +61,10 @@ export class PublishedEditionService {
       const startDate = startOfDay(new Date(date));
       const endDate = endOfDay(new Date(date));
 
+      if(String(startDate) === 'Invalid Date' || String(endDate) === 'Invalid Date'){
+        throw new BadRequestException('Invalid date');
+      }
+
       const publishedEdition = await this.PublishedEditionModel.findOne({
         publishedDate: {
           $gte: startDate,
@@ -74,7 +78,7 @@ export class PublishedEditionService {
         slug,
       }).select('name publishedDate slug');
       if (!publishedEdition)
-        throw new ForbiddenException('Published edition not found');
+      throw new NotFoundException('Published edition not found');
 
       const pages = await this.PageModel.find({
         publishedEditionId: publishedEdition?.id,

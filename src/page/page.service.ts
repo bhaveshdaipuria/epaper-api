@@ -30,6 +30,7 @@ import { getFilters } from 'src/utils/getFilters';
 import { EditionService } from 'src/edition/edition/edition.service';
 import { PublishedEdition } from 'src/edition/published-edition/publishedEdition.schema';
 import { EditionGroup } from 'src/edition/edition-group/editionGroup.schema';
+import mongoose from 'mongoose';
 const exec = util.promisify(require('child_process').exec);
 
 @Injectable()
@@ -53,6 +54,11 @@ export class PageService {
   async getPages(query: any): Promise<any> {
     try {
       const filters = getFilters(query);
+
+      if(!mongoose.Types.ObjectId.isValid(query.editionId)){
+	      throw new BadRequestException('Invalid editionId');
+      }
+
       const total = await this.PageModel.count(filters);
       const tempQuery = this.PageModel.find({});
 
@@ -67,9 +73,17 @@ export class PageService {
 
       return { results: doc.length, total, data: doc };
     } catch (error) {
+       if (
+        error instanceof ConflictException ||
+        error instanceof BadRequestException ||
+        error instanceof NotFoundException
+      ){
+        throw error;
+      }else{
       throw new InternalServerErrorException(
         `Error while fetching pages: ${error.message}`,
       );
+      }
     }
   }
 
@@ -116,6 +130,17 @@ export class PageService {
 
   async getClips(query: any): Promise<any> {
     try {
+      // ObjectId validation for searchField _id
+      if (query.searchField === '_id' && query.search) {
+        if (!mongoose.Types.ObjectId.isValid(query.search)) {
+          throw new BadRequestException('Invalid ObjectId');
+        }
+        const exists = await this.ClipModel.exists({ _id: query.search });
+        if (!exists) {
+          throw new NotFoundException(`Clip with id ${query.search} not found`);
+        }
+      }
+
       if (!query || !query.limit) query.limit = 10;
       if (!query || !query.page) query.page = 1;
 
@@ -131,6 +156,13 @@ export class PageService {
 
       return { results: doc.length, total, data: doc };
     } catch (error) {
+        if (
+        error instanceof ConflictException ||
+        error instanceof BadRequestException ||
+        error instanceof NotFoundException
+      ) {
+        throw error;
+      }
       throw new InternalServerErrorException(
         `Error while fetching clips: ${error.message}`,
       );
@@ -139,14 +171,25 @@ export class PageService {
 
   async getClipsByPageId(pageId: string): Promise<any> {
     try {
+	if(!mongoose.Types.ObjectId.isValid(pageId)){
+        throw new BadRequestException('Invalid pageId');
+      }
       const data = await this.ClipModel.find({ pageId, type: 'MarkedClip' });
       const total = await this.ClipModel.count();
 
       return { results: data.length, total, data };
     } catch (error) {
+	if (
+        error instanceof ConflictException ||
+        error instanceof BadRequestException ||
+        error instanceof NotFoundException
+      ) {
+        throw error;
+      }else{
       throw new InternalServerErrorException(
         `Error while fetching clips: ${error.message}`,
       );
+      }
     }
   }
 

@@ -22,6 +22,8 @@ import { Roles } from 'src/auth/common/decorators/roles.decorator';
 import { PublishedEditionService } from './published-edition.service';
 import { EditionPermissionInterceptor } from 'src/middleware/edition-permission.interceptor';
 import { createPublishedEditionDto } from '../edition/edition.dto';
+import { BadRequestException } from '@nestjs/common';
+import { RequireParamsPipe } from 'src/utils/required-params.pipe';
 
 @Controller('published-editions')
 export class PublishedEditionController {
@@ -69,12 +71,11 @@ export class PublishedEditionController {
   @Public()
   @Get('/slug/:slug/date/:date')
   getPublishedEditionByDateWithPages(
-    @Param() params: { date: string; slug: string },
+    @Param(new RequireParamsPipe(['date', 'slug'])) params: { date: string; slug: string },
   ) {
-    const { date, slug } = params;
     return this.PublishedEditionService.getPublishedEditionByDateWithPages(
-      date,
-      slug,
+      params.date,
+      params.slug,
     );
   }
 
