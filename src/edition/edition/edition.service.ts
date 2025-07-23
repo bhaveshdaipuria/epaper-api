@@ -78,9 +78,17 @@ export class EditionService {
 
       return { results: doc.length, total, data: doc };
     } catch (error) {
+       if (
+        error instanceof ConflictException ||
+        error instanceof BadRequestException ||
+        error instanceof NotFoundException
+      ){
+        throw error;
+      }else{
       throw new InternalServerErrorException(
-        `Error while fetching editions : ${error.message}`,
+        `Error while fetching editions: ${error.message}`,
       );
+      }
     }
   }
   async getEditionsByUserPermission(query, user) {
