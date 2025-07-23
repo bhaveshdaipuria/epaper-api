@@ -86,7 +86,7 @@ export class EditionService {
         throw error;
       }else{
       throw new InternalServerErrorException(
-        `Error while fetching pages: ${error.message}`,
+        `Error while fetching editions: ${error.message}`,
       );
       }
     }
