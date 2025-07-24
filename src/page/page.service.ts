@@ -55,7 +55,7 @@ export class PageService {
     try {
       const filters = getFilters(query);
 
-      if(!mongoose.Types.ObjectId.isValid(query.editionId)){
+      if(query.editionId && !mongoose.Types.ObjectId.isValid(query.editionId)){
 	      throw new BadRequestException('Invalid editionId');
       }
 
