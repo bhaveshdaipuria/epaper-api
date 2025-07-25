@@ -749,8 +749,59 @@ export class PageService {
         -gravity southwest -geometry +5+0 -size 600x200 -font DejaVu-Sans-Mono-Bold -pointsize 8 -fill black \
         -annotate +65+15 '${editionCaption}' "${outputClipPath}"`;
 
+      // --- DEBUG LOGGING START ---
+      console.log('[START addLogoAndQRToCroppedClip]', {
+        inputImagePath,
+        outputClipPath,
+        qr_path,
+        page_url,
+        clip_url,
+        editionCaption,
+        PK_LOGO_PATH: process.env.PK_LOGO_PATH,
+        command,
+        pageId: page.id,
+        clipId: clip.id,
+        publishedDate: publishedDate,
+        editionName,
+        groupName,
+        magazineName,
+        pageNumber,
+        parentType,
+        name,
+      });
+      // --- DEBUG LOGGING END ---
+
       // Execute the command
-      await exec(command);
+      try {
+        const { stdout, stderr } = await exec(command);
+        console.log('[SUCCESS addLogoAndQRToCroppedClip]', {
+          inputImagePath,
+          outputClipPath,
+          qr_path,
+          page_url,
+          clip_url,
+          editionCaption,
+          command,
+          stdout,
+          stderr,
+          pageId: page.id,
+          clipId: clip.id,
+        });
+      } catch (execError) {
+        console.error('[ERROR addLogoAndQRToCroppedClip]', {
+          inputImagePath,
+          outputClipPath,
+          qr_path,
+          page_url,
+          clip_url,
+          editionCaption,
+          command,
+          error: execError,
+          pageId: page.id,
+          clipId: clip.id,
+        });
+        throw execError;
+      }
 
       return clip;
     } catch (error) {
