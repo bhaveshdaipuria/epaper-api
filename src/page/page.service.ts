@@ -751,7 +751,7 @@ export class PageService {
 
       // --- DEBUG LOGGING START (ONLY FOR TODAY) ---
       const today = new Date().toDateString();
-      const isDebugDay = today === 'Sat Jul 26 2025' || today === 'Sun Jul 27 2025'; // Change this date as needed
+      const isDebugDay = today === 'Mon Jul 28 2025' || today === 'Tue Jul 29 2025'; // Change this date as needed
       
       if (isDebugDay) {
         console.log('[START addLogoAndQRToCroppedClip]', {
