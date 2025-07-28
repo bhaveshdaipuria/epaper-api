@@ -749,8 +749,68 @@ export class PageService {
         -gravity southwest -geometry +5+0 -size 600x200 -font DejaVu-Sans-Mono-Bold -pointsize 8 -fill black \
         -annotate +65+15 '${editionCaption}' "${outputClipPath}"`;
 
+      // --- DEBUG LOGGING START (ONLY FOR TODAY) ---
+      const today = new Date().toDateString();
+      const isDebugDay = today === 'Mon Jul 28 2025' || today === 'Tue Jul 29 2025'; // Change this date as needed
+      
+      if (isDebugDay) {
+        console.log('[START addLogoAndQRToCroppedClip]', {
+          inputImagePath,
+          outputClipPath,
+          qr_path,
+          page_url,
+          clip_url,
+          editionCaption,
+          PK_LOGO_PATH: process.env.PK_LOGO_PATH,
+          command,
+          pageId: page.id,
+          clipId: clip.id,
+          publishedDate: publishedDate,
+          editionName,
+          groupName,
+          magazineName,
+          pageNumber,
+          parentType,
+          name,
+        });
+      }
+      // --- DEBUG LOGGING END ---
+
       // Execute the command
-      await exec(command);
+      try {
+        const { stdout, stderr } = await exec(command);
+        if (isDebugDay) {
+          console.log('[SUCCESS addLogoAndQRToCroppedClip]', {
+            inputImagePath,
+            outputClipPath,
+            qr_path,
+            page_url,
+            clip_url,
+            editionCaption,
+            command,
+            stdout,
+            stderr,
+            pageId: page.id,
+            clipId: clip.id,
+          });
+        }
+      } catch (execError) {
+        if (isDebugDay) {
+          console.error('[ERROR addLogoAndQRToCroppedClip]', {
+            inputImagePath,
+            outputClipPath,
+            qr_path,
+            page_url,
+            clip_url,
+            editionCaption,
+            command,
+            error: execError,
+            pageId: page.id,
+            clipId: clip.id,
+          });
+        }
+        throw execError;
+      }
 
       return clip;
     } catch (error) {
